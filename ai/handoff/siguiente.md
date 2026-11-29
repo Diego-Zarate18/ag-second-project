@@ -1,6 +1,6 @@
 # Tarea 02 · Algoritmo: validación, simulación con tráfico, evaluación y genético
 
-**Estado:** pendiente
+**Estado:** hecha
 **Escrita:** 2026-11-29 · sesión de diseño · revisada contra el grafo 2.3 el mismo día
 **Rama:** `development`. Copia principal, sin worktree.
 **Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
