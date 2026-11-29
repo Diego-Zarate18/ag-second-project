@@ -148,7 +148,7 @@ def test_ejecucion_inexistente_es_404(cliente):
 
 # -- modo real ----------------------------------------------------------------
 def test_modo_real_sin_motor_da_mensaje_claro(monkeypatch, escenario):
-    monkeypatch.delitem(sys.modules, "siruga.motor", raising=False)
+    monkeypatch.setitem(sys.modules, "siruga.motor", None)  # simula que motor.py no existe
     cliente = TestClient(crear_app("real"))
     respuesta = cliente.post("/api/validar", json=escenario)
     assert respuesta.status_code == 503
