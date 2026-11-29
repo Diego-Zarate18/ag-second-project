@@ -4,7 +4,7 @@
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development` (créala desde `main` si no existe). Copia principal, sin worktree.
 **Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
-**Skills:** `/ponytail` (nivel **full**, todo el trabajo), y en la Parte D, obligatorias: `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations` y `/figma-code-connect`. Detalle en «Skills y modo de trabajo».
+**Skills:** `/ponytail` (nivel **full**, todo el trabajo), y en la Parte D, obligatorias: `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations`, `/figma-design-to-code` y `/figma-code-connect`. Detalle en «Skills y modo de trabajo».
 **Dispositivo:** Windows con Docker Desktop (WSL2) y PowerShell.
 
 Eres el desarrollador de la mitad «sistema» de SIRUGA: contrato de datos en código, Valhalla propio,
@@ -18,9 +18,17 @@ ejemplo; cuando llegue el real, se cambia sin tocar la interfaz.
 3. `SIRUGA_grafo_conocimiento.json`, solo estas secciones: `architecture` (incluido
    `interface.visual_direction` y `interface.views_designed`), `data_contract`,
    `reference_values.zone`, `technical_debts_and_validation` (TD-20, TD-21, TD-22), `scope`.
-4. `docs/diseno/*.png` — las 8 vistas aprobadas y los componentes base. Diseño en Figma (fuente de
-   verdad visual): https://www.figma.com/design/wKo4YY7ojVWUc3SnUS6O9q/SIRUGA (página «SIRUGA ·
-   Vistas»). Si tienes el MCP de Figma, léelo con `figma-design-to-code`; si no, usa los PNG.
+4. **El diseño en Figma es la fuente de verdad visual. Léelo directamente con el MCP de Figma**,
+   no te guíes por imágenes: https://www.figma.com/design/wKo4YY7ojVWUc3SnUS6O9q/SIRUGA?node-id=0-1
+   (archivo `wKo4YY7ojVWUc3SnUS6O9q`, página «SIRUGA · Vistas»). Antes de llamar a
+   `get_design_context`, carga la skill `/figma-design-to-code`. Frames (id de nodo): 01 Escenario
+   `25:26`, 02 Flota y jornada `26:98`, 03 Algoritmo `28:237`, 04 Ejecución en vivo `29:320`,
+   05 Resultados `5:450`, 06 Comparar `30:362`, 07 Escenario imposible `31:397`,
+   08 Sin solución válida `32:507` y Componentes base `22:33`. Para cada vista: `get_design_context`
+   (estructura, medidas, textos), `get_variable_defs` (tokens: colores, radios, espacios) y
+   `get_screenshot` para comparar al final. Los textos, medidas y tokens salen de Figma, no de memoria.
+   Los PNG de `docs/diseno/` son **solo respaldo**: úsalos únicamente si el MCP de Figma no
+   responde, y dilo en el reporte.
 
 ## Cómo trabajar esta tarea
 Cinco partes **en orden**, un commit por parte (más los que hagan falta), `pytest` verde en cada
@@ -72,6 +80,7 @@ razonable, anótalo en «Dudas» del reporte y sigue (solo te detienes ante lo q
 | `/impeccable` | Parte D | Crear `PRODUCT.md` y `DESIGN.md`, y revisión final de calidad (`critique` y `polish` sobre las 8 vistas). La dirección visual **ya está aprobada**: no la reemplaces. |
 | `/animate` | Parte D | Construir cada animación decidiendo primero si debe existir (frecuencia, propósito), con curvas y duraciones de la skill. |
 | `/improve-animations` | Parte D, al final | Auditoría de todo el movimiento; aplica solo hallazgos de severidad alta. Una pasada. |
+| `/figma-design-to-code` | Parte D, al leer cada vista | Obligatoria antes de `get_design_context`: cómo adaptar el diseño de Figma a HTML/CSS plano, reutilizando tokens y componentes. |
 | `/figma-code-connect` | Parte D, al final | Mapear los componentes base del Figma a sus equivalentes en `frontend/` (archivos `*.figma.js`). Si el plan de Figma no lo permite o falla, déjalo documentado en «Dudas» y sigue. |
 
 Antes de usar cada skill, cárgala con la herramienta de skills. En el reporte, tabla de
@@ -271,7 +280,7 @@ Cada vista es una de las capturas. Lo que **no se ve** en la captura:
 Con `SIRUGA_MODO=demo`, recorre el flujo completo en el navegador a 1440×900 y 1280×720:
 escenario → flota → algoritmo → ejecución → resultados → comparar, y provoca los dos errores
 (un punto de 13,500 kg y un cierre de jornada imposible) más Valhalla apagado. Compara cada vista
-con su PNG y corrige las diferencias en **una** tanda (no entres en un ciclo de retoques).
+con su frame de Figma (`get_screenshot`) y corrige las diferencias en **una** tanda (no entres en un ciclo de retoques).
 Adjunta capturas en `ai/handoff/capturas/` y lista en el reporte lo que difiere del diseño y por qué.
 
 ## Parte E — Escenario de demostración (provisional)
