@@ -1,0 +1,327 @@
+"""Parte C · genético y fachada ``ejecutar`` (aceptación 4–7, 11, 13, 14, 16–18 y pruebas propias)."""
+
+import itertools
+import random
+
+import pytest
+
+from siruga import motor
+from siruga.contrato import EventoProgreso, Resultado
+from siruga.evaluacion import evaluar, fijar_referencias
+from siruga.genetico import algoritmo
+from siruga.genetico.algoritmo import Archivo, individuo, inicial_azar, inicial_heuristico, metricas
+from siruga.genetico.operadores import MUTACIONES, cruzar, insertar, reparar
+from siruga.genetico.parametros import MOVIMIENTOS_REPARACION_POR_PUNTO
+from siruga.simulacion import ErrorConectividad, Instancia
+from siruga.tiempo import minutos
+
+from tests.apoyo import BASE, COMPACTO, cargar, escenario, matrices, matriz_lineal
+
+MEDIANO = (8000, 0.38, 0.00003, 1200, 260)
+CHICO_GA = {"population_size": 30, "generations": 25}
+
+
+@pytest.fixture(scope="module")
+def ejemplo():
+    esc = cargar("ejemplo_escenario.json")
+    esc["genetic_algorithm"].update(population_size=40, generations=30)
+    return esc, cargar("ejemplo_matrices.json")
+
+
+@pytest.fixture(scope="module")
+def resultado(ejemplo):
+    esc, m = ejemplo
+    return motor.ejecutar(esc, m, semilla=11)
+
+
+@pytest.fixture(scope="module")
+def inst():
+    i = Instancia(cargar("ejemplo_escenario.json"), cargar("ejemplo_matrices.json"))
+    fijar_referencias(i)
+    return i
+
+
+def invariantes(inst, rutas):
+    puntos = sorted(j for r in rutas.values() for j in r)
+    assert puntos == list(inst.puntos), "cada punto exactamente una vez"
+    assert all(rutas.values()), "ninguna ruta vacía"
+    assert all(0 <= v < len(inst.camiones) for v in rutas)  # las llaves del dict: un camión, una ruta
+
+
+# -- operadores (aceptación 5, 16, 18) -------------------------------------------
+def test_cada_operador_conserva_cada_punto_una_vez(inst):
+    rng = random.Random(5)
+    for _ in range(150):
+        a, b = inicial_azar(inst, rng), inicial_heuristico(inst, rng)
+        invariantes(inst, a)
+        invariantes(inst, b)
+        for hijo in (cruzar(inst, a, b, rng), cruzar(inst, b, a, rng)):
+            invariantes(inst, hijo)
+            reparar(inst, hijo)
+            invariantes(inst, hijo)
+        for operador, aplica in MUTACIONES:
+            rutas = {v: r[:] for v, r in a.items()}
+            if aplica(inst, rutas):
+                operador(inst, rutas, rng)
+                invariantes(inst, rutas)
+
+
+def test_cruza_reemplaza_la_ruta_del_mismo_camion(inst):
+    rng = random.Random(0)
+    a = {0: [1, 2, 3], 1: [4, 5]}
+    a.update({2: [j for j in inst.puntos if j > 5]})
+    b = {0: [5, 1], 2: [j for j in inst.puntos if j not in (1, 5)]}
+    rng.choice = lambda seq: 0  # fuerza la ruta de V1 en B
+    hijo = cruzar(inst, a, b, rng)
+    # El camión 0 recibe la ruta de B (5 antes que 1); sus puntos 2 y 3 se reinsertan donde menos alarguen.
+    assert [j for j in hijo[0] if j in (1, 5)] == [5, 1]
+    assert 5 not in hijo.get(1, []) and 4 in hijo[1]
+    invariantes(inst, hijo)
+
+
+def test_m4_retirar_y_enviar():
+    esc = escenario([1000, 1000, 1000, 1000], camiones=[COMPACTO, COMPACTO, COMPACTO])
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3, 4])))
+    m4 = MUTACIONES[3][0]
+    rng = random.Random(1)
+    solo = {0: [1, 2, 3, 4]}  # retirar no aplica con un solo camión: solo enviar
+    m4(i, solo, rng)
+    assert solo == {0: [1, 2], 1: [3, 4]} or solo == {0: [1, 2], 2: [3, 4]}
+    for _ in range(50):
+        rutas = {0: [1, 2], 1: [3], 2: [4]}  # sin camiones libres: solo retirar
+        m4(i, rutas, rng)
+        invariantes(i, rutas)
+        assert len(rutas) == 2
+
+
+def test_m4_no_aplica_sin_libres_y_con_un_solo_camion():
+    i = Instancia(escenario([1000, 1000]), matrices(matriz_lineal([0, 1, 2])))
+    assert not MUTACIONES[3][1](i, {0: [1, 2]})
+    i2 = Instancia(escenario([1000], camiones=[COMPACTO, COMPACTO]), matrices(matriz_lineal([0, 1])))
+    assert not MUTACIONES[3][1](i2, {0: [1]})  # la ruta más larga tiene un solo punto
+
+
+# -- reparación (aceptación 4, 17) -------------------------------------------------
+def test_reparacion_de_capacidad_envia_otro_camion():
+    esc = escenario([3000, 3000, 3000], camiones=[COMPACTO, COMPACTO])
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3])))
+    rutas = {0: [1, 2, 3]}
+    reparar(i, rutas)
+    invariantes(i, rutas)
+    assert len(rutas) == 2  # se envió el camión libre; uno queda excedido porque no hay solución
+
+
+def test_reparacion_termina_y_respeta_el_limite():
+    esc = escenario([3000] * 6, camiones=[COMPACTO, COMPACTO, COMPACTO])
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3, 4, 5, 6])))
+    rutas = {0: [1, 2, 3, 4, 5, 6]}
+    assert reparar(i, rutas) <= MOVIMIENTOS_REPARACION_POR_PUNTO * 6
+    invariantes(i, rutas)
+
+
+def test_reparacion_de_jornada_mueve_el_ultimo_punto():
+    """Cada punto a 60 min base del depósito; juntos (con 60 min entre ellos) no llegan a las 10:00."""
+    esc = escenario([100, 100], camiones=[COMPACTO, COMPACTO], servicio=(0, 0),
+                    workday={"return_deadline": "10:00"})
+    t = [[0, 60, 60], [60, 0, 60], [60, 60, 0]]
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2]), t))
+    rutas = {0: [1, 2]}
+    reparar(i, rutas)
+    assert rutas == {0: [1], 1: [2]}
+    assert evaluar(i, rutas).factible
+
+
+def test_penalizada_nunca_entra_al_archivo(inst):
+    rutas = {0: list(inst.puntos)}  # todo en un camión compacto: excede capacidad y cierre
+    mala = algoritmo.Individuo(rutas, evaluar(inst, rutas), ((0, tuple(rutas[0])),))
+    archivo = Archivo()
+    archivo.agregar(mala)
+    assert not mala.ev.factible and archivo.mejores == []
+
+
+# -- ejecutar con los datos del ejemplo (aceptación 4, 6, 7, 11, 13) -------------
+def test_resultado_valida_contra_el_contrato(resultado):
+    Resultado.model_validate(resultado)
+    assert resultado["estado"] == "con_solucion"
+    assert len(resultado["evolucion"]) == 30
+    assert [g["generacion"] for g in resultado["evolucion"]] == list(range(1, 31))
+
+
+def test_tres_soluciones_factibles_distintas_y_ordenadas(resultado):
+    soluciones = resultado["soluciones"]
+    assert len(soluciones) == 3
+    assert [s["rango"] for s in soluciones] == [1, 2, 3]
+    aptitudes = [s["aptitud"] for s in soluciones]
+    assert aptitudes == sorted(aptitudes, reverse=True)
+    formas = {tuple(sorted((c["vehicle_id"], tuple(c["puntos"])) for c in s["camiones"])) for s in soluciones}
+    assert len(formas) == 3
+
+
+def test_soluciones_respetan_capacidad_ventana_y_cierre(resultado, ejemplo):
+    esc, _ = ejemplo
+    salidas = {f"{h // 60:02d}:{h % 60:02d}" for h in range(minutos("06:00"), minutos("09:00") + 1, 15)}
+    for s in resultado["soluciones"]:
+        for c in s["camiones"]:
+            assert c["carga_kg"] <= c["capacidad_kg"]
+            assert c["salida"] in salidas
+            assert c["regreso"] <= esc["workday"]["return_deadline"] and c["retraso_min"] == 0
+
+
+def test_enviados_tienen_ruta_y_no_enviados_no(resultado, ejemplo):
+    esc, _ = ejemplo
+    todos = [v["vehicle_id"] for v in esc["vehicles"]]
+    for s in resultado["soluciones"]:
+        enviados = [c["vehicle_id"] for c in s["camiones"]]
+        assert all(c["puntos"] for c in s["camiones"])
+        assert sorted(enviados + s["no_enviados"]) == sorted(todos) and not set(enviados) & set(s["no_enviados"])
+        assert s["totales"]["camiones_enviados"] == len(enviados)
+        puntos = sorted(p for c in s["camiones"] for p in c["puntos"])
+        assert puntos == sorted(p["point_id"] for p in esc["collection_points"])
+
+
+def test_metricas_despues_de_mutacion_y_antes_de_poda(ejemplo, monkeypatch):
+    esc, m = ejemplo
+    esc = {**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "generations": 5}}
+    vistas = []
+    original = algoritmo.podar
+
+    def podar_espia(inst, juntos, tamano, rng):
+        vistas.append(metricas(juntos)[:3])  # lo que hay justo antes de podar: padres + hijos
+        assert len(juntos) == 2 * tamano
+        return original(inst, juntos, tamano, rng)
+
+    monkeypatch.setattr(algoritmo, "podar", podar_espia)
+    r = motor.ejecutar(esc, m, semilla=2)
+    assert [(g["mejor"], g["promedio"], g["peor"]) for g in r["evolucion"]] == [
+        tuple(round(x, 4) for x in v) for v in vistas]
+
+
+def test_progreso_por_generacion(ejemplo):
+    esc, m = ejemplo
+    esc = {**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "generations": 4}}
+    eventos = []
+    motor.ejecutar(esc, m, al_progresar=eventos.append, semilla=3)
+    assert [e["generacion"] for e in eventos] == [1, 2, 3, 4]
+    for e in eventos:
+        EventoProgreso.model_validate(e)
+        assert e["total_generaciones"] == 4
+
+
+# -- determinismo -------------------------------------------------------------------
+def test_misma_semilla_mismo_resultado(ejemplo, resultado):
+    esc, m = ejemplo
+    assert motor.ejecutar(esc, m, semilla=11) == resultado
+
+
+def test_distinta_semilla_puede_diferir(ejemplo, resultado):
+    esc, m = ejemplo
+    otros = [motor.ejecutar(esc, m, semilla=s) for s in (12, 13)]
+    for otro in otros:
+        Resultado.model_validate(otro)
+    assert any(o["evolucion"] != resultado["evolucion"] for o in otros)
+
+
+# -- óptimo conocido por fuerza bruta -------------------------------------------
+def test_encuentra_el_optimo_de_un_escenario_chico():
+    demandas = [1500, 2500, 1000, 3000, 2000]
+    esc = escenario(demandas, camiones=[COMPACTO, MEDIANO], genetic_algorithm=CHICO_GA)
+    dist = [[0, 2, 5, 3, 6, 4], [2.2, 0, 3, 2, 5, 3], [5, 3.1, 0, 2, 2, 4],
+            [3, 2, 2.4, 0, 3, 2], [6, 5, 2, 3.3, 0, 2], [4, 3, 4, 2, 2.1, 0]]
+    m = matrices(dist, [[10 * d for d in fila] for fila in dist])
+    inst = Instancia(esc, m)
+    fijar_referencias(inst)
+    mejor = None
+    for asignacion in itertools.product((0, 1), repeat=5):
+        grupos = {v: [j + 1 for j, a in enumerate(asignacion) if a == v] for v in (0, 1)}
+        grupos = {v: g for v, g in grupos.items() if g}
+        for ordenes in itertools.product(*(itertools.permutations(g) for g in grupos.values())):
+            rutas = dict(zip(grupos, map(list, ordenes)))
+            ev = evaluar(inst, rutas)
+            if mejor is None or ev.clave < mejor.clave:
+                mejor = ev
+    r = motor.ejecutar(esc, m, semilla=4)
+    assert mejor.factible
+    assert r["soluciones"][0]["aptitud"] == round(mejor.aptitud, 4)
+
+
+# -- favorecer un objetivo (aceptación 14) ----------------------------------------
+def _con_pesos(esc, m, w_t, w_c, w_d):
+    esc = {**esc, "objective_weights": {"w_time": w_t, "w_cost": w_c, "w_distance": w_d}}
+    return motor.ejecutar(esc, m, semilla=8)["soluciones"][0]["totales"]
+
+
+def test_favorecer_tiempo_o_distancia_cambia_la_ruta():
+    """Un camión, dos puntos. D→P1→P2→D mide 3 km pero tarda 90 min; D→P2→P1→D mide 15 km y tarda 15 min."""
+    esc = escenario([100, 100], genetic_algorithm=CHICO_GA)
+    dist = [[0, 1, 5], [5, 0, 1], [1, 5, 0]]
+    tiempo = [[0, 30, 5], [5, 0, 30], [30, 5, 0]]
+    m = matrices(dist, tiempo)
+    por_distancia, por_tiempo = _con_pesos(esc, m, 0, 0, 1), _con_pesos(esc, m, 1, 0, 0)
+    assert por_distancia["distancia_km"] == 3 < por_tiempo["distancia_km"]
+    assert por_tiempo["tiempo_min"] < por_distancia["tiempo_min"]
+
+
+def test_favorecer_el_costo_lo_mejora(ejemplo):
+    # En las matrices sintéticas el tiempo es casi proporcional a la distancia; el costo sí compite (costo fijo).
+    esc, m = ejemplo
+    por_costo = _con_pesos(esc, m, 0, 1, 0)
+    assert por_costo["costo_mxn"] <= _con_pesos(esc, m, 0, 0, 1)["costo_mxn"]
+    assert por_costo["costo_mxn"] <= _con_pesos(esc, m, 1, 0, 0)["costo_mxn"]
+
+
+# -- finales distintos: escenario imposible y sin solución válida -----------------
+def test_sin_solucion_valida_por_cierre():
+    """Un solo camión; cada punto cabe en la jornada, pero los dos juntos no."""
+    esc = escenario([100, 100], servicio=(0, 0), workday={"return_deadline": "10:00"}, genetic_algorithm=CHICO_GA)
+    t = [[0, 60, 60], [60, 0, 60], [60, 60, 0]]
+    r = motor.ejecutar(esc, matrices(matriz_lineal([0, 1, 2]), t), semilla=1)
+    Resultado.model_validate(r)
+    assert r["estado"] == "sin_solucion_valida" and r["soluciones"] == []
+    [violacion] = r["mejor_no_valida"]["violaciones"]
+    assert violacion["tipo"] == "regreso_tardio" and violacion["vehicle_id"] == "V1" and violacion["minutos"] > 0
+    assert "el cierre es a las 10:00" in violacion["mensaje"]
+
+
+def test_sin_solucion_valida_por_capacidad():
+    """Tres puntos de 3,000 kg y dos camiones de 5,000: alcanza en total pero no se puede repartir."""
+    esc = escenario([3000, 3000, 3000], camiones=[COMPACTO, COMPACTO], genetic_algorithm=CHICO_GA)
+    r = motor.ejecutar(esc, matrices(matriz_lineal([0, 1, 2, 3])), semilla=1)
+    assert r["estado"] == "sin_solucion_valida"
+    assert [v["tipo"] for v in r["mejor_no_valida"]["violaciones"]] == ["capacidad_excedida"]
+
+
+def test_escenario_imposible_con_matrices_y_cierre_exacto():
+    """Perfil plano y servicio 0: un viaje de 480 min base saliendo 06:00 regresa a las 14:00 exactas."""
+    plano = [{**f, "factor": 1.0} for f in BASE["traffic_profile"]]
+    esc = escenario([100, 100], servicio=(0, 0), traffic_profile=plano, genetic_algorithm=CHICO_GA)
+    t = [[0, 240, 1], [240, 0, 1], [1, 1, 0]]
+    m = matrices(matriz_lineal([0, 1, 2]), t)
+    motor.ejecutar(esc, m, semilla=1)  # exacto al cierre: se acepta
+    t[1][0] += 1 / 60  # un segundo más
+    with pytest.raises(motor.EscenarioImposible) as error:
+        motor.ejecutar(esc, m, semilla=1)
+    [problema] = error.value.problemas
+    assert problema["codigo"] == "punto_fuera_de_jornada" and problema["point_id"] == "P01"
+    assert problema["detalle"] == {"salida": "06:00", "regreso": "14:01", "cierre": "14:00"}
+
+
+def test_escenario_invalido_no_se_optimiza():
+    esc = escenario([6000])  # más que el camión más grande
+    with pytest.raises(motor.EscenarioImposible) as error:
+        motor.ejecutar(esc, matrices(matriz_lineal([0, 1])))
+    assert error.value.problemas[0]["codigo"] == "punto_excede_capacidad"
+
+
+def test_null_en_la_matriz_detiene_el_calculo():
+    m = matrices(matriz_lineal([0, 1, 2]))
+    m["distancia_km"][2][1] = None
+    with pytest.raises(ErrorConectividad):
+        motor.ejecutar(escenario([100, 100], genetic_algorithm=CHICO_GA), m)
+
+
+def test_insertar_sin_espacio_va_a_la_ruta_con_mas_espacio(inst):
+    esc = escenario([4000, 4000, 2000], camiones=[COMPACTO, COMPACTO])
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3])))
+    rutas = {0: [1], 1: [2]}
+    assert insertar(i, rutas, 3) is False  # no cabe y no hay camiones libres
+    invariantes(i, rutas)
