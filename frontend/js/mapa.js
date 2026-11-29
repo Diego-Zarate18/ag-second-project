@@ -26,6 +26,7 @@ export function iniciar(elemento) {
   L.tileLayer(CONFIG.mapa.tiles, {
     subdomains: CONFIG.mapa.subdominios,
     maxZoom: CONFIG.mapa.zoomMaximo,
+    maxNativeZoom: CONFIG.mapa.zoomNativoMaximo,
     attribution: CONFIG.mapa.atribucion,
   }).addTo(mapa);
   mapa.attributionControl.setPosition("bottomleft").setPrefix(false);

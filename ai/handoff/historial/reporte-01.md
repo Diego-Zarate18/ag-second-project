@@ -235,6 +235,10 @@ Detalle de `generar_demo.py`:
 9. **Tiempo restante estimado.** Se calcula como tiempo transcurrido ÷ generaciones hechas × generaciones que faltan.
 10. **El texto «Deja esta pestaña abierta»** de la vista 04 se mantuvo del diseño, aunque recargar ya no pierde el avance.
 
+## Corrección posterior
+
+- **Mapa base.** Con CARTO Positron el mapa dibujaba «API KEY REQUIRED» sobre todo el fondo (CARTO ahora exige llave). No lo vi antes porque el proxy de mi entorno bloqueaba los mosaicos. Lo cambié a Esri Light Gray Canvas en `frontend/config.js` (sin llave, mismo aspecto gris claro, con atribución). **Sin verificar a ojo**: mi entorno sigue sin llegar a Esri; el usuario debe confirmar que se ve bien.
+
 ## Skills usadas
 
 | Skill | Parte | Qué cambió gracias a ella |

@@ -4,11 +4,14 @@ export const CONFIG = {
     base: "/api",
   },
   mapa: {
-    // CARTO Positron: claro y con poco ruido, deja que destaquen las rutas lima y negras del diseño.
-    tiles: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    subdominios: "abcd",
-    atribucion: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    // Esri «Light Gray Canvas»: gris claro y con poco ruido, deja que destaquen las rutas lima y negras
+    // del diseño, y no pide llave de API. (CARTO Positron ahora exige llave y dibuja «API KEY REQUIRED».)
+    tiles: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    subdominios: "",
+    atribucion: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
     zoomMaximo: 19,
+    // Esri no tiene teselas más allá del zoom 16: de ahí en adelante se amplían las de ese nivel.
+    zoomNativoMaximo: 16,
     // Vista inicial antes de tener escenario: centro de Suchiapa.
     centro: [16.6244, -93.1031],
     zoom: 14,

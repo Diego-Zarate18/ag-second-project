@@ -17,7 +17,7 @@ Los tokens viven en `frontend/css/tokens.css`.
   - desenfoque de 28 px,
   - borde blanco al 90 %,
   - sombra `0 12 32` al 10 %.
-- Mapa: CARTO Positron, claro y con poco ruido, con la atribución visible. Se cambia en
+- Mapa: Esri Light Gray Canvas (gris claro, sin llave de API), con la atribución visible. CARTO Positron se descartó porque ahora exige llave. Se cambia en
   `frontend/config.js`.
 
 ## Color
