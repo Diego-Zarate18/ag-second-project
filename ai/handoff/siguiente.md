@@ -34,6 +34,33 @@ script, cliente con pruebas simuladas) y repórtalo con el mensaje exacto del er
 
 ---
 
+## Estructura del repositorio
+Ya existen `backend/siruga/` (con `genetico/` vacío), `backend/tests/`, `datos/`, `frontend/`,
+`pytest.ini` y `requirements.txt`. Al terminar debe verse así (lo marcado «Tarea 02» no lo creas):
+
+```text
+PRODUCT.md  DESIGN.md  CLAUDE.md  README.md  requirements.txt  pytest.ini
+backend/
+  siruga/
+    contrato.py          modelos Pydantic (Parte A)
+    valhalla.py          cliente de Valhalla (Parte B)
+    motor_demo.py        motor de mentira para el modo demo (Parte C)
+    motor.py             Tarea 02 (validar y ejecutar reales); no lo crees
+    api/  app.py  ejecuciones.py  eventos.py
+    genetico/            Tarea 02; déjalo vacío
+  tests/                 test_contrato.py, test_valhalla.py, test_api.py, test_entorno.py
+datos/                   ejemplo_*.json, problemas, eventos.jsonl, demo_suchiapa.json
+scripts/                 generar_demo.py
+valhalla/                docker-compose.yml, preparar.ps1, README.md (los datos pesados no se versionan)
+frontend/                árbol de la Parte D
+docs/diseno/  ai/
+```
+Puedes ajustar nombres **dentro de `api/`** y de `tests/` si hace falta. **No muevas ni renombres**
+`contrato.py`, `valhalla.py`, `motor.py`, `genetico/` ni la carpeta `datos/`: la Tarea 02 depende de
+esas rutas. Cualquier otro cambio de estructura, justificado en el reporte.
+
+---
+
 ## Skills y modo de trabajo
 Esta tarea corre **sin supervisión** hasta que termines; nadie contestará preguntas. Decide lo más
 razonable, anótalo en «Dudas» del reporte y sigue (solo te detienes ante lo que dice «Si algo se atora»).
