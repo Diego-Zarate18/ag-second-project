@@ -15,3 +15,6 @@ valhalla/custom_files/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Capturas de validación visual (se regeneran)
+ai/handoff/capturas/
