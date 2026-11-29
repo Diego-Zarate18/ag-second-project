@@ -1,6 +1,6 @@
 # Tarea 01 · Sistema: contrato, Valhalla, API e interfaz
 
-**Estado:** lista
+**Estado:** hecha
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development` (créala desde `main` si no existe). Copia principal, sin worktree.
 **Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
