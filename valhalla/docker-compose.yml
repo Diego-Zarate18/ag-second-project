@@ -1,0 +1,23 @@
+# Valhalla propio para SIRUGA (Suchiapa). Ver valhalla/README.md.
+# Imagen oficial «scripted»: construye los tiles desde los .osm.pbf de ./custom_files al arrancar.
+services:
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    container_name: siruga-valhalla
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./custom_files:/custom_files
+    environment:
+      # Reutiliza los tiles ya construidos (tile.tar) y no reconstruye en cada arranque.
+      - use_tiles_ignore_pbf=True
+      - build_tar=True
+      - build_admins=True
+      - build_time_zones=True
+      - build_elevation=False
+      - build_transit=False
+      # Agrega a valhalla.json las claves que falten, sin tocar los límites que ajusta preparar.ps1.
+      - update_existing_config=True
+      # Bájalo si Docker se queda sin memoria al construir.
+      - server_threads=2
+    restart: "no"

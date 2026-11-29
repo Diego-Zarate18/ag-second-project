@@ -1,0 +1,190 @@
+"""Pruebas de la Parte B: cliente de Valhalla.
+
+Las unitarias usan ``httpx.MockTransport`` y corren siempre. Las de integración llevan la marca
+``valhalla`` y se saltan solas si no hay un Valhalla respondiendo (``SIRUGA_VALHALLA_URL``).
+"""
+
+import json
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+
+from siruga.contrato import Matrices
+from siruga.valhalla import (
+    OPCIONES_COSTEO,
+    ClienteValhalla,
+    ServicioNoDisponible,
+    decodificar_polyline6,
+)
+
+DEPOSITO = {"latitude": 16.6244, "longitude": -93.1031}
+PUNTOS = [
+    {"point_id": "P01", "latitude": 16.6312, "longitude": -93.1048},
+    {"point_id": "P02", "latitude": 16.6180, "longitude": -93.0950},
+]
+
+
+def codificar_polyline6(coordenadas):
+    """Inverso de decodificar_polyline6, solo para construir respuestas simuladas."""
+    salida, anterior = [], (0, 0)
+    for lat, lng in coordenadas:
+        actual = (round(lat * 1e6), round(lng * 1e6))
+        for valor in (actual[0] - anterior[0], actual[1] - anterior[1]):
+            valor = ~(valor << 1) if valor < 0 else valor << 1
+            while valor >= 0x20:
+                salida.append(chr((0x20 | (valor & 0x1F)) + 63))
+                valor >>= 5
+            salida.append(chr(valor + 63))
+        anterior = actual
+    return "".join(salida)
+
+
+def cliente_con(manejador):
+    return ClienteValhalla(url="http://valhalla.prueba", transport=httpx.MockTransport(manejador))
+
+
+def respuesta_matriz(distancias, tiempos_s):
+    return {"sources_to_targets": [
+        [{"distance": d, "time": t, "from_index": i, "to_index": j}
+         for j, (d, t) in enumerate(zip(fila_d, fila_t))]
+        for i, (fila_d, fila_t) in enumerate(zip(distancias, tiempos_s))
+    ]}
+
+
+# -- unitarias ------------------------------------------------------------------
+def test_matrices_formato_del_contrato_y_opciones():
+    peticiones = []
+
+    def manejador(peticion):
+        peticiones.append(json.loads(peticion.content))
+        assert peticion.url.path == "/sources_to_targets"
+        return httpx.Response(200, json=respuesta_matriz(
+            [[0, 1.2, 2.5], [1.3, 0, None], [2.4, 1.0, 0]],
+            [[0, 174, 306], [186, 0, None], [300, 132, 0]],
+        ))
+
+    resultado = cliente_con(manejador).matrices(DEPOSITO, PUNTOS)
+    Matrices.model_validate(resultado)
+    assert resultado["ubicaciones"] == ["DEPOT", "P01", "P02"]
+    assert resultado["distancia_km"][0][1] == 1.2
+    assert resultado["distancia_km"][1][0] == 1.3  # dirigida: no se asume simetría
+    assert resultado["tiempo_base_min"][0][1] == 2.9  # segundos -> minutos
+    assert resultado["distancia_km"][1][2] is None  # sin camino: null, nunca cero
+    assert resultado["tiempo_base_min"][1][2] is None
+    cuerpo = peticiones[0]
+    assert cuerpo["costing"] == "auto"
+    assert cuerpo["costing_options"]["auto"]["shortest"] is True
+    assert cuerpo["units"] == "kilometers"
+    assert cuerpo["sources"] == cuerpo["targets"]
+    assert cuerpo["sources"][0] == {"lat": 16.6244, "lon": -93.1031}
+
+
+def test_matrices_acepta_respuesta_concisa():
+    def manejador(peticion):
+        return httpx.Response(200, json={"sources_to_targets": {
+            "distances": [[0, 1.0], [1.1, 0]], "durations": [[0, 120], [150, 0]]}})
+
+    resultado = cliente_con(manejador).matrices(DEPOSITO, PUNTOS[:1])
+    assert resultado["distancia_km"] == [[0.0, 1.0], [1.1, 0.0]]
+    assert resultado["tiempo_base_min"] == [[0.0, 2.0], [2.5, 0.0]]
+
+
+def test_punto_sin_calle_cercana_queda_en_null():
+    def manejador(peticion):
+        cuerpo = json.loads(peticion.content)
+        if peticion.url.path == "/locate":
+            return httpx.Response(200, json=[
+                {"edges": [{"correlated_lat": 16.6244, "correlated_lon": -93.1031}]},
+                {"edges": [{"correlated_lat": 16.6312, "correlated_lon": -93.1048}]},
+                {"edges": None},
+            ])
+        if len(cuerpo["sources"]) == 3:
+            return httpx.Response(400, json={"error_code": 171, "error": "No suitable edges near location"})
+        return httpx.Response(200, json=respuesta_matriz([[0, 1.2], [1.3, 0]], [[0, 60], [90, 0]]))
+
+    resultado = cliente_con(manejador).matrices(DEPOSITO, PUNTOS)
+    assert resultado["distancia_km"][0][1] == 1.2
+    assert resultado["distancia_km"][0][2] is None
+    assert resultado["distancia_km"][2][0] is None
+    assert resultado["distancia_km"][2][2] == 0.0
+
+
+def test_geometria_decodifica_y_usa_las_mismas_opciones():
+    tramo1 = [[16.6244, -93.1031], [16.6280, -93.1040], [16.6312, -93.1048]]
+    tramo2 = [[16.6312, -93.1048], [16.6244, -93.1031]]
+    peticiones = []
+
+    def manejador(peticion):
+        peticiones.append(json.loads(peticion.content))
+        assert peticion.url.path == "/route"
+        return httpx.Response(200, json={"trip": {"legs": [
+            {"shape": codificar_polyline6(tramo1)}, {"shape": codificar_polyline6(tramo2)}]}})
+
+    linea = cliente_con(manejador).geometria([(16.6244, -93.1031), (16.6312, -93.1048), (16.6244, -93.1031)])
+    assert linea == tramo1 + tramo2[1:]  # sin repetir la unión entre tramos
+    for clave, valor in OPCIONES_COSTEO.items():  # TD-20: mismas opciones que la matriz
+        assert peticiones[0][clave] == valor
+
+
+def test_decodificar_polyline6_conocido():
+    assert decodificar_polyline6(codificar_polyline6([[16.5, -93.25], [16.75, -93.0]])) == [
+        [16.5, -93.25], [16.75, -93.0]]
+
+
+def test_estado():
+    assert cliente_con(lambda p: httpx.Response(200, json={"version": "x"})).estado() is True
+    assert cliente_con(lambda p: httpx.Response(503)).estado() is False
+
+    def caido(peticion):
+        raise httpx.ConnectError("conexión rechazada")
+
+    assert cliente_con(caido).estado() is False
+
+
+@pytest.mark.parametrize("respuesta", [
+    httpx.Response(500, text="fallo interno"),
+    httpx.Response(400, json={"error_code": 154, "error": "Path distance exceeds the max distance limit"}),
+])
+def test_errores_de_valhalla_son_servicio_no_disponible(respuesta):
+    with pytest.raises(ServicioNoDisponible):
+        cliente_con(lambda p: respuesta).matrices(DEPOSITO, PUNTOS)
+
+
+def test_valhalla_caido_es_servicio_no_disponible():
+    def caido(peticion):
+        raise httpx.ConnectError("conexión rechazada")
+
+    with pytest.raises(ServicioNoDisponible):
+        cliente_con(caido).geometria([(16.6, -93.1), (16.61, -93.1)])
+
+
+# -- integración (requieren Valhalla) --------------------------------------------
+def _valhalla_vivo():
+    return ClienteValhalla(timeout=2).estado()
+
+
+requiere_valhalla = pytest.mark.skipif("not _valhalla_vivo()", reason="Valhalla no responde")
+
+
+@pytest.mark.valhalla
+@requiere_valhalla
+def test_integracion_matriz_y_geometria():
+    cliente = ClienteValhalla()
+    resultado = cliente.matrices(DEPOSITO, PUNTOS)
+    Matrices.model_validate(resultado)
+    assert resultado["distancia_km"][0][1] > 0
+    linea = cliente.geometria([(16.6244, -93.1031), (16.6312, -93.1048), (16.6244, -93.1031)])
+    assert len(linea) > 2
+
+
+@pytest.mark.valhalla
+@requiere_valhalla
+def test_integracion_matriz_35x35_del_ejemplo():
+    escenario = json.loads((Path(__file__).resolve().parents[2] / "datos" / "ejemplo_escenario.json")
+                           .read_text(encoding="utf-8"))
+    inicio = time.perf_counter()
+    resultado = ClienteValhalla().matrices(escenario["depot"], escenario["collection_points"])
+    print(f"matriz 35x35 en {time.perf_counter() - inicio:.2f} s")
+    assert len(resultado["ubicaciones"]) == 35

@@ -18,3 +18,6 @@ Thumbs.db
 
 # Capturas de validación visual (se regeneran)
 ai/handoff/capturas/
+
+# Valhalla: extracto completo de México (fuente del recorte)
+valhalla/fuente/
