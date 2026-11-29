@@ -1,0 +1,25 @@
+{
+  "ok": false,
+  "problemas": [
+    {
+      "codigo": "punto_excede_capacidad",
+      "point_id": "P12",
+      "vehicle_id": null,
+      "mensaje": "P12 tiene 13,500 kg y el camión más grande carga 12,000 kg.",
+      "detalle": {
+        "demanda_kg": 13500,
+        "capacidad_max_kg": 12000
+      }
+    },
+    {
+      "codigo": "flota_insuficiente",
+      "point_id": null,
+      "vehicle_id": null,
+      "mensaje": "Hay 41,500 kg de basura y entre todos los camiones cargan 38,000 kg.",
+      "detalle": {
+        "demanda_total_kg": 41500,
+        "capacidad_total_kg": 38000
+      }
+    }
+  ]
+}
