@@ -4,7 +4,7 @@
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development` (créala desde `main` si no existe). Copia principal, sin worktree.
 **Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
-**Skills:** `/ui-ux-pro-max`, `/impeccable`, `/animate` y `/improve-animations` son **obligatorias** en la Parte D.
+**Skills:** `/ponytail` (nivel **full**, todo el trabajo), y en la Parte D, obligatorias: `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations` y `/figma-code-connect`. Detalle en «Skills y modo de trabajo».
 **Dispositivo:** Windows con Docker Desktop (WSL2) y PowerShell.
 
 Eres el desarrollador de la mitad «sistema» de SIRUGA: contrato de datos en código, Valhalla propio,
@@ -31,6 +31,24 @@ sin guardar resultados, sin base de datos, sin autenticación, sin versión móv
 **Si algo se atora:** si Docker/Valhalla no arranca en esta máquina, no te detengas: haz las partes
 A, C (modo demo), D y E en lo posible, deja la Parte B con lo que sí pudiste (archivos,
 script, cliente con pruebas simuladas) y repórtalo con el mensaje exacto del error.
+
+---
+
+## Skills y modo de trabajo
+Esta tarea corre **sin supervisión** hasta que termines; nadie contestará preguntas. Decide lo más
+razonable, anótalo en «Dudas» del reporte y sigue (solo te detienes ante lo que dice «Si algo se atora»).
+
+| Skill | Dónde | Para qué |
+|---|---|---|
+| `/ponytail` (nivel **full**) | Todas las partes | Cambio mínimo que resuelve la tarea; sin sobreingeniería ni abstracciones de más. No recorta lo que esta tarea pide: contrato, pruebas, accesibilidad y movimiento siguen completos. |
+| `/ui-ux-pro-max` | Parte D | Reglas de UX y accesibilidad, tipografía, gráficas (Chart.js) y guías de HTML plano. Úsala con `--stack html-tailwind` solo como referencia: aquí no hay Tailwind ni framework. |
+| `/impeccable` | Parte D | Crear `PRODUCT.md` y `DESIGN.md`, y revisión final de calidad (`critique` y `polish` sobre las 8 vistas). La dirección visual **ya está aprobada**: no la reemplaces. |
+| `/animate` | Parte D | Construir cada animación decidiendo primero si debe existir (frecuencia, propósito), con curvas y duraciones de la skill. |
+| `/improve-animations` | Parte D, al final | Auditoría de todo el movimiento; aplica solo hallazgos de severidad alta. Una pasada. |
+| `/figma-code-connect` | Parte D, al final | Mapear los componentes base del Figma a sus equivalentes en `frontend/` (archivos `*.figma.js`). Si el plan de Figma no lo permite o falla, déjalo documentado en «Dudas» y sigue. |
+
+Antes de usar cada skill, cárgala con la herramienta de skills. En el reporte, tabla de
+**skills usadas**: cuál, en qué parte y qué cambió gracias a ella (o «no se pudo» y por qué).
 
 ---
 
@@ -137,7 +155,7 @@ lleguen se conecten sin tocar la interfaz.
 **Objetivo:** la interfaz completa, fiel a `docs/diseno/`, funcionando contra la API en modo demo.
 
 ### Preparación (antes de escribir interfaz)
-- Carga las 4 skills. Con `/impeccable`, crea `PRODUCT.md` y `DESIGN.md` en la raíz **a partir de lo
+- Carga `/ui-ux-pro-max`, `/impeccable`, `/animate` y `/improve-animations`. Con `/ui-ux-pro-max` consulta, antes de escribir, las guías de gráficas (`--domain chart`), de accesibilidad (`--domain ux`) y de HTML (`--stack html-tailwind`, solo como referencia). Con `/impeccable`, crea `PRODUCT.md` y `DESIGN.md` en la raíz **a partir de lo
   que ya está decidido** (grafo `visual_direction` y `docs/diseno/`); no rediseñes: la dirección
   «Cristal + camiones isométricos» está aprobada.
 - Resumen de la dirección: minimalismo claro, mapa a pantalla completa con paneles de vidrio
@@ -215,6 +233,12 @@ Cada vista es una de las capturas. Lo que **no se ve** en la captura:
   hallazgos de severidad alta.
 - Tiles: proveedor claro y con atribución visible, configurable en `config.js` (CARTO Positron u
   OSM con filtro CSS). Anota en el reporte cuál elegiste y por qué.
+
+### Cierre de la parte D
+1. `/impeccable critique` y luego `polish` sobre las 8 vistas; aplica lo importante en una tanda.
+2. `/improve-animations` (auditoría, una pasada); aplica severidad alta.
+3. `/figma-code-connect`: mapea los componentes base (botón, campo, tarjeta de camión, aviso,
+   diálogo, chip) del Figma a sus archivos en `frontend/`. Si no es posible, a «Dudas».
 
 ### Verificación
 Con `SIRUGA_MODO=demo`, recorre el flujo completo en el navegador a 1440×900 y 1280×720:

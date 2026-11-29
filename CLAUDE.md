@@ -22,7 +22,7 @@ de IA (UPChiapas).
 5. Nada de valores fijos en el código que deban salir del escenario.
 6. Pruebas con `pytest` deben pasar antes de reportar. Si no puedes ejecutar algo, dilo.
 7. No dejes servidores ni contenedores corriendo al terminar.
-8. Para interfaz usa las skills /ui-ux-pro-max, /impeccable, /animate y /improve-animations.
+8. Usa `/ponytail` en nivel full siempre. Para interfaz son obligatorias `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations` y, al cerrar, `/figma-code-connect`.
 9. Mensajes al usuario en español claro y simple.
 10. Marca «REQUIERE REVISIÓN HUMANA» en el reporte en: carga de archivos, contrato, Docker/Valhalla,
     costos, factibilidad y decodificador de salida.

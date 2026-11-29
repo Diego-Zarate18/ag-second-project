@@ -4,6 +4,7 @@
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree.
 **Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
+**Skills:** `/ponytail` (nivel full). Sin skills de diseño.
 
 Eres el desarrollador del **motor de optimización** de SIRUGA: valida el escenario, simula los
 recorridos con tráfico, evalúa soluciones y ejecuta el algoritmo genético. Python puro y sin red.
