@@ -188,3 +188,52 @@ def test_integracion_matriz_35x35_del_ejemplo():
     resultado = ClienteValhalla().matrices(escenario["depot"], escenario["collection_points"])
     print(f"matriz 35x35 en {time.perf_counter() - inicio:.2f} s")
     assert len(resultado["ubicaciones"]) == 35
+
+
+@pytest.mark.valhalla
+@requiere_valhalla
+def test_integracion_demo_el_cierre_aprieta_y_la_matriz_es_asimetrica():
+    """TD-22 / RA-22 (aceptación 15 con datos reales) y aceptación 2 (sentidos y asimetría)."""
+    from siruga import motor
+    from siruga.simulacion import Instancia, regreso
+    from siruga.tiempo import minutos
+
+    escenario = json.loads((Path(__file__).resolve().parents[2] / "datos" / "demo_suchiapa.json")
+                           .read_text(encoding="utf-8"))
+    m = ClienteValhalla().matrices(escenario["depot"], escenario["collection_points"])
+    d = m["distancia_km"]
+    assert any(abs(d[i][j] - d[j][i]) > 0.05 for i in range(len(d)) for j in range(i))
+    resultado = motor.ejecutar(escenario, m, semilla=1)
+    assert resultado["estado"] == "con_solucion"
+    inst = Instancia(escenario, m)
+    indice = {pid: k for k, pid in enumerate(inst.ids)}
+    mejor = resultado["soluciones"][0]
+    tarde_a_las_9 = [c for c in mejor["camiones"]
+                     if regreso(inst, [indice[p] for p in c["puntos"]], minutos("09:00")) > inst.cierre]
+    assert tarde_a_las_9, "ninguna ruta incumpliría el cierre saliendo a las 9:00"
+    assert all(c["salida"] < "09:00" and c["regreso"] <= "14:00" for c in tarde_a_las_9)
+
+
+@pytest.mark.valhalla
+@requiere_valhalla
+def test_integracion_distancia_dibujada_coincide_con_la_matriz():
+    """Aceptación 24: la línea de la geometría mide lo mismo que la matriz (mismas opciones de Valhalla)."""
+    import math
+
+    def km(linea):
+        total = 0.0
+        for (la1, lo1), (la2, lo2) in zip(linea, linea[1:]):
+            p1, p2, dl = math.radians(la1), math.radians(la2), math.radians(lo2 - lo1)
+            h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+            total += 2 * 6371.0 * math.asin(math.sqrt(h))
+        return total
+
+    cliente = ClienteValhalla()
+    deposito = {"latitude": 16.624398, "longitude": -93.103096}
+    puntos = json.loads((Path(__file__).resolve().parents[2] / "datos" / "demo_suchiapa.json")
+                        .read_text(encoding="utf-8"))["collection_points"][:3]
+    m = cliente.matrices(deposito, puntos)
+    orden = [(deposito["latitude"], deposito["longitude"]), *((p["latitude"], p["longitude"]) for p in puntos),
+             (deposito["latitude"], deposito["longitude"])]
+    matriz = sum(m["distancia_km"][i][(i + 1) % 4] for i in range(4))
+    assert km(cliente.geometria(orden)) == pytest.approx(matriz, rel=0.03)

@@ -120,6 +120,8 @@ def tuberia(ejecucion: Ejecucion, motor: Any, rutas: Any) -> None:
         agregar_geometrias(resultado, escenario, motor, rutas)
         ejecucion.resultado = resultado
         canal.publicar("terminado", {"estado": resultado["estado"]})
+    except getattr(motor, "EscenarioImposible", ()) as error:  # BC-R20; el motor de demo no la tiene
+        fallar("escenario_imposible", "El escenario no cumple las reglas.", error.problemas)
     except ServicioNoDisponible as error:
         fallar("servicio_no_disponible", f"No se pudo consultar el servicio de rutas: {error}")
     except Exception as error:  # el contrato solo tiene dos tipos de error; se informa y se registra

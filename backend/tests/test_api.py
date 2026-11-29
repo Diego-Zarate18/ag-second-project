@@ -216,6 +216,41 @@ def test_modo_real_valhalla_caido(modo_real, escenario, monkeypatch):
     assert ultimo.data["tipo"] == "servicio_no_disponible"
 
 
+def test_modo_real_escenario_imposible_del_motor(modo_real, escenario, monkeypatch):
+    class EscenarioImposible(Exception):  # misma forma que siruga.motor.EscenarioImposible
+        def __init__(self, problemas):
+            self.problemas = problemas
+
+    problema = {"codigo": "punto_fuera_de_jornada", "point_id": "P07", "vehicle_id": None,
+                "mensaje": "P07 no alcanza.", "detalle": {}}
+    motor = sys.modules["siruga.motor"]
+
+    def imposible(esc, matrices, al_progresar=None, semilla=None):
+        raise EscenarioImposible([problema])
+
+    monkeypatch.setattr(motor, "EscenarioImposible", EscenarioImposible, raising=False)
+    monkeypatch.setattr(motor, "ejecutar", imposible)
+    cliente = TestClient(crear_app("real"))
+    ultimo = leer_eventos(cliente, ejecutar(cliente, escenario))[-1]
+    assert ultimo.event == "error"
+    assert ultimo.data == {"tipo": "escenario_imposible", "motivo": "El escenario no cumple las reglas.",
+                           "problemas": [problema]}
+
+
+def test_modo_real_con_el_motor_de_verdad(monkeypatch, escenario):
+    """Motor real con Valhalla falso (matrices sintéticas del ejemplo y líneas rectas)."""
+    monkeypatch.setattr(valhalla, "matrices", lambda d, p: cargar("ejemplo_matrices.json"))
+    monkeypatch.setattr(valhalla, "geometria", lambda u: [list(x) for x in u])
+    escenario["genetic_algorithm"].update(population_size=20, generations=5)
+    cliente = TestClient(crear_app("real"))
+    id_ejecucion = ejecutar(cliente, escenario)
+    eventos = leer_eventos(cliente, id_ejecucion)
+    assert [e.data["generacion"] for e in eventos if e.event == "progreso"] == [1, 2, 3, 4, 5]
+    assert eventos[-1].data == {"estado": "con_solucion"}
+    resultado = Resultado.model_validate(cliente.get(f"/api/ejecuciones/{id_ejecucion}/resultado").json())
+    assert all(c.geometria for s in resultado.soluciones for c in s.camiones)
+
+
 def test_demo_tarda_lo_indicado_por_evento(monkeypatch, escenario):
     from siruga import motor_demo
 
