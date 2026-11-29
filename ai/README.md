@@ -24,4 +24,4 @@ ai/
 
 ## Orden
 - **Tarea 01** Sistema: contrato, Valhalla, API en modo demo, 8 vistas.
-- **Tarea 02** Algoritmo e integración (para el compañero; solo manda el prompt universal).
+- **Tarea 02** Algoritmo e integración (para el compañero; solo manda el prompt universal). Ya está en `siguiente.md`.
