@@ -1,0 +1,196 @@
+// Arranque de la interfaz: mapa, barra superior (pasos, guardar/cargar, ejecutar), vistas y validación.
+import { CONFIG } from "../config.js";
+import * as api from "./api.js";
+import * as archivo from "./archivo.js";
+import { estado, emitir, irA, leerSesion, on } from "./estado.js";
+import * as mapa from "./mapa.js";
+import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
+import * as escenario from "./vistas/escenario.js";
+import * as flota from "./vistas/flota.js";
+import * as algoritmo from "./vistas/algoritmo.js";
+import * as ejecucion from "./vistas/ejecucion.js";
+import * as resultados from "./vistas/resultados.js";
+
+const VISTAS = { escenario, flota, algoritmo, ejecucion, resultados };
+const PASOS = [
+  ["escenario", "Escenario"],
+  ["flota", "Flota y jornada"],
+  ["algoritmo", "Algoritmo"],
+  ["resultados", "Resultados"],
+];
+
+const $ = (id) => document.getElementById(id);
+const ctx = { izq: $("panel-izq"), der: $("panel-der"), indicacion: $("indicacion"), grafica: $("grafica") };
+let vistaActual = null;
+
+// --- Vistas ------------------------------------------------------------------------
+function mostrarVista(paso) {
+  vistaActual?.desmontar();
+  ctx.izq.onclick = null;
+  ctx.der.onclick = null;
+  vistaActual = VISTAS[paso];
+  // Reinicia la animación de entrada del panel al cambiar de vista.
+  ctx.izq.style.animation = "none";
+  ctx.izq.getBoundingClientRect();
+  ctx.izq.style.animation = "";
+  vistaActual.montar(ctx);
+  document.body.classList.toggle("con-panel-der", !ctx.der.hidden);
+  ctx.izq.scrollTop = 0;
+  pintarBarra();
+}
+
+// --- Barra superior ------------------------------------------------------------------
+function pintarPasos() {
+  const ejecutando = Boolean(estado.ejecucion);
+  const indiceActual = PASOS.findIndex(([id]) => id === estado.paso);
+  $("pasos").innerHTML = PASOS.map(([id, nombre], i) => {
+    const actual = !ejecutando && i === indiceActual;
+    const hecho = !actual && (ejecutando ? i < 3 : i < indiceActual);
+    const deshabilitado = ejecutando || (id === "resultados" && !estado.resultado);
+    return `<button class="paso${actual ? " paso--actual" : ""}${hecho ? " paso--hecho" : ""}" type="button" data-paso="${id}"
+      ${actual ? 'aria-current="step"' : ""} ${deshabilitado ? "disabled" : ""}>
+      ${hecho ? icono("check") : `<span class="paso__num">${i + 1}</span>`}${nombre}</button>`;
+  }).join("");
+}
+
+function pintarCta() {
+  const boton = $("boton-ejecutar");
+  const v = estado.validacion;
+  if (estado.ejecucion) {
+    boton.disabled = true;
+    boton.innerHTML = `${icono("loader", "icono icono-gira")}Ejecutando…`;
+    return;
+  }
+  const listo = estado.paso === "algoritmo" || estado.paso === "resultados";
+  boton.disabled = !(listo && !v.pendiente && v.ok);
+  boton.innerHTML = `${icono("play")}${estado.resultado ? "Ejecutar de nuevo" : "Ejecutar"}`;
+  boton.title = boton.disabled && !listo ? "Disponible en el paso Algoritmo" : "";
+}
+
+function pintarEstado() {
+  const e = estado.escenario;
+  const nodo = $("barra-estado");
+  if (estado.ejecucion) {
+    const p = estado.ejecucion.progreso;
+    nodo.textContent = p ? `Ejecutando · generación ${p.generacion} de ${p.total_generaciones}` : "Ejecutando · preparando…";
+    return;
+  }
+  if (estado.paso === "resultados" && estado.resultado) {
+    const g = estado.resultado.evolucion.length;
+    nodo.textContent = `Terminado · ${g} generaciones${estado.duracionMs ? ` · ${fmtTranscurrido(estado.duracionMs)}` : ""}`;
+  } else if (estado.paso === "algoritmo") {
+    const v = estado.validacion;
+    nodo.textContent = v.pendiente ? "Revisando…" : v.ok ? "Listo para ejecutar" : "Hay datos por corregir";
+  } else if (estado.paso === "flota" && e) {
+    const capacidad = e.vehicles.reduce((s, v) => s + (v.capacity_kg || 0), 0);
+    nodo.textContent = `${e.vehicles.length} camiones · ${capacidad.toLocaleString("en-US")} kg de capacidad`;
+  } else {
+    nodo.textContent = e ? `${e.collection_points.length} puntos · ${e.vehicles.length} camiones` : "";
+  }
+}
+
+function pintarBarra() {
+  pintarPasos();
+  pintarCta();
+  pintarEstado();
+  const bloqueado = Boolean(estado.ejecucion);
+  $("boton-guardar").disabled = bloqueado || !estado.escenario;
+  $("boton-cargar").disabled = bloqueado;
+}
+
+// --- Validación previa (debounce) ------------------------------------------------
+let controlador = null;
+const validarAhora = async () => {
+  controlador?.abort();
+  controlador = new AbortController();
+  try {
+    const respuesta = await api.validar(estado.escenario, controlador.signal);
+    estado.validacion = { ok: respuesta.ok, problemas: respuesta.problemas || [], forma: respuesta.forma || [], pendiente: false };
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    estado.validacion = { ok: false, problemas: [], forma: [], pendiente: false };
+    notificar({ titulo: "No se pudo revisar el escenario", mensaje: error.message });
+  }
+  emitir("validacion");
+};
+const validarPronto = debounce(validarAhora, CONFIG.esperaValidarMs);
+
+function alCambiarEscenario(origen) {
+  estado.validacion = { ...estado.validacion, pendiente: true };
+  emitir("validacion");
+  validarPronto();
+  vistaActual?.refrescar(origen);
+  pintarEstado();
+}
+
+// --- Guardar y cargar ----------------------------------------------------------------
+function conectarArchivo() {
+  $("boton-guardar").addEventListener("click", () => {
+    archivo.guardar(estado.escenario);
+    anunciar("Escenario guardado como archivo JSON.");
+  });
+  $("boton-cargar").addEventListener("click", () => $("entrada-archivo").click());
+  $("entrada-archivo").addEventListener("change", async (e) => {
+    const elegido = e.target.files[0];
+    e.target.value = "";
+    if (!elegido) return;
+    const { escenario: cargado, error } = await archivo.cargar(elegido);
+    if (error) {
+      notificar({ titulo: "No se pudo cargar el archivo", mensaje: error });
+      return;
+    }
+    estado.escenario = cargado;
+    estado.resultado = null;
+    estado.solucion = 0;
+    irA("escenario");
+    alCambiarEscenario("archivo");
+    mapa.encuadrar(cargado);
+    pintarBarra();
+    notificar({ titulo: "Escenario cargado", mensaje: `${elegido.name} · ${cargado.collection_points.length} puntos`, tipo: "info", ms: 3500 });
+  });
+}
+
+// --- Arranque -------------------------------------------------------------------------
+async function arrancar() {
+  mapa.iniciar($("mapa"));
+  $("pasos").addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-paso]");
+    if (boton && !boton.disabled) irA(boton.dataset.paso);
+  });
+  $("boton-ejecutar").addEventListener("click", () => ejecucion.iniciarEjecucion());
+  conectarArchivo();
+
+  on("paso", mostrarVista);
+  on("escenario", alCambiarEscenario);
+  on("validacion", () => { pintarCta(); pintarEstado(); });
+  on("ejecucion", pintarBarra);
+  on("resultado", pintarBarra);
+  on("progreso", pintarEstado);
+
+  try {
+    estado.ejemplo = await api.ejemplo();
+  } catch (error) {
+    notificar({ titulo: "No se pudo conectar con SIRUGA", mensaje: `${error.message} Revisa que el servidor esté encendido.`, ms: 15000 });
+    return;
+  }
+  const sesion = leerSesion();
+  estado.escenario = structuredClone(sesion?.escenario || estado.ejemplo);
+  // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria
+  // mientras no se reinicie). Si ya no existe, se vuelve a Algoritmo.
+  if (sesion?.resultadoId) {
+    const { estado: codigo, datos } = await api.resultado(sesion.resultadoId);
+    if (codigo === 200 && datos.estado === "con_solucion") {
+      estado.resultado = datos;
+      estado.resultadoId = sesion.resultadoId;
+    }
+  }
+  let paso = sesion?.paso || "escenario";
+  if (paso === "ejecucion" || (paso === "resultados" && !estado.resultado)) paso = "algoritmo";
+  estado.paso = paso;
+  mostrarVista(paso);
+  mapa.encuadrar(estado.escenario);
+  validarAhora();
+  if (sesion?.ejecucion?.id) ejecucion.reanudar(sesion.ejecucion);
+}
+
+arrancar();

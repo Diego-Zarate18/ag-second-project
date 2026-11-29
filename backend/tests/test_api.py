@@ -223,3 +223,9 @@ def test_demo_tarda_lo_indicado_por_evento(monkeypatch, escenario):
     inicio = time.perf_counter()
     motor_demo.ejecutar(escenario, {}, al_progresar=None)
     assert time.perf_counter() - inicio >= 0.5  # 500 eventos x 1 ms
+
+
+def test_interfaz_se_sirve_en_la_raiz(cliente):
+    respuesta = cliente.get("/")
+    assert respuesta.status_code == 200
+    assert "text/html" in respuesta.headers["content-type"]
