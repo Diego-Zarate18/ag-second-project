@@ -1,16 +1,16 @@
 # Reporte · Tarea 01 · Sistema
 
-**Estado:** hecha (Parte B parcial: Valhalla no se pudo levantar ni probar desde esta sesión)
+**Estado:** hecha (Parte B probada en el equipo del usuario; faltan por medir la asimetría de sentidos y el punto lejos de calle)
 
 ## Resumen
 
 1. **A · Contrato.** `contrato.py` tiene los modelos Pydantic v2 del contrato. Hay 6 archivos de ejemplo en `datos/`, que reproducen las cifras de las capturas.
-2. **B · Valhalla.** Hay `docker-compose.yml`, `preparar.ps1`, README y el cliente `valhalla.py` con pruebas simuladas. **Ni Docker ni el script se pudieron ejecutar** («bash: docker: command not found»).
+2. **B · Valhalla.** Hay `docker-compose.yml`, `preparar.ps1`, README y el cliente `valhalla.py`. **El usuario ejecutó `preparar.ps1` en Windows y funcionó**: el recorte pesa 2.3 MB, los tiles tardaron 18.8 min y la matriz de 35×35 tardó 1.04 s. Las 2 pruebas de integración pasaron.
 3. **C · API.** FastAPI tiene modo demo, ejecuciones en memoria, SSE con reenvío y `Last-Event-ID`, y el enganche `SIRUGA_MODO=real` listo para la Tarea 02.
 4. **D · Interfaz.** Las 8 vistas están hechas en HTML, CSS y JS sin framework ni CDN: Leaflet, Chart.js, Geist y los íconos Lucide están dentro del repositorio.
 5. **D · Flujo.** El recorrido completo en el navegador (1440×900 y 1280×720) funciona, igual que los 3 errores y la reanudación al recargar, durante la ejecución y en Resultados.
-6. **E · Demostración.** `scripts/generar_demo.py` es determinista y tiene pruebas con un Valhalla falso. **`demo_suchiapa.json` no existe aún**, porque necesita Valhalla.
-7. **Pruebas.** `pytest`: 53 pasan y 2 se saltan (integración con Valhalla, que se saltan solas). Hay 1 aviso de Starlette sobre `httpx`, que no es nuestro.
+6. **E · Demostración.** `scripts/generar_demo.py` es determinista y ya generó `datos/demo_suchiapa.json` con el Valhalla real: 34 puntos, 22,910 kg.
+7. **Pruebas.** `pytest`: 53 pasan y 2 se saltan solas cuando Valhalla está apagado. Con Valhalla encendido, `pytest -m valhalla` pasó las 2 (en el equipo del usuario). Hay 1 aviso de Starlette sobre `httpx`, que no es nuestro.
 8. **Servidor.** Se probó de punta a punta en el equipo (salud, interfaz, 505 eventos SSE, resultado con 3 soluciones) y **quedó apagado**.
 9. **Skills.** `/ponytail` no se usó, por indicación expresa del usuario. `/ui-ux-pro-max`, `/impeccable`, `/animate` e `/improve-animations` **no existen** en esta sesión; sus pasos se hicieron a mano. Code Connect falló por el plan de Figma.
 10. **Revisión humana.** Lo marcado «REQUIERE REVISIÓN HUMANA»: carga de archivos, contrato, Docker y puertos, configuración de Valhalla, costos, factibilidad y decodificador de geometría. Sin push.
@@ -66,8 +66,8 @@ Soluciones de `ejemplo_resultado.json`:
 
 | Qué | Archivo | Estado |
 |---|---|---|
-| Compose | `valhalla/docker-compose.yml` | Imagen oficial `ghcr.io/valhalla/valhalla-scripted:latest`, contenedor `siruga-valhalla`, puerto **8002**. **No probado.** |
-| Preparación | `valhalla/preparar.ps1` | Recorta el `.pbf` de México con `osmium extract` (vía Docker) a la caja `-93.29,16.44,-92.99,16.74`. Sube `max_matrix_location_pairs` a 10000 y `max_locations` a 100 en `custom_files/valhalla.json`. **No se pudo ejecutar ni revisar su sintaxis**: el permiso para correr PowerShell descargado fue denegado. |
+| Compose | `valhalla/docker-compose.yml` | Imagen oficial `ghcr.io/valhalla/valhalla-scripted:latest`, contenedor `siruga-valhalla`, puerto **8002**. Probado por el usuario: levantó y respondió. |
+| Preparación | `valhalla/preparar.ps1` | Recorta el `.pbf` de México con `osmium extract` (vía Docker) a la caja `-93.29,16.44,-92.99,16.74`. Sube `max_matrix_location_pairs` a 10000 y `max_locations` a 100 en `custom_files/valhalla.json`. Lo ejecutó el usuario en Windows y terminó con «Listo» (recorte, tiles, límites y prueba rápida). |
 | Guía | `valhalla/README.md` | Pasos de principio a fin para Windows con WSL2. |
 | Cliente | `backend/siruga/valhalla.py` | Ver detalle abajo. |
 | Pruebas | `backend/tests/test_valhalla.py` | Unitarias con `httpx.MockTransport` (pasan). Las de integración (`@pytest.mark.valhalla`) se saltan solas. |
@@ -81,18 +81,26 @@ Detalle del cliente (`valhalla.py`):
 - `geometria` decodifica polyline6 y une los tramos.
 - Si Valhalla falla, lanza `ServicioNoDisponible`.
 
-**Mensaje exacto del bloqueo:** `bash: docker: command not found`. La VM Linux de la sesión no tiene Docker, y el Docker Desktop de Windows no es accesible desde aquí. Por eso no puedo informar lo que pide la tarea:
+**Medido en el equipo del usuario (Windows, Docker Desktop):**
 
-- cuánto tarda construir los tiles,
-- cuánto tarda una matriz de 35×35,
-- si hay asimetría real de sentidos,
+| Qué | Resultado |
+|---|---|
+| Recorte de Suchiapa (`suchiapa.osm.pbf`) | 2.3 MB, a partir de `mexico-latest.osm.pbf` (620 MB) |
+| Construcción de tiles (primer arranque) | **18.8 min** |
+| Matriz de 35×35 (`pytest -m valhalla -s`) | **1.04 s** |
+| Prueba rápida de `preparar.ps1` | Depósito → P01: 1.105 km |
+| Pruebas de integración | 2 pasaron |
+
+No pude ejecutarlo yo: la VM de la sesión no tiene Docker («bash: docker: command not found»), así que el usuario corrió los comandos y me pegó la salida.
+
+**Todavía sin medir:**
+
+- si hay asimetría real de sentidos en las matrices,
 - qué hace Valhalla con un punto lejos de toda calle.
 
-En cambio, sí puedo informar esto:
-
-- **Extracto:** el usuario ya descargó `mexico-261124.osm.pbf` (~650 MB). El README indica moverlo a `valhalla/fuente/`, que no se versiona.
+- **Extracto:** el usuario descargó `mexico-latest.osm.pbf` (~650 MB) y quedó en `valhalla/fuente/`, que no se versiona.
 - **Margen:** la caja de INEGI (16°29'–16°42' N, 93°02'–93°15' O) más unos 4 km por lado, para que las rutas que salen del municipio tengan calles.
-- **Punto lejos de calle:** el cliente lo trata así. Si `/sources_to_targets` responde con el error 171 (ubicación sin calle), llama a `/locate` y deja `null` solo en los puntos que no se ubicaron. La API los convierte en el problema `punto_sin_conexion`. **No verificado con el Valhalla real.**
+- **Punto lejos de calle:** el cliente lo trata así. Si `/sources_to_targets` responde con el error 171 (ubicación sin calle), llama a `/locate` y deja `null` solo en los puntos que no se ubicaron. La API los convierte en el problema `punto_sin_conexion`. **Sigue sin verificarse con el Valhalla real.**
 
 ## Parte C · API (FastAPI)
 
@@ -197,9 +205,9 @@ Capturas en `ai/handoff/capturas/` (no se versionan):
 
 | Qué | Archivo | Estado |
 |---|---|---|
-| Script | `scripts/generar_demo.py` | Ver el detalle abajo. Si Valhalla no responde, sale con código 2 y un mensaje claro (comprobado). |
+| Script | `scripts/generar_demo.py` | Ver el detalle abajo. Si Valhalla no responde, sale con código 2 y un mensaje claro (comprobado). Con Valhalla real corrió sin errores. |
 | Pruebas | `backend/tests/test_generar_demo.py` | Con un Valhalla falso: es determinista, 34 puntos, suma exacta, separación mínima y error si no hay calle. |
-| `datos/demo_suchiapa.json` | — | **No generado** (sin Valhalla). `datos/README.md` lo dice. Por lo mismo, **no puedo informar** el depósito final ni la distancia máxima entre puntos: el script los imprime al terminar. |
+| `datos/demo_suchiapa.json` | — | **Generado** con Valhalla real. Depósito: 16.624398, −93.103096. 34 puntos, 22,910.0 kg, distancia máxima entre puntos (línea recta): 4.37 km. |
 
 Detalle de `generar_demo.py`:
 
@@ -221,7 +229,7 @@ Detalle de `generar_demo.py`:
    - El texto de 02 sobre cómo se calcula el costo es descriptivo.
    - La revisión de 03 lista frases de factibilidad («alcanza», «ningún punto supera…»); solo se muestran cuando `/api/validar` responde `ok`.
    - En modo demo, la validación real son solo las 2 reglas de arriba.
-6. **Decodificador de geometría — REQUIERE REVISIÓN HUMANA.** El polyline6 de `valhalla.py` está probado con un ejemplo codificado a mano, no con una respuesta real de Valhalla.
+6. **Decodificador de geometría — REQUIERE REVISIÓN HUMANA.** El polyline6 de `valhalla.py` está probado con un ejemplo codificado a mano. Las pruebas de integración pasaron con Valhalla real, pero no se revisó a ojo una ruta decodificada sobre el mapa.
 7. **Code Connect.** `get_code_connect_suggestions` funcionó (el componente Campo, 23:54, no estaba conectado). `send_code_connect_mappings` respondió «MCP publishing is not available on this plan. Use the Code Connect CLI to publish connections.» No creé archivos `*.figma.js`, porque sin publicarlos no sirven y añadirían una dependencia (CLI de Figma).
 8. **Comparación final con el diseño.** Las vistas se construyeron leyendo Figma con el MCP (`get_design_context` y `get_variable_defs`). Para la pasada final de comparación usé los PNG de `docs/diseno/` (02, 03, 04, 05), no `get_screenshot`. Lo hice para ahorrar tiempo, no porque Figma fallara.
 9. **Tiempo restante estimado.** Se calcula como tiempo transcurrido ÷ generaciones hechas × generaciones que faltan.
@@ -242,6 +250,7 @@ Detalle de `generar_demo.py`:
 
 ## Pendiente para quien siga
 
-- Ejecutar `valhalla\preparar.ps1` y levantar el contenedor en Windows. Luego correr `pytest -m valhalla` y medir los tiles y la matriz de 35×35.
-- Correr `python scripts/generar_demo.py` y versionar `datos/demo_suchiapa.json`.
+- Medir la asimetría de sentidos (comparar `d[i][j]` con `d[j][i]` en una matriz real) y el comportamiento con un punto lejos de toda calle.
+- Revisar sobre el mapa una ruta con geometría real decodificada.
 - El aviso de deprecación de Starlette sobre `httpx` en `TestClient` no afecta las pruebas.
+- Apagar Valhalla al terminar: `docker compose -f valhalla\docker-compose.yml down` (ya apagado al cierre de esta sesión).

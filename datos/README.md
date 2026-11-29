@@ -11,6 +11,6 @@ Archivos de ejemplo del contrato (`ai/contrato.md` v1). Todos pasan los modelos 
 | `ejemplo_resultado_sin_solucion.json` | Resultado `sin_solucion_valida` de la captura `08` (V3 regresa a las 14:22). |
 | `ejemplo_problemas.json` | Respuesta de `POST /api/validar` con los dos problemas de la captura `07`. |
 | `ejemplo_eventos.jsonl` | Una ejecución completa de eventos SSE (§5), un evento por línea: `{"id", "event", "data"}`. |
-| `demo_suchiapa.json` | Escenario de demostración sobre calles reales. **Aún no existe**: lo genera `python scripts/generar_demo.py` con Valhalla encendido (provisional hasta la Tarea 02). |
+| `demo_suchiapa.json` | Escenario de demostración sobre calles reales (34 puntos, 22,910 kg). Lo genera `python scripts/generar_demo.py` con Valhalla encendido (provisional hasta la Tarea 02). |
 
 Los ejemplos se generaron una sola vez con la semilla 20261129.

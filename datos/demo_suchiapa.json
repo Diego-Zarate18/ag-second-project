@@ -1,0 +1,325 @@
+{
+  "formato_version": 1,
+  "zona": "Suchiapa, Chiapas, México",
+  "depot": {
+    "latitude": 16.624398,
+    "longitude": -93.103096
+  },
+  "collection_points": [
+    {
+      "point_id": "P01",
+      "latitude": 16.622927,
+      "longitude": -93.105716,
+      "waste_demand_kg": 300.0
+    },
+    {
+      "point_id": "P02",
+      "latitude": 16.631049,
+      "longitude": -93.105167,
+      "waste_demand_kg": 580.0
+    },
+    {
+      "point_id": "P03",
+      "latitude": 16.621979,
+      "longitude": -93.115667,
+      "waste_demand_kg": 490.0
+    },
+    {
+      "point_id": "P04",
+      "latitude": 16.630815,
+      "longitude": -93.085398,
+      "waste_demand_kg": 1110.0
+    },
+    {
+      "point_id": "P05",
+      "latitude": 16.621199,
+      "longitude": -93.102744,
+      "waste_demand_kg": 410.0
+    },
+    {
+      "point_id": "P06",
+      "latitude": 16.621141,
+      "longitude": -93.099902,
+      "waste_demand_kg": 300.0
+    },
+    {
+      "point_id": "P07",
+      "latitude": 16.626061,
+      "longitude": -93.118043,
+      "waste_demand_kg": 760.0
+    },
+    {
+      "point_id": "P08",
+      "latitude": 16.610169,
+      "longitude": -93.095268,
+      "waste_demand_kg": 710.0
+    },
+    {
+      "point_id": "P09",
+      "latitude": 16.623131,
+      "longitude": -93.103572,
+      "waste_demand_kg": 530.0
+    },
+    {
+      "point_id": "P10",
+      "latitude": 16.641087,
+      "longitude": -93.111461,
+      "waste_demand_kg": 400.0
+    },
+    {
+      "point_id": "P11",
+      "latitude": 16.638991,
+      "longitude": -93.102008,
+      "waste_demand_kg": 960.0
+    },
+    {
+      "point_id": "P12",
+      "latitude": 16.613764,
+      "longitude": -93.09391,
+      "waste_demand_kg": 300.0
+    },
+    {
+      "point_id": "P13",
+      "latitude": 16.644472,
+      "longitude": -93.103077,
+      "waste_demand_kg": 800.0
+    },
+    {
+      "point_id": "P14",
+      "latitude": 16.610837,
+      "longitude": -93.10772,
+      "waste_demand_kg": 500.0
+    },
+    {
+      "point_id": "P15",
+      "latitude": 16.613376,
+      "longitude": -93.112057,
+      "waste_demand_kg": 300.0
+    },
+    {
+      "point_id": "P16",
+      "latitude": 16.609683,
+      "longitude": -93.113954,
+      "waste_demand_kg": 590.0
+    },
+    {
+      "point_id": "P17",
+      "latitude": 16.607668,
+      "longitude": -93.100563,
+      "waste_demand_kg": 300.0
+    },
+    {
+      "point_id": "P18",
+      "latitude": 16.613741,
+      "longitude": -93.110463,
+      "waste_demand_kg": 890.0
+    },
+    {
+      "point_id": "P19",
+      "latitude": 16.628107,
+      "longitude": -93.104593,
+      "waste_demand_kg": 820.0
+    },
+    {
+      "point_id": "P20",
+      "latitude": 16.605231,
+      "longitude": -93.101473,
+      "waste_demand_kg": 800.0
+    },
+    {
+      "point_id": "P21",
+      "latitude": 16.617205,
+      "longitude": -93.099463,
+      "waste_demand_kg": 930.0
+    },
+    {
+      "point_id": "P22",
+      "latitude": 16.622389,
+      "longitude": -93.120686,
+      "waste_demand_kg": 760.0
+    },
+    {
+      "point_id": "P23",
+      "latitude": 16.623859,
+      "longitude": -93.113637,
+      "waste_demand_kg": 1050.0
+    },
+    {
+      "point_id": "P24",
+      "latitude": 16.638418,
+      "longitude": -93.111173,
+      "waste_demand_kg": 830.0
+    },
+    {
+      "point_id": "P25",
+      "latitude": 16.619287,
+      "longitude": -93.093732,
+      "waste_demand_kg": 760.0
+    },
+    {
+      "point_id": "P26",
+      "latitude": 16.631626,
+      "longitude": -93.102175,
+      "waste_demand_kg": 800.0
+    },
+    {
+      "point_id": "P27",
+      "latitude": 16.62909,
+      "longitude": -93.092569,
+      "waste_demand_kg": 570.0
+    },
+    {
+      "point_id": "P28",
+      "latitude": 16.625942,
+      "longitude": -93.094,
+      "waste_demand_kg": 910.0
+    },
+    {
+      "point_id": "P29",
+      "latitude": 16.632311,
+      "longitude": -93.09509,
+      "waste_demand_kg": 440.0
+    },
+    {
+      "point_id": "P30",
+      "latitude": 16.633433,
+      "longitude": -93.102591,
+      "waste_demand_kg": 1110.0
+    },
+    {
+      "point_id": "P31",
+      "latitude": 16.618733,
+      "longitude": -93.107806,
+      "waste_demand_kg": 680.0
+    },
+    {
+      "point_id": "P32",
+      "latitude": 16.621572,
+      "longitude": -93.11814,
+      "waste_demand_kg": 990.0
+    },
+    {
+      "point_id": "P33",
+      "latitude": 16.629325,
+      "longitude": -93.113556,
+      "waste_demand_kg": 860.0
+    },
+    {
+      "point_id": "P34",
+      "latitude": 16.630459,
+      "longitude": -93.088505,
+      "waste_demand_kg": 370.0
+    }
+  ],
+  "vehicles": [
+    {
+      "vehicle_id": "V1",
+      "vehicle_type": "compacto",
+      "capacity_kg": 5000.0,
+      "fuel_empty_l_km": 0.3,
+      "fuel_increase_l_km_per_kg": 3e-05,
+      "fixed_dispatch_cost_mxn": 900.0,
+      "crew_cost_per_hour_mxn": 225.0
+    },
+    {
+      "vehicle_id": "V2",
+      "vehicle_type": "mediano",
+      "capacity_kg": 8000.0,
+      "fuel_empty_l_km": 0.38,
+      "fuel_increase_l_km_per_kg": 3e-05,
+      "fixed_dispatch_cost_mxn": 1200.0,
+      "crew_cost_per_hour_mxn": 260.0
+    },
+    {
+      "vehicle_id": "V3",
+      "vehicle_type": "grande",
+      "capacity_kg": 12000.0,
+      "fuel_empty_l_km": 0.45,
+      "fuel_increase_l_km_per_kg": 3e-05,
+      "fixed_dispatch_cost_mxn": 1600.0,
+      "crew_cost_per_hour_mxn": 300.0
+    },
+    {
+      "vehicle_id": "V4",
+      "vehicle_type": "compacto",
+      "capacity_kg": 5000.0,
+      "fuel_empty_l_km": 0.3,
+      "fuel_increase_l_km_per_kg": 3e-05,
+      "fixed_dispatch_cost_mxn": 900.0,
+      "crew_cost_per_hour_mxn": 225.0
+    },
+    {
+      "vehicle_id": "V5",
+      "vehicle_type": "mediano",
+      "capacity_kg": 8000.0,
+      "fuel_empty_l_km": 0.38,
+      "fuel_increase_l_km_per_kg": 3e-05,
+      "fixed_dispatch_cost_mxn": 1200.0,
+      "crew_cost_per_hour_mxn": 260.0
+    }
+  ],
+  "workday": {
+    "departure_window_start": "06:00",
+    "departure_window_end": "09:00",
+    "return_deadline": "14:00",
+    "step_minutes": 15
+  },
+  "traffic_profile": [
+    {
+      "start": "00:00",
+      "end": "06:00",
+      "factor": 1.0
+    },
+    {
+      "start": "06:00",
+      "end": "07:00",
+      "factor": 1.15
+    },
+    {
+      "start": "07:00",
+      "end": "09:00",
+      "factor": 1.55
+    },
+    {
+      "start": "09:00",
+      "end": "13:00",
+      "factor": 1.2
+    },
+    {
+      "start": "13:00",
+      "end": "15:00",
+      "factor": 1.4
+    },
+    {
+      "start": "15:00",
+      "end": "18:00",
+      "factor": 1.2
+    },
+    {
+      "start": "18:00",
+      "end": "20:00",
+      "factor": 1.5
+    },
+    {
+      "start": "20:00",
+      "end": "24:00",
+      "factor": 1.05
+    }
+  ],
+  "cost_parameters": {
+    "fuel_price_mxn_l": 26.0,
+    "service_time_fixed_min": 3.0,
+    "service_time_min_per_kg": 0.01
+  },
+  "objective_weights": {
+    "w_time": 0.3333333333,
+    "w_cost": 0.3333333333,
+    "w_distance": 0.3333333334
+  },
+  "genetic_algorithm": {
+    "population_size": 200,
+    "generations": 500,
+    "crossover_probability": 0.85,
+    "mutation_probability": 0.2
+  }
+}
