@@ -6,14 +6,14 @@
 
 1. **A · Medición «antes».** Coincide con la tabla de la tarea. En los 10 casos (2 escenarios × 5 semillas) las 3 mejores tenían **el mismo reparto**: 0 puntos movidos. En 8 de esos 10, la 1.ª y la 2.ª eran idénticas (solo cambiaban un camión por otro equivalente).
 2. **B · Forma canónica.** Ahora usa la clave del camión (capacidad, consumos y costos), no su id (BC-R19 revisada). El resultado conserva el camión real.
-3. **B · Archivo.** Guarda **la mejor solución de cada reparto**, 30 candidatas. Solo por forma canónica no bastaba: con 300 candidatas la demo seguía dando 1 sola solución (Dudas 1, **REQUIERE REVISIÓN HUMANA**).
-4. **B · `elegir_mejores`.** Implementa BC-R21 con `MIN_PUNTOS_MOVIDOS = 1`. Medición «después»: **3 soluciones con reparto distinto en 10 de 10 casos**.
-5. **B · Calibración.** Recomiendo `MIN_PUNTOS_MOVIDOS = 3`: sigue dando 3 soluciones en 10/10, quita los casi duplicados de 1 punto y pierde como máximo 0.005 de aptitud. No cambié el valor: la decisión es tuya.
+3. **B · Archivo.** Guarda **la mejor solución de cada reparto**, 30 candidatas. Solo por forma canónica no bastaba: con 300 candidatas la demo seguía dando 1 sola solución (Dudas 1; **aprobado por el usuario**).
+4. **B · `elegir_mejores`.** Implementa BC-R21. La medición «después» se hizo con `MIN_PUNTOS_MOVIDOS = 1`: **3 soluciones con reparto distinto en 10 de 10 casos**.
+5. **B · Decisión.** `MIN_PUNTOS_MOVIDOS = 3` (decidido por el usuario, elegido por margen): da 3 soluciones en 10/10, quita los casi duplicados de 1 punto y pierde como máximo 0.005 de aptitud.
 6. **C · `llegadas`.** Cada camión trae la hora de llegada a cada punto (contrato v1.1), con validación de longitud en `contrato.py`. La aptitud ya salía con 4 decimales y ahora hay una prueba que lo asegura.
 7. **D · Gráficas.** La de aptitud tiene títulos de ejes y un cuadro con mejor, promedio y peor al pasar el cursor en cualquier lugar. «Comparar» tiene 3 gráficas de barras (tiempo, costo y distancia) con el valor sobre cada barra y `aria-label`. Cada gráfica se descarga como PNG con fondo sólido y título, a 3×.
 8. **D · Animación.** Al terminar, los camiones recorren sus rutas con un mismo reloj (HH:MM) durante 20 s. Hay botón «Repetir recorrido». No se reproduce al recargar, respeta `prefers-reduced-motion` y no deja cuadros colgados (comprobado).
 9. **Pruebas.** `pytest`: 139 pasadas con Valhalla (`-m valhalla`: 4) y 135 + 4 saltadas sin él. Node: 5 pruebas de `animacion.js`. Al cerrar quedaron apagados la API y Valhalla.
-10. **Revisión humana:** umbrales de la Parte B (archivo por reparto y `MIN_PUNTOS_MOVIDOS`), cambio de contrato (`llegadas`) y uso de Docker/Valhalla. Ojo: la demo ya no cumple RA-22 con las semillas 1 y 2 (Dudas 2). Sin push.
+10. **Revisión humana:** los umbrales de la Parte B ya están decididos (archivo por reparto aprobado y `MIN_PUNTOS_MOVIDOS = 3`). Quedan el cambio de contrato (`llegadas`) y el uso de Docker/Valhalla. Ojo: la demo ya no cumple RA-22 con las semillas 1 y 2 (Dudas 2). Sin push.
 
 ## Commits (rama `development`, sin push)
 
@@ -38,14 +38,14 @@
 
 Salida completa: `ai/handoff/historial/medicion-03-antes.md`. El ejemplo con la semilla 1 y la 2 da exactamente la tabla de la tarea (0.5383; 468.84 min; $6,649.91; 57.28 km; 34/37 tramos).
 
-## Parte B · Tres mejores con reparto distinto — **REQUIERE REVISIÓN HUMANA** (umbrales)
+## Parte B · Tres mejores con reparto distinto — umbrales decididos por el usuario
 
 | Pieza | Implementación | Grafo |
 |---|---|---|
 | Forma canónica | `Individuo.canon` = (clave del camión, secuencia) ordenadas. `Instancia.claves` sale de `clave_camion`. Afecta la poda y el archivo. | BC-R19 revisada, `canonical_form` |
 | Archivo | `TAMANO_ARCHIVO_CANDIDATAS = 30` factibles, **una por reparto** (la mejor de cada uno). Una penalizada nunca entra. | `best_archive` (ver Dudas 1) |
 | Selección | `motor.elegir_mejores(candidatas, minimo)`: la 1.ª es la de mayor aptitud. Luego baja por la lista y toma cada una que mueva ≥ `minimo` puntos frente a todas las ya elegidas, hasta 3. Sin umbral de calidad. | BC-R21 |
-| Mínimo | `MIN_PUNTOS_MOVIDOS = 1` en `genetico/parametros.py`. | BC-R21 |
+| Mínimo | `MIN_PUNTOS_MOVIDOS = 3` en `genetico/parametros.py` (se midió con 1; el usuario fijó 3). | BC-R21 |
 
 **Antes / después** (`MIN_PUNTOS_MOVIDOS` = 1; detalle en `medicion-03-antes.md` y `medicion-03-despues.md`):
 
@@ -78,9 +78,12 @@ El reloj de este equipo tuvo mucho ruido: la misma versión varió de 6.4 s a 12
 | 1 | 10/10 | 9/30 | −0.0022 | 7/30 |
 | 2 | 10/10 | 0/30 | −0.0035 | 16/30 |
 | **3** | **10/10** | **0/30** (mínimo 3) | **−0.0050** (< 1 %) | **17/30** |
+| 4 (solo ejemplo) | 5/5 | 0/15 | −0.0032 | 10/15 |
 | 5 | 8/10 (ejemplo, semillas 1 y 5: 2) | 0/30 | −0.0050 | — |
 
-**Recomendación: 3.** Es el valor más alto que mantiene 3 soluciones en los 10 casos. Con 1, casi un tercio de los pares difiere en un solo punto, y en la interfaz se ven casi iguales. Con 3, más de la mitad de los pares difiere más de 1 % en tiempo, costo o distancia, y la aptitud pierde menos de 1 %. Con 5 ya salen 2 soluciones en el ejemplo. Lo dejé en 1, como pide la tarea.
+La fila de 4 se midió después, solo con el ejemplo (Valhalla ya estaba apagado). Con la misma semilla, las filas de 3 y 5 salieron idénticas a la primera calibración.
+
+**Decisión: 3** (decidido por el usuario). Se eligió **por margen**. Con 5 ya se pierden soluciones (2 en lugar de 3 en el ejemplo, semillas 1 y 5), y 4 queda justo al lado de ese límite. 3 se queda un paso más lejos y aun así resuelve el problema. Con 1, casi un tercio de los pares difiere en un solo punto y en la interfaz se ven casi iguales. Con 3, ningún par mueve menos de 3 puntos, más de la mitad difiere más de 1 % en tiempo, costo o distancia, y la aptitud pierde menos de 1 %. El valor ya está en `genetico/parametros.py`.
 
 **Pruebas nuevas** (`test_genetico.py`):
 
@@ -157,7 +160,7 @@ Ajusté la prueba que suponía 3 soluciones: ahora pide de 1 a 3, con reparto di
 
 ## Dudas y decisiones tomadas sin preguntar
 
-1. **Archivo por reparto (REQUIERE REVISIÓN HUMANA).** La tarea pide «las N mejores con forma canónica distinta». Medido así, con 30 candidatas el ejemplo dio 1 o 2 soluciones en 3 de 5 semillas y la demo dio 1 en 5 de 5. Con 100 y con 300, la demo siguió dando 1: los reordenamientos de un mismo reparto llenan el archivo. Por eso el archivo guarda la mejor de cada reparto (sigue siendo «forma canónica distinta»). Como `puntos_movidos` solo mira el reparto, la selección es la misma que con un archivo sin límite. Dejé el tamaño en 30.
+1. **Archivo por reparto (aprobado por el usuario).** La tarea pide «las N mejores con forma canónica distinta». Medido así, con 30 candidatas el ejemplo dio 1 o 2 soluciones en 3 de 5 semillas y la demo dio 1 en 5 de 5. Con 100 y con 300, la demo siguió dando 1: los reordenamientos de un mismo reparto llenan el archivo. Por eso el archivo guarda la mejor de cada reparto (sigue siendo «forma canónica distinta»). Como `puntos_movidos` solo mira el reparto, la selección es la misma que con un archivo sin límite. Dejé el tamaño en 30.
 2. **La demo y RA-22.** Con el motor nuevo, las semillas 1 y 2 encuentran una solución mejor (0.5195) en la que V3 sale a las 09:00 y regresa a las 13:57; ya no necesita salir antes. Con las semillas 3 a 5 la mejor sale a las 08:30 u 08:45. Cambié la semilla de `test_integracion_demo_el_cierre_aprieta…` de 1 a 3. Recomiendo recalibrar la demo en otra tarea (por ejemplo, un poco más de demanda en V3) para que el cierre apriete con cualquier semilla.
 3. **`puntos_movidos` es aproximado** (voraz). Para repartos de 2 a 4 rutas casi siempre coincide con el óptimo, pero puede contar de más. Basta para un umbral chico.
 4. **`llegadas` de los ejemplos.** Los resultados de ejemplo tienen cifras inventadas que no salen de las matrices. Los viajes se escalaron (×1.06 a ×4.4) para que cuadren con su `salida` y `regreso`. Son coherentes para la animación, no realistas.
@@ -188,6 +191,5 @@ A diferencia de la Tarea 01, esta vez sí existían todas las skills de interfaz
 
 ## Pendiente para quien siga
 
-- Decidir `MIN_PUNTOS_MOVIDOS` (recomiendo 3) y aprobar el archivo por reparto (Dudas 1).
 - Recalibrar la demo para RA-22 con cualquier semilla (Dudas 2).
 - Validación visual humana de la animación (ritmo de 20 s, tamaño de los camiones) y de los colores de las barras (Dudas 6).
