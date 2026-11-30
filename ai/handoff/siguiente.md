@@ -3,13 +3,13 @@
 **Estado:** correcciones pendientes (ronda 1, 2026-11-30)
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
-**Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.1 (sin cambios)
+**Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.2 (la ronda 1 solo agrega `modo` a `GET /api/salud`, ya escrito por el chat de diseño; ver R10)
 **Skills:** `/ponytail` (nivel full). De las skills de CLAUDE.md (regla 8) usa las que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Estos elementos **no están en Figma**: no modifiques el archivo de Figma; reutiliza los tokens y componentes de `DESIGN.md` y `frontend/css/`, y lista en el reporte cada diferencia con el diseño para que el chat de diseño actualice Figma. Code Connect no se intenta (el plan no permite publicar).
 **Dispositivo:** todo se puede hacer con `SIRUGA_MODO=demo` y Node/pytest. La comprobación en modo real necesita Windows con Docker Desktop y Valhalla (`docker compose -f valhalla\docker-compose.yml up -d`); si no puedes, dilo en el reporte.
 
 ## Correcciones · Ronda 1 (2026-11-30)
 
-El usuario probó la Tarea 04 en la interfaz. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo estas correcciones; no cambies nada más. Las capturas están en `ai/handoff/capturas/correcciones-1-*.png` (no se versionan). Lo que diga esta ronda reemplaza lo que diga el resto del archivo (en particular, los máximos de la Parte C, punto 2).
+El usuario probó la Tarea 04 en la interfaz. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo estas correcciones; no cambies nada más. Las capturas están en `ai/handoff/capturas/correcciones-1-*.png` (no se versionan). Lo que diga esta ronda reemplaza lo que diga el resto del archivo (en particular, los máximos de la Parte C, punto 2, y la regla de «no tocar el contrato»: R10 es la excepción). La ronda se amplió el 2026-11-30 con R6 a R10 y con los puntos 4 y 5 de R1 (capturas `correcciones-2-*.png`).
 
 ### R1 · Desbordes (lo principal)
 
@@ -18,6 +18,9 @@ Defectos vistos por el usuario:
 1. `correcciones-1-dialogo-punto.png`: en «Editar punto», el botón «Eliminar» sobresale por la izquierda de la ventana (los tres botones no caben en 276 px).
 2. `correcciones-1-resultados-pestanas.png`: con el panel de Resultados angosto, la pestaña «Solución 3» queda cortada («aptitud 0.52» en lugar de «0.528»), aparece una barra de desplazamiento **horizontal** en el panel y la tarjeta de cada camión se corta (`$4,371`).
 3. `correcciones-1-resultados-desplazado.png`: al mover esa barra, el título y las pestañas quedan cortados por la izquierda y el pie fijo («Comparar las 3 soluciones») no cubre el ancho del panel.
+
+4. `correcciones-2-trafico-pie.png` y `correcciones-2-algoritmo-pie.png`: **el pie fijo deja ver el texto de abajo** (se alcanza a leer «Costos / Precio del diésel» y la ayuda de la penalización detrás de los botones). El pie debe tapar por completo lo que pasa por debajo.
+5. `correcciones-2-flota-capacidad.png`: el texto «N camiones · … kg de capacidad» y la línea de capacidad del camión se salen del panel cuando el número es muy largo. Aunque R6 evita esos números, el texto debe poder bajar de renglón sin cortarse.
 
 Pistas (no obligatorias): `.panel__contenido` usa `overflow-y: auto`, y eso activa también el desplazamiento horizontal; las opciones del `segmentado` y varias tarjetas usan `white-space: nowrap` sin `min-width: 0`; `colocarVentana` supone un ancho fijo de 276 px.
 
@@ -54,11 +57,66 @@ Debe cumplirse:
 - Revisa lo mismo en los demás campos editables (Jornada, Costos, Flota, Escenario) y anota en el reporte cómo queda cada uno.
 - Prueba en Node de la función pura que decide el bloqueo.
 
+### R6 · Números exagerados al escribir (capacidades, costos, factores)
+
+Captura `correcciones-2-flota-capacidad.png`: la capacidad de un camión quedó en «12,000000000000000 kg» y la de la flota en «1,200,000,000,000,000,000,… kg». Causa: `leerNumero` quita **todas** las comas, así que «12,000000000000000» se lee como 12 000 000 000 000 000, y los campos solo piden «mayor que 0», sin máximo.
+
+1. **`leerNumero`**: la coma solo cuenta como separador de miles si separa grupos de 3 dígitos («12,000» y «1,200,000» sí; «12,000000000000000» y «1,5» no). Sin notación científica ni «Infinity». Lo que no cumpla es «Escribe un número válido». Prueba en Node.
+2. **Límites para todos los campos numéricos**, en `config.js` (`LIMITES_VALORES`), con el rango como ayuda bajo cada campo (como en el algoritmo) y un mensaje claro («La capacidad debe estar entre 1,000 y 30,000 kg»). Valores iniciales (en las unidades que ve el usuario):
+
+| Campo | Mínimo | Máximo | Valor típico del ejemplo |
+|---|---|---|---|
+| Basura de un punto | 1 kg | 30,000 kg | cientos a pocos miles de kg |
+| Capacidad del camión | 1,000 kg | 30,000 kg | 5,000 a 12,000 kg |
+| Costo fijo por salida | 0 MXN | 20,000 MXN | 900 a 1,600 MXN |
+| Tripulación | 0 MXN/h | 2,000 MXN/h | 225 a 300 MXN/h |
+| Consumo en vacío | 0.05 L/km | 2 L/km | 0.30 a 0.45 L/km |
+| Consumo extra por tonelada | 0 L/km | 0.5 L/km | 0.03 L/km |
+| Intervalo de salidas | 1 min | 120 min | 15 min |
+| Factor de tráfico (R7) | 1.00 | 3.00 | 1.00 a 1.55 |
+| Precio del diésel | 1 MXN/L | 100 MXN/L | 26 MXN/L |
+| Servicio fijo por punto | 0 min | 120 min | 3 min |
+| Servicio por kg | 0 min/kg | 0.1 min/kg | 0.01 min/kg |
+| Población | 3 | 500 | 200 |
+| Generaciones | 1 | 1,000 | 500 |
+
+   Comentario obligatorio junto a la constante: «supuestos de sentido común para atrapar errores de captura (un cero de más); no son datos oficiales ni salen del grafo». Se cambian en un solo lugar.
+3. Un valor fuera de rango no se guarda y bloquea «Siguiente» y «Ejecutar», igual que R5. Un archivo cargado con valores fuera de rango se muestra en la revisión previa y bloquea, como ya pasa con los parámetros del algoritmo.
+4. Al salir de un campo con valor válido, se reescribe con el formato estándar (separador de miles, sin decimales de más). Así «1110» pasa a «1,110», igual que en la lista (R2).
+
+### R7 · Explicar el factor de tráfico y validarlo
+
+Capturas `correcciones-2-trafico-100.png` y `correcciones-2-trafico-10000.png`: se aceptó un factor de 100.20 y de 10000.20.
+
+1. **Explicación visible** (no solo al elegir una barra), bajo «Tráfico por franja», en lugar del texto «Franjas fijas · … · mínimo 1.00»: «El factor dice cuánto más tarda un trayecto en esa franja que sin tráfico. 1.00 = sin tráfico (tiempo normal). 1.55 = 55 % más lento: un trayecto de 10 min tarda 15.5 min. Se multiplica por el tiempo base de cada tramo, el que calcula Valhalla sin tráfico.» Y la ayuda del editor de franja: «De 1.00 a 3.00».
+2. **Validación**: de 1.00 (mínimo del contrato) a 3.00 (límite de diseño de R6). Fuera de ese rango, mensaje «El factor debe estar entre 1.00 y 3.00.» y bloqueo como R5.
+3. El valor sobre cada barra nunca debe salirse de la barra ni del panel.
+
+### R8 · Gráfica de aptitud: llegar a la última generación
+
+Captura `correcciones-2-grafica-aptitud.png`. A veces, al pasar el cursor por el extremo derecho, el cuadro dice «Generación 499» y no llega a la 500.
+
+- Con el cursor en cualquier punto del ancho de la gráfica, **incluidas las orillas**, se debe seleccionar la generación más cercana, y la primera y la última siempre se alcanzan (500 con 500 generaciones).
+- Reprodúcelo (gráfica en vivo y en Resultados, motor real y demo), encuentra la causa (área de la gráfica, `offset`, modo de interacción o un desfase en `evolucion`) y descríbela en el reporte. Revisa también las barras de comparación.
+
+### R9 · «Puse 900 generaciones y solo contó hasta 500»
+
+Diagnóstico del chat de diseño, comprobado en el código: la captura de Resultados tiene exactamente los números del **resultado fijo del modo demostración** (aptitudes 0.535, 0.531 y 0.528, costo $9,365, 85.2 km, V3 de 06:30 a 13:41) y 500 generaciones. `SIRUGA_MODO=demo` (el modo por defecto) devuelve siempre `datos/ejemplo_resultado.json` e ignora el escenario y los parámetros. No es un fallo al guardar el valor. Lo que hay que hacer:
+
+1. Comprobar con el **motor real** que el valor se respeta: prueba de pytest con `motor.ejecutar` (ejemplo y matrices de ejemplo) con un número de generaciones distinto de 500 (por ejemplo 37): `evolucion` debe tener 37 entradas y el último `progreso` debe decir `total_generaciones = 37`. Si hay Valhalla, haz además una corrida completa por la API con 900 generaciones y reporta que `evolucion` tiene 900 entradas y el tiempo que tardó.
+2. Anota en el reporte que en modo demo el resultado no cambia con los parámetros, para que no vuelva a parecer un fallo.
+
+### R10 · Indicador del modo (contrato v1.2)
+
+- El contrato v1.2 (ya escrito por el chat de diseño) agrega `"modo": "demo" | "real"` a `GET /api/salud`. Actualiza `Salud` en `backend/siruga/contrato.py`, la respuesta en `api/app.py` (`app.state.modo`) y `test_api.py` (una prueba por modo). Es la **excepción** a la regla de no tocar el backend; no cambies nada más del contrato.
+- Interfaz: la interfaz lee `/api/salud` al arrancar. Si el modo es `demo`, muestra en la barra superior un distintivo «Modo demostración» (con ícono de información y `title`), en el paso Algoritmo el aviso «En modo demostración los parámetros no cambian el resultado», y en Resultados el aviso «Resultado de ejemplo: no cambia con tus datos. Para optimizar de verdad, inicia el servidor en modo real.» En modo real no se muestra nada de esto. Usa los tokens de aviso existentes.
+- El modo se sigue eligiendo con `SIRUGA_MODO` al iniciar el servidor; no hay selector en la interfaz.
+
 ### Cierre de la ronda
 
-- Commits `fix(interfaz): …` por grupo (R1 y R2; R3; R4 y R5), con `pytest` y las pruebas de Node en verde. Nunca `git push`.
-- Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior), con la tabla de R1, el tiempo medido de R4 y lo que revisaste en R2 y R5. Cópialo a `ai/handoff/historial/reporte-04.md` y deja **Estado** en «hecha».
-- Marca «REQUIERE REVISIÓN HUMANA»: los límites de R4.
+- Commits por grupo: R1 y R2; R3; R4, R5, R6 y R7 (validaciones); R8; R9 y R10. Con `pytest` y las pruebas de Node en verde. Nunca `git push`.
+- Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior), con la tabla de R1, el tiempo medido de R4, lo que revisaste en R2 y R5, los límites finales de R6, la causa de R8 y el resultado de R9. Cópialo a `ai/handoff/historial/reporte-04.md` y deja **Estado** en «hecha».
+- Marca «REQUIERE REVISIÓN HUMANA»: los límites de R4 y R6, la lectura de números de R6 (carga de archivos) y el cambio de contrato de R10.
 - Si Valhalla o la API quedan encendidos al probar, apágalos antes de terminar.
 
 ---

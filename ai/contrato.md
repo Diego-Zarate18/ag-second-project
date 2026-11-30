@@ -1,4 +1,4 @@
-# Contrato de datos de SIRUGA (v1.1)
+# Contrato de datos de SIRUGA (v1.2)
 
 Este archivo fija **la forma exacta de los datos** que se intercambian el algoritmo
 (`backend/siruga/`), la API (FastAPI) y la interfaz (`frontend/`). Los tres se construyen en
@@ -184,7 +184,9 @@ JSON de una línea:
 | `POST /api/ejecuciones` | escenario → `202 {"id": "..."}`; si el escenario es imposible, `422 {"problemas": [...]}` |
 | `GET /api/ejecuciones/{id}/eventos` | → SSE (§5) |
 | `GET /api/ejecuciones/{id}/resultado` | → resultado (§4) con geometrías; `409` si aún no termina |
-| `GET /api/salud` | → `{"api": "ok", "valhalla": "ok" \| "no_disponible"}` |
+| `GET /api/salud` | → `{"api": "ok", "valhalla": "ok" \| "no_disponible", "modo": "demo" \| "real"}` |
+
+`modo` (v1.2) dice con qué motor arrancó el servidor: `"demo"` usa el motor de demostración, que devuelve siempre el mismo resultado de ejemplo y **no cambia** con el escenario ni con los parámetros; `"real"` usa el algoritmo genético y Valhalla. La interfaz lo muestra para que nadie confunda un resultado de ejemplo con uno optimizado.
 
 Guardar y cargar la configuración **no** tiene endpoint: ocurre en el navegador.
 
