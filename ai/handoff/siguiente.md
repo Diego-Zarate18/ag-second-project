@@ -9,7 +9,7 @@
 
 ## Correcciones · Ronda 1 (2026-11-30)
 
-El usuario probó la Tarea 04 en la interfaz. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo estas correcciones; no cambies nada más. Las capturas están en `ai/handoff/capturas/correcciones-1-*.png` (no se versionan). Lo que diga esta ronda reemplaza lo que diga el resto del archivo (en particular, los máximos de la Parte C, punto 2, y la regla de «no tocar el contrato»: R10 es la excepción). La ronda se amplió el 2026-11-30 con R6 a R10 y con los puntos 4 y 5 de R1 (capturas `correcciones-2-*.png`).
+El usuario probó la Tarea 04 en la interfaz. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo estas correcciones; no cambies nada más. Las capturas están en `ai/handoff/capturas/correcciones-1-*.png` (no se versionan). Lo que diga esta ronda reemplaza lo que diga el resto del archivo (en particular, los máximos de la Parte C, punto 2, y la regla de «no tocar el contrato»: R10 es la excepción). La ronda se amplió el 2026-11-30 con R6 a R11 y con los puntos 4 y 5 de R1 (capturas `correcciones-2-*.png`).
 
 ### R1 · Desbordes (lo principal)
 
@@ -19,7 +19,7 @@ Defectos vistos por el usuario:
 2. `correcciones-1-resultados-pestanas.png`: con el panel de Resultados angosto, la pestaña «Solución 3» queda cortada («aptitud 0.52» en lugar de «0.528»), aparece una barra de desplazamiento **horizontal** en el panel y la tarjeta de cada camión se corta (`$4,371`).
 3. `correcciones-1-resultados-desplazado.png`: al mover esa barra, el título y las pestañas quedan cortados por la izquierda y el pie fijo («Comparar las 3 soluciones») no cubre el ancho del panel.
 
-4. `correcciones-2-trafico-pie.png` y `correcciones-2-algoritmo-pie.png`: **el pie fijo deja ver el texto de abajo** (se alcanza a leer «Costos / Precio del diésel» y la ayuda de la penalización detrás de los botones). El pie debe tapar por completo lo que pasa por debajo.
+4. `correcciones-2-trafico-pie.png` y `correcciones-2-algoritmo-pie.png`: **el pie fijo deja ver el texto de abajo** (se alcanza a leer «Costos / Precio del diésel» y la ayuda de la penalización detrás de los botones). El pie debe tapar por completo lo que pasa por debajo. Se repite en Resultados (`correcciones-3-resultados-900.png`: se ve «V11 …» detrás de «Comparar las 3 soluciones»).
 5. `correcciones-2-flota-capacidad.png`: el texto «N camiones · … kg de capacidad» y la línea de capacidad del camión se salen del panel cuando el número es muy largo. Aunque R6 evita esos números, el texto debe poder bajar de renglón sin cortarse.
 
 Pistas (no obligatorias): `.panel__contenido` usa `overflow-y: auto`, y eso activa también el desplazamiento horizontal; las opciones del `segmentado` y varias tarjetas usan `white-space: nowrap` sin `min-width: 0`; `colocarVentana` supone un ancho fijo de 276 px.
@@ -47,7 +47,7 @@ Debe cumplirse:
 ### R4 · Límites del algoritmo
 
 - Bajan los máximos en `CONFIG.limitesAlgoritmo`: población **500** y generaciones **1,000**. El mínimo de población sigue en 3.
-- Justificación (en el comentario y en el reporte): con la medición de la Parte C, 1,000 × 2,000 = 2,000,000 de evaluaciones tardó 253 s (unos 126 s por millón), y la meta orientativa de la Tarea 02 era unos 2 minutos. Con 500 × 1,000 = 500,000 se espera cerca de 1 minuto. **Mide el tiempo real con el máximo nuevo** y repórtalo.
+- Justificación (en el comentario y en el reporte): con la medición de la Parte C, 1,000 × 2,000 = 2,000,000 de evaluaciones tardó 253 s (unos 126 s por millón), (en el ejemplo de 35 ubicaciones) y la meta orientativa de la Tarea 02 era unos 2 minutos. En una corrida real del usuario (modo real, demo de 40 puntos con 10 camiones) 200 × 900 = 180,000 evaluaciones tardaron 42 s (unos 233 s por millón): el tiempo crece con el tamaño del escenario. Con 500 × 1,000 = 500,000 se esperan entre 1 y 2 minutos. **Mide el tiempo real con el máximo nuevo en la demo de 40 puntos con 10 camiones** y repórtalo; si pasa de 2 minutos, baja el máximo que haga falta y reporta el valor final con su justificación.
 - No agregues ningún botón para acelerar el algoritmo: corre tan rápido como la computadora y su tiempo depende de población × generaciones.
 
 ### R5 · Parámetro fuera de rango
@@ -112,9 +112,19 @@ Diagnóstico del chat de diseño, comprobado en el código: la captura de Result
 - Interfaz: la interfaz lee `/api/salud` al arrancar. Si el modo es `demo`, muestra en la barra superior un distintivo «Modo demostración» (con ícono de información y `title`), en el paso Algoritmo el aviso «En modo demostración los parámetros no cambian el resultado», y en Resultados el aviso «Resultado de ejemplo: no cambia con tus datos. Para optimizar de verdad, inicia el servidor en modo real.» En modo real no se muestra nada de esto. Usa los tokens de aviso existentes.
 - El modo se sigue eligiendo con `SIRUGA_MODO` al iniciar el servidor; no hay selector en la interfaz.
 
+### R11 · Gráfica de aptitud con muchas generaciones
+
+Capturas `correcciones-3-grafica-900.png` y `correcciones-3-resultados-900.png`: con 900 generaciones las curvas se amontonan y se ve una banda gruesa (promedio y peor se enciman).
+
+- **El tamaño de la gráfica no cambia con el número de generaciones** (440 × 156 px en Resultados y 560 × 196 en vivo, como hoy). Si hace falta, puede crecer **un poco** (máximo 10 % de alto), pero no más.
+- Para que se lea bien, dibuja **como máximo `PUNTOS_MAX_GRAFICA` generaciones** (constante en `config.js`; valor inicial 150), repartidas por igual y **siempre con la primera y la última**. Cada punto dibujado es una generación real, no un promedio inventado. Chart.js ya trae el plugin `decimation` (algoritmo `lttb`) y esta gráfica ya cumple lo que pide (`parsing: false`, eje x lineal); úsalo en lugar de escribir el tuyo. Los datos completos se conservan (descarga y pruebas).
+- Líneas más finas cuando hay muchos puntos (que el grosor no crezca con las generaciones) y sin ondulaciones falsas entre puntos.
+- Debe funcionar igual en la gráfica en vivo (se agrega una generación por evento) y en Resultados. El cuadro al pasar el cursor sigue mostrando la generación y sus tres valores, y debe seguir alcanzando la última (R8).
+- Comprueba con 50, 500, 900 y 2,000 generaciones (2,000 con el motor de demostración o datos simulados) que se ve igual de limpia. Adjunta capturas en el reporte.
+
 ### Cierre de la ronda
 
-- Commits por grupo: R1 y R2; R3; R4, R5, R6 y R7 (validaciones); R8; R9 y R10. Con `pytest` y las pruebas de Node en verde. Nunca `git push`.
+- Commits por grupo: R1 y R2; R3; R4, R5, R6 y R7 (validaciones); R8 y R11 (gráfica); R9 y R10. Con `pytest` y las pruebas de Node en verde. Nunca `git push`.
 - Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior), con la tabla de R1, el tiempo medido de R4, lo que revisaste en R2 y R5, los límites finales de R6, la causa de R8 y el resultado de R9. Cópialo a `ai/handoff/historial/reporte-04.md` y deja **Estado** en «hecha».
 - Marca «REQUIERE REVISIÓN HUMANA»: los límites de R4 y R6, la lectura de números de R6 (carga de archivos) y el cambio de contrato de R10.
 - Si Valhalla o la API quedan encendidos al probar, apágalos antes de terminar.
