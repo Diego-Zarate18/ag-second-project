@@ -21,3 +21,6 @@ ai/handoff/capturas/
 
 # Valhalla: extracto completo de México (fuente del recorte)
 valhalla/fuente/
+
+# Salidas de los scripts de medición (matrices de Valhalla guardadas)
+scripts/salida/

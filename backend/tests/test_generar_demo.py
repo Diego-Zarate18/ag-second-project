@@ -35,7 +35,7 @@ def test_genera_escenario_valido_y_determinista(base):
     dos = generar_demo.generar(ValhallaFalso(), base)
     assert uno == dos
     puntos = uno["collection_points"]
-    assert len(puntos) == generar_demo.PUNTOS == 40
+    assert len(puntos) == generar_demo.PUNTOS == 46
     assert sum(p["waste_demand_kg"] for p in puntos) == generar_demo.DEMANDA_TOTAL_KG == 19_600
     assert all(generar_demo.DEMANDA_MIN_KG <= p["waste_demand_kg"] <= generar_demo.DEMANDA_MAX_KG for p in puntos)
     assert uno["vehicles"] == base["vehicles"]

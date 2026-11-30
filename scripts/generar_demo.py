@@ -1,8 +1,9 @@
-"""Genera ``datos/demo_suchiapa.json``: 40 puntos sobre calles reales de Suchiapa.
+"""Genera ``datos/demo_suchiapa.json``: 46 puntos sobre calles reales de Suchiapa.
 
-Calibrado en la Tarea 02 con el algoritmo real (TD-22, RA-22): 40 puntos chicos (200–900 kg) que
-suman 19,600 kg, casi la capacidad de V3 + V2 (20,000 kg). Así el camión grande sale casi lleno
-con ~25 puntos (~300 min) y salir a las 9:00 lo haría regresar después de las 14:00.
+Calibrado en la Tarea 02 con el algoritmo real (TD-22, RA-22) y medido otra vez en la Tarea 05
+(``scripts/medir_cierre.py``): 46 puntos chicos (200–900 kg) que suman 19,600 kg, casi la capacidad
+de V3 + V2 (20,000 kg). Con 40 puntos, en 2 de 5 semillas la mejor solución salía a las 9:00 sin
+problema; con 46, en las 5 alguna ruta regresaría después de las 14:00 si saliera a las 9:00.
 
 Necesita Valhalla encendido (``valhalla/README.md``). Usa ``/locate`` para mover cada punto a la
 calle más cercana. Es determinista: con la misma semilla y los mismos tiles, da el mismo archivo.
@@ -27,7 +28,7 @@ from siruga.contrato import Escenario  # noqa: E402
 from siruga.valhalla import ClienteValhalla, ServicioNoDisponible  # noqa: E402
 
 SEMILLA = 20261129
-PUNTOS = 40
+PUNTOS = 46
 DEMANDA_TOTAL_KG = 19_600
 DEMANDA_MIN_KG, DEMANDA_MAX_KG = 200, 900
 # Centro de Suchiapa (plaza principal). El depósito se ajusta a la calle más cercana.
