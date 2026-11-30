@@ -211,6 +211,7 @@ async function arrancar() {
   estado.escenario = sesion?.escenario ? structuredClone(sesion.escenario) : escenarioVacio(estado.ejemplo);
   estado.pasosHechos = sesion?.pasosHechos || [];
   if (sesion?.paneles) estado.paneles = sesion.paneles;
+  if (sesion?.velocidadAnimacion) estado.velocidadAnimacion = sesion.velocidadAnimacion;
   paneles.iniciar();
   normalizarTipos(estado.escenario); // una sesión de antes de la Tarea 04 pudo quedar con camiones sin tipo
   // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria

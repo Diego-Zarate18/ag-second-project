@@ -36,8 +36,13 @@ export const PANEL_ANCHO_INICIAL = 420;
 export const PANEL_ANCHO_MIN = 320;
 export const PANEL_ANCHO_MAX = 560;
 
-// Duración en pantalla del recorrido animado de los camiones (toda la jornada, de la primera salida
-// al último regreso), en segundos.
-export const DURACION_ANIMACION_S = 20;
+// Velocidades del recorrido animado de los camiones: cuántos segundos dura en pantalla toda la jornada
+// (de la primera salida al último regreso). Son valores de presentación, no datos: no cambian el reloj.
+export const VELOCIDADES_ANIMACION = {
+  lenta: { nombre: "Lenta", segundos: 80 },
+  normal: { nombre: "Normal", segundos: 40 },
+  rapida: { nombre: "Rápida", segundos: 20 },
+};
+export const VELOCIDAD_ANIMACION_INICIAL = "normal";
 // Las gráficas se descargan a 3× su tamaño en pantalla para que el PNG se vea nítido.
 export const ESCALA_DESCARGA_PNG = 3;

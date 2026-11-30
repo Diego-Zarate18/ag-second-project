@@ -1,6 +1,7 @@
 // Vista 05 · Resultados: hasta 3 soluciones, totales, camiones enviados y rutas por calle en el mapa.
 // Al terminar la ejecución (no al recargar) los camiones recorren sus rutas con el reloj de la jornada.
-import { estado, emitir } from "../estado.js";
+import { VELOCIDADES_ANIMACION } from "../../config.js";
+import { estado, emitir, guardarSesion } from "../estado.js";
 import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
@@ -19,9 +20,23 @@ export function montar(contexto) {
     ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
       <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
       <button class="boton boton--secundario boton--chico" type="button" id="boton-repetir">${icono("rotate-ccw")}Repetir recorrido</button>
+      ${htmlVelocidad()}
     </span>`}`;
   ctx.indicacion.hidden = false;
   ctx.indicacion.querySelector("#boton-repetir")?.addEventListener("click", reproducir);
+  const selector = ctx.indicacion.querySelector(".selector-velocidad");
+  selector?.addEventListener("click", (e) => {
+    const opcion = e.target.closest("[data-velocidad]");
+    if (opcion) elegirVelocidad(opcion.dataset.velocidad);
+  });
+  selector?.addEventListener("keydown", (e) => {
+    const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!paso) return;
+    e.preventDefault();
+    const claves = Object.keys(VELOCIDADES_ANIMACION);
+    elegirVelocidad(claves[(claves.indexOf(estado.velocidadAnimacion) + paso + claves.length) % claves.length]);
+    selector.querySelector(`[data-velocidad="${estado.velocidadAnimacion}"]`).focus();
+  });
   mapa.dibujarEscenario(estado.escenario);
   pintar({ animar: true });
   pintarGrafica();
@@ -31,12 +46,34 @@ export function montar(contexto) {
   }
 }
 
+function htmlVelocidad() {
+  return `<span class="segmentado selector-velocidad" role="radiogroup" aria-label="Velocidad del recorrido">
+    ${Object.entries(VELOCIDADES_ANIMACION).map(([clave, { nombre }]) => {
+      const activa = clave === estado.velocidadAnimacion;
+      return `<button class="segmentado__opcion" type="button" role="radio" data-velocidad="${clave}" aria-checked="${activa}" tabindex="${activa ? 0 : -1}">${nombre}</button>`;
+    }).join("")}
+  </span>`;
+}
+
+/** Cambiar la velocidad reinicia el recorrido desde el principio (solo cambia la duración en pantalla). */
+function elegirVelocidad(clave) {
+  estado.velocidadAnimacion = clave;
+  guardarSesion();
+  for (const opcion of ctx.indicacion.querySelectorAll("[data-velocidad]")) {
+    const activa = opcion.dataset.velocidad === clave;
+    opcion.setAttribute("aria-checked", String(activa));
+    opcion.tabIndex = activa ? 0 : -1;
+  }
+  reproducir();
+}
+
 /** Los camiones de la solución mostrada recorren sus rutas (nada con prefers-reduced-motion). */
 function reproducir() {
   if (!ctx || prefiereSinMovimiento()) return;
   const reloj = ctx.indicacion.querySelector("#reloj-recorrido");
   const lapso = mapa.recorrerCamiones(solucionActual(), estado.escenario, {
     alReloj: (minuto) => { reloj.lastElementChild.textContent = horaDeMinutos(minuto); },
+    duracionS: (VELOCIDADES_ANIMACION[estado.velocidadAnimacion] ?? VELOCIDADES_ANIMACION.normal).segundos,
   });
   reloj.hidden = !lapso;
   if (lapso) anunciar(`Recorrido de la solución ${solucionActual().rango}: de ${horaDeMinutos(lapso.inicio)} a ${horaDeMinutos(lapso.fin)}.`);

@@ -91,6 +91,8 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .leyenda__recorrido { gap: 10px !important; padding-left: 14px; border-left: 1px solid var(--tinta-10); }
 .leyenda .leyenda__reloj[hidden] { display: none; }
 .leyenda__reloj { min-width: 58px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.selector-velocidad { padding: 3px; gap: 2px; }
+.selector-velocidad .segmentado__opcion { min-height: 26px; padding: 3px 9px; font-size: 12px; }
 .boton--chico { min-height: 28px; padding: 4px 10px; gap: 6px; font-size: 12px; }
 .boton--chico .icono { width: 14px; height: 14px; }
 

@@ -1,5 +1,5 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { CONFIG, DURACION_ANIMACION_S } from "../config.js";
+import { CONFIG } from "../config.js";
 import { posicion, prepararRuta, servicioMin } from "./animacion.js";
 import { esc, icono, prefiereSinMovimiento } from "./util.js";
 
@@ -195,10 +195,10 @@ function marcadorCamion(estilo, id, latlng) {
 
 /**
  * Los camiones de la solución recorren sus rutas ya dibujadas con un mismo reloj de jornada, de la
- * primera salida al último regreso, en DURACION_ANIMACION_S. alReloj(minuto) avisa cada minuto nuevo.
+ * primera salida al último regreso, en `duracionS` segundos. alReloj(minuto) avisa cada minuto nuevo.
  * Devuelve {inicio, fin} en minutos, o null si no hay geometría.
  */
-export function recorrerCamiones(solucion, escenario, { alReloj } = {}) {
+export function recorrerCamiones(solucion, escenario, { alReloj, duracionS } = {}) {
   detenerRecorrido();
   const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
   const rutas = solucion.camiones.map((camion, i) => ({
@@ -217,8 +217,9 @@ export function recorrerCamiones(solucion, escenario, { alReloj } = {}) {
   let arranque = null;
   let minutoPrevio = null;
   const cuadro = (ahora) => {
+    if (recorrido?.camiones !== camiones) return; // un cuadro de un recorrido ya detenido no sigue
     arranque ??= ahora;
-    const f = Math.min((ahora - arranque) / (DURACION_ANIMACION_S * 1000), 1);
+    const f = Math.min((ahora - arranque) / (duracionS * 1000), 1);
     const t = inicio + (fin - inicio) * f; // reloj lineal: la jornada avanza a ritmo constante
     for (const { id, estilo, ruta } of rutas) {
       const lugar = posicion(ruta, t);
