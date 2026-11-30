@@ -1,6 +1,7 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { CONFIG } from "../config.js";
-import { esc, prefiereSinMovimiento } from "./util.js";
+import { CONFIG, DURACION_ANIMACION_S } from "../config.js";
+import { posicion, prepararRuta, servicioMin } from "./animacion.js";
+import { esc, icono, prefiereSinMovimiento } from "./util.js";
 
 let mapa;
 let capaPuntos;
@@ -8,6 +9,7 @@ let capaRutas;
 let marcadorDeposito = null;
 let marcadorTemporal = null;
 const marcadores = new Map(); // point_id → marcador
+let recorrido = null; // { cuadro, camiones: Map(vehicle_id → marcador) } mientras se anima
 const manejadores = {};
 
 // Estilos de ruta (grafo visual_direction.map): 5 px con borde de 10 px; 1 lima/negro, 2 negro/blanco,
@@ -101,6 +103,7 @@ export function quitarTemporal() {
 }
 
 export function limpiarRutas() {
+  detenerRecorrido();
   capaRutas.clearLayers();
   for (const marcador of marcadores.values()) {
     marcador.getElement()?.classList.remove("r0", "r1", "r2", "r3", "r4");
@@ -163,4 +166,70 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
 export function resaltarPunto(id) {
   const marcador = marcadores.get(id);
   if (marcador) mapa.panTo(marcador.getLatLng(), { animate: !prefiereSinMovimiento() });
+}
+
+/** Detiene la animación de los camiones y los quita del mapa (sin cuadros colgados). */
+export function detenerRecorrido() {
+  if (!recorrido) return;
+  cancelAnimationFrame(recorrido.cuadro);
+  for (const marcador of recorrido.camiones.values()) marcador.remove();
+  recorrido = null;
+}
+
+function marcadorCamion(estilo, id, latlng) {
+  return L.marker(latlng, {
+    icon: L.divIcon({
+      className: "camion-recorrido",
+      html: `<span class="camion-recorrido__insignia" style="--relleno:${estilo.relleno};--borde:${estilo.borde}">${icono("truck")}</span>`,
+      iconSize: [28, 28],
+    }),
+    interactive: false,
+    keyboard: false,
+    title: id,
+    zIndexOffset: 900,
+  }).addTo(capaRutas);
+}
+
+/**
+ * Los camiones de la solución recorren sus rutas ya dibujadas con un mismo reloj de jornada, de la
+ * primera salida al último regreso, en DURACION_ANIMACION_S. alReloj(minuto) avisa cada minuto nuevo.
+ * Devuelve {inicio, fin} en minutos, o null si no hay geometría.
+ */
+export function recorrerCamiones(solucion, escenario, { alReloj } = {}) {
+  detenerRecorrido();
+  const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
+  const rutas = solucion.camiones.map((camion, i) => ({
+    id: camion.vehicle_id,
+    estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
+    ruta: prepararRuta(
+      camion,
+      camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null)),
+      camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0)),
+    ),
+  })).filter((r) => r.ruta.geometria.length > 1);
+  if (!rutas.length) return null;
+  const inicio = Math.min(...rutas.map((r) => r.ruta.salida));
+  const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
+  const camiones = new Map();
+  let arranque = null;
+  let minutoPrevio = null;
+  const cuadro = (ahora) => {
+    arranque ??= ahora;
+    const f = Math.min((ahora - arranque) / (DURACION_ANIMACION_S * 1000), 1);
+    const t = inicio + (fin - inicio) * f; // reloj lineal: la jornada avanza a ritmo constante
+    for (const { id, estilo, ruta } of rutas) {
+      const lugar = posicion(ruta, t);
+      const marcador = camiones.get(id);
+      if (!lugar) {
+        marcador?.remove(); // aún no sale
+        camiones.delete(id);
+      } else if (marcador) marcador.setLatLng(lugar);
+      else camiones.set(id, marcadorCamion(estilo, id, lugar));
+    }
+    const minuto = Math.floor(t);
+    if (minuto !== minutoPrevio) alReloj?.((minutoPrevio = minuto));
+    recorrido.cuadro = f < 1 ? requestAnimationFrame(cuadro) : null;
+  };
+  recorrido = { cuadro: requestAnimationFrame(cuadro), camiones };
+  return { inicio, fin };
 }

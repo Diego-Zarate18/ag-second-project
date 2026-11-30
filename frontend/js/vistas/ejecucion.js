@@ -116,6 +116,7 @@ async function terminar(id) {
     estado.resultadoId = id;
     estado.duracionMs = Date.now() - estado.ejecucion.inicio;
     estado.solucion = 0;
+    estado.recorridoPendiente = true; // Resultados anima los camiones al abrirse (D4)
     estado.ejecucion = null;
     emitir("resultado");
     emitir("ejecucion");

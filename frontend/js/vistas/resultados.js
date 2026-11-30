@@ -1,9 +1,13 @@
 // Vista 05 · Resultados: hasta 3 soluciones, totales, camiones enviados y rutas por calle en el mapa.
+// Al terminar la ejecución (no al recargar) los camiones recorren sus rutas con el reloj de la jornada.
 import { estado, emitir } from "../estado.js";
 import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
-import { esc, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, icono, ilustracionCamion, nombreTipo } from "../util.js";
+import {
+  anunciar, esc, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
+  prefiereSinMovimiento,
+} from "../util.js";
 
 let ctx = null;
 let grafica = null;
@@ -11,11 +15,31 @@ let grafica = null;
 export function montar(contexto) {
   ctx = contexto;
   ctx.indicacion.className = "leyenda vidrio capa-flotante";
-  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span>`;
+  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span>
+    ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
+      <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
+      <button class="boton boton--secundario boton--chico" type="button" id="boton-repetir">${icono("rotate-ccw")}Repetir recorrido</button>
+    </span>`}`;
   ctx.indicacion.hidden = false;
+  ctx.indicacion.querySelector("#boton-repetir")?.addEventListener("click", reproducir);
   mapa.dibujarEscenario(estado.escenario);
   pintar({ animar: true });
   pintarGrafica();
+  if (estado.recorridoPendiente) {
+    estado.recorridoPendiente = false; // solo justo al terminar; al recargar las rutas se ven fijas
+    reproducir();
+  }
+}
+
+/** Los camiones de la solución mostrada recorren sus rutas (nada con prefers-reduced-motion). */
+function reproducir() {
+  if (!ctx || prefiereSinMovimiento()) return;
+  const reloj = ctx.indicacion.querySelector("#reloj-recorrido");
+  const lapso = mapa.recorrerCamiones(solucionActual(), estado.escenario, {
+    alReloj: (minuto) => { reloj.lastElementChild.textContent = horaDeMinutos(minuto); },
+  });
+  reloj.hidden = !lapso;
+  if (lapso) anunciar(`Recorrido de la solución ${solucionActual().rango}: de ${horaDeMinutos(lapso.inicio)} a ${horaDeMinutos(lapso.fin)}.`);
 }
 
 export function desmontar() {
@@ -112,6 +136,7 @@ export function elegir(indice) {
   estado.solucion = indice;
   emitir("solucion", indice);
   pintar({ animar: true });
+  reproducir();
   ctx.izq.querySelector(`[data-solucion="${indice}"]`)?.focus();
 }
 
@@ -124,4 +149,5 @@ function pintarGrafica() {
   ctx.grafica.hidden = false;
   grafica = crearGraficaAptitud(ctx.grafica.querySelector("canvas"), { total, enVivo: false });
   grafica.cargar(evolucion);
+  ctx.grafica.querySelector("#descargar-aptitud").addEventListener("click", () => grafica.descargar());
 }

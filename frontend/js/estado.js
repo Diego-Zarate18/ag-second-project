@@ -16,6 +16,7 @@ export const estado = {
   resultadoId: null,
   duracionMs: null, // duración de la última ejecución (para la barra superior) // ejecución cuyo resultado se muestra (para recuperarlo al recargar)
   solucion: 0,
+  recorridoPendiente: false, // la ejecución acaba de terminar: animar los camiones (no se guarda en la sesión)
 };
 
 export function on(evento, fn) {

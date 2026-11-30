@@ -27,3 +27,9 @@ export const CONFIG = {
   algoritmoFijo: { tamanoTorneo: 3, penalizacion: 10 },
   esperaValidarMs: 300,
 };
+
+// Duración en pantalla del recorrido animado de los camiones (toda la jornada, de la primera salida
+// al último regreso), en segundos.
+export const DURACION_ANIMACION_S = 20;
+// Las gráficas se descargan a 3× su tamaño en pantalla para que el PNG se vea nítido.
+export const ESCALA_DESCARGA_PNG = 3;

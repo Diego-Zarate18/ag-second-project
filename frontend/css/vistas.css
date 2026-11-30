@@ -53,6 +53,18 @@
 .leyenda .m-deposito { width: 10px; height: 10px; border-radius: 3px; background: var(--tinta); }
 .leyenda .m-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
 .leyenda .m-ruta { width: 16px; height: 3px; border-radius: 2px; background: var(--tinta); }
+.leyenda__recorrido { gap: 10px !important; padding-left: 14px; border-left: 1px solid var(--tinta-10); }
+.leyenda .leyenda__reloj[hidden] { display: none; }
+.leyenda__reloj { min-width: 58px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.boton--chico { min-height: 28px; padding: 4px 10px; gap: 6px; font-size: 12px; }
+.boton--chico .icono { width: 14px; height: 14px; }
+
+/* Camión del recorrido animado: el ícono del camión en el color de su ruta */
+.camion-recorrido__insignia {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--relleno); color: var(--borde); border: 2px solid var(--borde); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.camion-recorrido__insignia .icono { width: 15px; height: 15px; }
 
 /* Marcadores del mapa */
 .marcador-punto { width: 12px !important; height: 12px !important; margin: -6px 0 0 -6px !important; border-radius: 50%; background: var(--tinta); border: 1.5px solid var(--blanco); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
@@ -159,13 +171,15 @@
 .grafica { right: 20px; bottom: 20px; width: 440px; padding: 17px 19px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 12px; animation: entrar-panel var(--dur-panel) var(--curva-salida); }
 .grafica--vivo { width: 560px; bottom: 10px; padding: 18px 20px; }
 .grafica__cabecera { display: flex; justify-content: space-between; align-items: center; }
+.grafica__acciones { display: flex; align-items: center; gap: 6px; }
+.grafica__acciones .boton--icono, .comparar-grafica__cabecera .boton--icono { min-height: 30px; padding: 6px; margin: -6px -6px -6px 0; }
 .grafica__leyenda { display: flex; gap: 14px; font-size: 12px; font-weight: 500; color: var(--secundario); }
 .grafica__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .muestra { width: 16px; height: 0; border-top: 2px solid var(--tinta); }
 .muestra--promedio { border-top: 1.5px solid var(--tenue); }
 .muestra--peor { border-top: 1.5px dashed var(--tenue); }
-.grafica__lienzo { position: relative; height: 116px; }
-.grafica--vivo .grafica__lienzo { height: 170px; }
+.grafica__lienzo { position: relative; height: 156px; }
+.grafica--vivo .grafica__lienzo { height: 196px; }
 .grafica__pie { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
 
 /* Resultados */
@@ -187,8 +201,12 @@
 
 /* Comparar */
 .dialogo--comparar { width: 898px; padding: 32px; gap: 20px; background: rgba(255, 255, 255, 0.94); }
+.comparar-graficas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
+.comparar-grafica { min-width: 0; margin: 0; padding: 12px 10px 8px 12px; border-radius: var(--r-bloque); background: var(--tarjeta-85); border: 1px solid var(--tinta-06); display: flex; flex-direction: column; gap: 8px; }
+.comparar-grafica__cabecera { display: flex; justify-content: space-between; align-items: center; }
+.comparar-grafica__lienzo { position: relative; height: 168px; }
 .dialogo__encabezado { display: flex; justify-content: space-between; align-items: flex-start; }
-.tabla-comparar { border-collapse: collapse; width: 832px; table-layout: fixed; }
+.tabla-comparar { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .tabla-comparar th, .tabla-comparar td { padding: 12px; text-align: left; vertical-align: middle; }
 .tabla-comparar th:first-child, .tabla-comparar td:first-child { width: 232px; }
 .tabla-comparar tbody tr { border-top: 1px solid var(--tinta-08); }
