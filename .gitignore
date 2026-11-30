@@ -24,3 +24,7 @@ valhalla/fuente/
 
 # Salidas de los scripts de medición (matrices de Valhalla guardadas)
 scripts/salida/
+
+# Herramientas locales del asistente y de diseño
+.claude/
+.impeccable/
