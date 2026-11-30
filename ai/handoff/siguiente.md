@@ -1,6 +1,6 @@
 # Tarea 04 · Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación
 
-**Estado:** pendiente
+**Estado:** hecha
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
 **Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.1 (sin cambios)
