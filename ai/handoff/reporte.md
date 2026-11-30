@@ -1,279 +1,193 @@
-# Reporte · Tarea 02 · Algoritmo: validación, simulación con tráfico, evaluación y genético
+# Reporte · Tarea 03 · Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones
 
-**Estado:** hecha (las 4 partes, con Valhalla real encendido en este equipo)
+**Estado:** hecha (las 5 partes, en la copia principal, rama `development`, con Valhalla real encendido en este equipo)
 
 ## Resumen
 
-1. **A · Validación.** `motor.validar` devuelve todos los problemas de los 12 códigos que no necesitan matrices. `punto_fuera_de_jornada` usa una cota inferior: solo el servicio, con un viaje de 0 minutos.
-2. **B · Simulación.** El tráfico avanza franja por franja: un tramo que cruza el cambio de franja se parte y se cumple FIFO. La carga por tramo sigue BC-R18 y el costo, BC-R08. Un `null` en la matriz es un error, nunca un cero.
-3. **B · Decodificador.** Prueba las 13 salidas y elige la más corta que regresa a tiempo; en empate, la más temprana. Si ninguna llega, usa la más temprana y marca el retraso. Hay memoria por ruta.
-4. **C · Genético.** Bloques por camión, 20 % de la población inicial con el vecino más cercano, torneo de 3, cruza por rutas y M1–M4. La reparación va primero por capacidad y luego por jornada, con un límite de 2 × puntos. Penalización, poda (μ+λ) con forma canónica y archivo de las 3 mejores factibles.
-5. **C · `ejecutar`.** Hace la comprobación exacta de jornada (si falla, lanza `EscenarioImposible`). Devuelve `con_solucion` o `sin_solucion_valida` con sus violaciones. Es determinista con la semilla.
-6. **D · API.** Con `SIRUGA_MODO=real` usa el motor. `EscenarioImposible` sale como el error SSE `escenario_imposible` con sus problemas. Probado de punta a punta con Valhalla real.
-7. **D · Demo (TD-22).** Tiene 40 puntos y 19,600 kg (de 200 a 900 kg). V3 sale con 12,000/12,000 kg y 26 puntos a las **08:45** y regresa a las 13:59; saliendo a las 9:00 regresaría a las 14:13. **Se cumple RA-22.**
-8. **Tiempo real.** Una ejecución de 200 × 500 tarda **7.1 s** con el ejemplo (35 ubicaciones) y **9.1 s** con la demo (41). La API completa, con matriz y geometrías, tardó **13.0 s**. No hizo falta `numpy`.
-9. **Pruebas.** Con Valhalla encendido, `pytest` da 120 pasadas y `pytest -m valhalla` 4 pasadas. Con Valhalla apagado, 116 pasan y 4 se saltan. Al cerrar quedaron apagados el servidor y Valhalla.
-10. **Revisión humana.** Lo marcado «REQUIERE REVISIÓN HUMANA»: costos, factibilidad, decodificador de salida y uso de Docker/Valhalla. **Trabajé en un worktree, no en la copia principal** (ver Dudas 1). Sin push.
+1. **A · Medición «antes».** Coincide con la tabla de la tarea. En los 10 casos (2 escenarios × 5 semillas) las 3 mejores tenían **el mismo reparto**: 0 puntos movidos. En 8 de esos 10, la 1.ª y la 2.ª eran idénticas (solo cambiaban un camión por otro equivalente).
+2. **B · Forma canónica.** Ahora usa la clave del camión (capacidad, consumos y costos), no su id (BC-R19 revisada). El resultado conserva el camión real.
+3. **B · Archivo.** Guarda **la mejor solución de cada reparto**, 30 candidatas. Solo por forma canónica no bastaba: con 300 candidatas la demo seguía dando 1 sola solución (Dudas 1, **REQUIERE REVISIÓN HUMANA**).
+4. **B · `elegir_mejores`.** Implementa BC-R21 con `MIN_PUNTOS_MOVIDOS = 1`. Medición «después»: **3 soluciones con reparto distinto en 10 de 10 casos**.
+5. **B · Calibración.** Recomiendo `MIN_PUNTOS_MOVIDOS = 3`: sigue dando 3 soluciones en 10/10, quita los casi duplicados de 1 punto y pierde como máximo 0.005 de aptitud. No cambié el valor: la decisión es tuya.
+6. **C · `llegadas`.** Cada camión trae la hora de llegada a cada punto (contrato v1.1), con validación de longitud en `contrato.py`. La aptitud ya salía con 4 decimales y ahora hay una prueba que lo asegura.
+7. **D · Gráficas.** La de aptitud tiene títulos de ejes y un cuadro con mejor, promedio y peor al pasar el cursor en cualquier lugar. «Comparar» tiene 3 gráficas de barras (tiempo, costo y distancia) con el valor sobre cada barra y `aria-label`. Cada gráfica se descarga como PNG con fondo sólido y título, a 3×.
+8. **D · Animación.** Al terminar, los camiones recorren sus rutas con un mismo reloj (HH:MM) durante 20 s. Hay botón «Repetir recorrido». No se reproduce al recargar, respeta `prefers-reduced-motion` y no deja cuadros colgados (comprobado).
+9. **Pruebas.** `pytest`: 139 pasadas con Valhalla (`-m valhalla`: 4) y 135 + 4 saltadas sin él. Node: 5 pruebas de `animacion.js`. Al cerrar quedaron apagados la API y Valhalla.
+10. **Revisión humana:** umbrales de la Parte B (archivo por reparto y `MIN_PUNTOS_MOVIDOS`), cambio de contrato (`llegadas`) y uso de Docker/Valhalla. Ojo: la demo ya no cumple RA-22 con las semillas 1 y 2 (Dudas 2). Sin push.
 
-## Commits (rama `claude/handoff-reporte-9f4f35`, encima de `development`, sin push)
+## Commits (rama `development`, sin push)
 
 | Commit | Parte |
 |---|---|
-| `1b0e0c1` | feat(motor): validación previa del escenario sin matrices |
-| `6de351d` | feat(motor): simulación con tráfico, decodificador de salida y evaluación |
-| `d175e03` | feat(motor): algoritmo genético y fachada ejecutar |
-| `34e8797` | feat(api): conecta el motor real, escenario imposible por SSE y demo calibrada |
-| (este) | docs(handoff): reporte tarea 02 |
+| `0e3b34a` | feat(diversidad): medición del parecido entre las tres mejores |
+| `c795535` | feat(motor): tres mejores soluciones con reparto distinto |
+| `4fc3b77` | feat(contrato): hora de llegada por punto en el resultado |
+| `1cfdb96` | feat(interfaz): gráficas de comparación, descarga y animación de camiones |
+| (este) | docs(handoff): reporte tarea 03 |
 
-`pytest` quedó verde en cada commit. Para llevarlo a `development`, desde la copia principal:
+`pytest` quedó verde en cada commit.
 
-```powershell
-git merge --ff-only claude/handoff-reporte-9f4f35
-```
+## Parte A · Medición «antes»
 
-## Estructura (ajustada a la sugerida)
-
-```text
-backend/siruga/
-  motor.py           validar, ejecutar, EscenarioImposible, comprobación exacta de jornada y salida §4
-  validacion.py      Parte A
-  tiempo.py          horas HH:MM y avance por franjas (Perfil.avanzar)
-  simulacion.py      Instancia (escenario + matrices por índice), recorrido, carga, litros y costo
-  decodificador.py   hora de salida (BC-R17)
-  evaluacion.py      totales, F, F_pen, aptitud, regla de factibilidad, vecino más cercano y referencias
-  genetico/parametros.py  constantes con nombre (torneo, 20 %, λ, límite de reparación, archivo)
-  genetico/operadores.py  cruza, M1–M4, reinserción y reparación
-  genetico/algoritmo.py   inicialización, torneo, archivo, poda, métricas y ciclo
-backend/tests/  apoyo.py, test_validacion.py, test_simulacion.py, test_genetico.py (+ test_api, test_valhalla)
-```
-
-Junté `individuo`, `inicializacion`, `cruza`, `mutacion`, `reparacion`, `poda` y `archivo` en dos módulos (`operadores.py` y `algoritmo.py`). Comparten la regla de reinserción y separados quedaban archivos de 10 líneas. `tiempo.py` es aparte porque lo usa también la validación.
-
-## Parte A · Validación previa — **REQUIERE REVISIÓN HUMANA** (factibilidad)
-
-| Código | Regla implementada |
+| Pieza | Qué hace |
 |---|---|
-| `sin_deposito` / `sin_puntos` / `sin_vehiculos` | Falta el depósito, la lista está vacía o no hay camiones. |
-| `coordenadas_invalidas` | La latitud no está en [−90, 90], la longitud no está en [−180, 180], el valor no es numérico, o la coordenada se repite (con otro punto o con el depósito). |
-| `demanda_invalida` | ≤ 0, no numérica, booleana, NaN o infinito. |
-| `capacidad_invalida` | Capacidad ≤ 0, o consumo o costos negativos o no numéricos. Va uno por campo. |
-| `jornada_invalida` | Formato distinto de HH:MM, fin de ventana < inicio, cierre ≤ inicio o paso que no sea un entero > 0 (Dudas 4). |
-| `perfil_trafico_invalido` | En el orden dado: la primera franja empieza a las 00:00, cada una empieza donde terminó la anterior y la última acaba a las 24:00. Factor ≥ 1. |
-| `pesos_invalidos` | Algún peso negativo o una suma distinta de 1 (± 1e-6). |
-| `punto_excede_capacidad` / `flota_insuficiente` | BC-R10, con los mismos textos que `ejemplo_problemas.json` (la prueba compara el archivo completo). |
-| `punto_fuera_de_jornada` | Cota inferior: inicio de la ventana + servicio > cierre. Regresar exactamente al cierre es válido. |
+| `siruga/diversidad.py` | Funciones puras sobre soluciones con la forma del contrato §4: `clave_camion`, `rutas_identicas`, `mismo_reparto`, `puntos_movidos` y `tramos_compartidos`. |
+| `puntos_movidos` | **Aproximación voraz.** Empareja primero los pares de rutas que más puntos comparten, sin repetir rutas. Los puntos fuera de esos pares son los movidos. Da 0 si y solo si el reparto es el mismo. Puede contar de más frente al emparejamiento óptimo (algoritmo húngaro). |
+| `scripts/medir_parecido.py` | Opciones `--escenario`, `--matrices` o `--valhalla` (pide las matrices con `ClienteValhalla`, como la API), `--semillas` (de 1 a 5 por defecto) y `--calibrar` (Parte B). Escribe tablas en Markdown. |
+| `test_diversidad.py` (7) | Casos hechos a mano: un camión equivalente con otro id, paradas reordenadas, un punto movido, repartos totalmente distintos y una ruta de más. |
 
-Las comprobaciones que dependen de otras se saltan si esas fallan. Por ejemplo, sin capacidades válidas no se revisa `punto_excede_capacidad`.
+Salida completa: `ai/handoff/historial/medicion-03-antes.md`. El ejemplo con la semilla 1 y la 2 da exactamente la tabla de la tarea (0.5383; 468.84 min; $6,649.91; 57.28 km; 34/37 tramos).
 
-**Pruebas** (`test_validacion.py`, 16):
-
-- `ejemplo_escenario` y `demo_suchiapa` no dan ningún problema.
-- Cada código sale con un caso mínimo.
-- Varios problemas salen todos a la vez.
-- Con cierre 07:00 y 5,700 kg (60 min de servicio) se acepta; un segundo más se rechaza.
-
-## Parte B · Simulación, decodificador y evaluación — **REQUIERE REVISIÓN HUMANA** (costos y decodificador de salida)
-
-| Pieza | Qué hace | Hecho/regla |
-|---|---|---|
-| `Perfil.avanzar(τ, t0)` | Consume el tiempo base franja por franja. Lo que cabe de la franja es (fin − τ)/f; lo que sobra pasa a la siguiente. Después de 24:00 sigue con el día siguiente. | BC-R06, TD-15, FIFO |
-| `regreso` / `recorrer` | Llegada a cada punto, servicio `3 + 0.01·kg`, regreso, km, carga, litros y costo. | BC-H12, `formal_model.objective_components` |
-| `distancia_y_carga` | km y Σ d·carga: sale vacío; al salir de un punto lleva todo lo recogido hasta ahí; el regreso lleva toda la carga. | BC-R18 |
-| `litros_y_costo` | litros = c0·km + k·Σ d·carga; costo = fijo + litros·precio + tarifa·(regreso − salida)/60. | BC-R07, BC-R08 |
-| `Instancia` | Reordena las matrices según `ubicaciones` (no asume orden). Si hay `null`, lanza `ErrorConectividad`. | BC-R09, BC-H04 |
-| `decodificar` | Ver el resumen (punto 3). | BC-R17, `departure_decoder` |
-| `evaluar` | T, C, D; F = Σ w·x/x_ref; V = Σ exceso/C + Σ retraso/60; F_pen = F + λ·V; A = 1/(1+F), o 1/(1+F_pen) si es inválida. | `objective`, `penalty`, Dudas 2 |
-| `clave` | (0, F) si es factible; (1, F_pen) si no. Menor es mejor. | BC-R15 |
-| `fijar_referencias` | Vecino más cercano determinista: camiones de mayor a menor capacidad (en empate, el orden del escenario), con el sobrante en la ruta con más espacio. Se calcula una vez por ejecución. | `normalization`, TD-16 |
-| Memoria | `datos_ruta` guarda por ruta (km, km·carga, carga, salida, regreso, retraso). Nada de eso depende del camión, así que sirve para todos. | Rendimiento |
-
-**Pruebas** (`test_simulacion.py`, 20), con valores calculados a mano dentro del archivo:
-
-- **`departure_check`:**
-  - 3 h saliendo a las 09:00 regresa a las 12:36; saliendo a las 06:00, a las 10:00 (4.01 h).
-  - 4 h saliendo a las 09:00 regresa a las 13:56.
-- **Tramos:**
-  - un tramo que cruza el cambio de franja (06:50 → 07:17.52);
-  - otro que pasa la medianoche;
-  - hora pico: ×1.55 con la misma distancia;
-  - FIFO en 2,000 casos al azar.
-- **Costo, a mano:** $1,285.65 con 3.15 L. La carga por tramo da Σ d·carga = 15,000.
-- **Matrices:**
-  - una matriz asimétrica da tiempos y distancias distintos de ida y de vuelta;
-  - `null` en distancia o en tiempo es error;
-  - matrices en otro orden se reordenan.
-- **Decodificador:**
-  - contra probar las 13 salidas una por una (30 rutas);
-  - ruta larga: a las 9:00 regresaría a las 14:10 y elige 08:45, que regresa a las 13:56;
-  - en empate elige la más temprana;
-  - si ninguna llega, usa 06:00 con retraso;
-  - regresar exactamente al cierre es válido.
-- **Evaluación:**
-  - F, F_pen y A a mano;
-  - una válida gana aunque tenga peor F;
-  - las referencias del vecino más cercano en una recta.
-
-## Parte C · Genético y `ejecutar` — **REQUIERE REVISIÓN HUMANA** (factibilidad y reparación)
+## Parte B · Tres mejores con reparto distinto — **REQUIERE REVISIÓN HUMANA** (umbrales)
 
 | Pieza | Implementación | Grafo |
 |---|---|---|
-| Codificación | `dict[camión, lista de puntos]`. La hora de salida no es un gen. | `individual_encoding` |
-| Inicialización | 20 % (`round(N·0.2)`) con el vecino más cercano, con los camiones revueltos y el primer punto al azar. El 80 % al azar: puntos revueltos; se llena el camión actual y, si el punto no cabe, se abre otro camión al azar; si ya no quedan, se usa la regla de reinserción. | `initialization` |
-| Selección | Torneo de `TAMANO_TORNEO` = 3 con la regla de factibilidad. | `selection` |
-| Cruza | Copia de A más una ruta de B al azar. Se quitan sus puntos del hijo; si el camión ya tenía ruta, se reemplaza y los puntos que sobran quedan pendientes. Se quitan las rutas vacías y se reinserta cada pendiente con menor aumento en una ruta con espacio; si no cabe, va al camión libre más grande; si no queda ninguno, a la ruta con más espacio. Se generan dos hijos cambiando el papel de los padres. | `crossover_steps` |
-| Mutación | Con `mutation_probability` por hijo. Se elige al azar, con igual probabilidad, entre los tipos que aplican: M1 intercambio, M2 inversión, M3 reubicación (a otra ruta, en la posición de menor aumento) y M4 retirar o enviar. | `mutation_types`, `mutation_type_selection` |
-| Reparación | Paso 1: saca el punto que menos distancia ahorra del camión excedido y lo reinserta en otra ruta. Paso 2: mueve el último punto de cada camión que regresa tarde a una ruta con espacio o a un camión libre; si no hay a dónde, se queda y se penaliza. El límite es 2 × puntos movimientos. | `repair` |
-| Métricas | Sobre padres + hijos, después de la mutación y antes de la poda (la prueba lo comprueba con un espía en `podar`). | `generation_metrics` |
-| Archivo | Las 3 mejores **factibles** con forma canónica distinta. Una penalizada nunca entra. | `best_archive`, BC-R19 |
-| Poda | Junta padres e hijos, quita repetidas por forma canónica, se queda con las N mejores y completa con nuevas al azar. | `pruning`, BC-R13 |
-| `ejecutar` | Hace `validar` y luego la comprobación exacta BC-R11 (ida y vuelta a las 06:00 con tráfico y servicio). Si falla, lanza `EscenarioImposible(problemas)`. Llama `al_progresar` en cada generación con los 9 campos de §5. | §4, §5, §7, BC-R20 |
+| Forma canónica | `Individuo.canon` = (clave del camión, secuencia) ordenadas. `Instancia.claves` sale de `clave_camion`. Afecta la poda y el archivo. | BC-R19 revisada, `canonical_form` |
+| Archivo | `TAMANO_ARCHIVO_CANDIDATAS = 30` factibles, **una por reparto** (la mejor de cada uno). Una penalizada nunca entra. | `best_archive` (ver Dudas 1) |
+| Selección | `motor.elegir_mejores(candidatas, minimo)`: la 1.ª es la de mayor aptitud. Luego baja por la lista y toma cada una que mueva ≥ `minimo` puntos frente a todas las ya elegidas, hasta 3. Sin umbral de calidad. | BC-R21 |
+| Mínimo | `MIN_PUNTOS_MOVIDOS = 1` en `genetico/parametros.py`. | BC-R21 |
 
-**Pruebas** (`test_genetico.py`, 25, más 2 en `test_api.py`):
+**Antes / después** (`MIN_PUNTOS_MOVIDOS` = 1; detalle en `medicion-03-antes.md` y `medicion-03-despues.md`):
 
-- Invariantes después de cada operador (150 pares × cruza, reparación y M1–M4).
-- La cruza reemplaza la ruta del mismo camión.
-- Casos de M4 (enviar con un solo camión; retirar sin libres; no aplica).
-- Reparación de capacidad, de jornada y con su límite.
-- Una penalizada no entra al archivo.
-- El resultado valida contra `contrato.py`: 3 soluciones distintas y ordenadas, con capacidad, ventana y cierre, y enviados con ruta.
-- Las métricas son las de antes de la poda.
-- Progreso generación por generación.
-- Misma semilla, mismo resultado; otra semilla puede diferir.
-- Óptimo de 5 puntos y 2 camiones por fuerza bruta (720 combinaciones): el genético lo encuentra.
-- Favorecer tiempo o distancia cambia la ruta; favorecer el costo baja el costo.
-- `sin_solucion_valida` por cierre (`regreso_tardio`) y por capacidad (`capacidad_excedida`).
-- Cierre exacto a las 14:00 aceptado y 14:01 imposible.
-- Un escenario inválido no se optimiza.
-- `null` detiene el cálculo.
+| | Ejemplo antes | Ejemplo después | Demo (Valhalla) antes | Demo después |
+|---|---|---|---|---|
+| Casos con 3 soluciones | 5/5 | 5/5 | 5/5 | 5/5 |
+| Pares con el mismo reparto | 15/15 | **0/15** | 15/15 | **0/15** |
+| Pares idénticos (camión equivalente) | 4/15 | 0/15 | 4/15 | 0/15 |
+| Puntos movidos (mín.–máx.) | 0–0 | 1–10 | 0–0 | 1–24 |
+| Tramos compartidos (mín.) | 25/37 | 13/37 | 36/42 | 12/42 |
+| Pares con alguna variable > 1 % | 0/15 | 1/15 | 0/15 | 6/15 |
+| Mejor aptitud (semillas 1–5) | 0.5383, 0.5383, 0.5401, 0.5385, 0.5385 | 0.5391, 0.5376, 0.5383, 0.5372, 0.5385 | 0.5174, 0.5186 ×4 | 0.5195, 0.5195, 0.5186 ×3 |
 
-## Parte D · Enganche, demostración y aceptación — **REQUIERE REVISIÓN HUMANA** (Docker/Valhalla)
+La mejor aptitud cambia un poco porque la poda nueva elimina más clones y la búsqueda sigue otro camino. Queda igual o mejor en 7 de 10 casos y baja como máximo 0.0018 (ejemplo, semilla 3).
 
-**Enganche.** `api/ejecuciones.py` tiene una línea nueva:
+**Tiempo** (media de 5 semillas, mismo equipo y misma sesión, versión base contra la nueva):
 
-```python
-except getattr(motor, "EscenarioImposible", ()) as error
-```
-
-Emite `escenario_imposible` con `error.problemas`. El motor de demo no tiene esa clase y la tupla vacía no atrapa nada, así que no cambia nada en ese modo. `test_modo_real_sin_motor_da_mensaje_claro` ahora simula la falta de `motor.py` con `sys.modules[...] = None`, porque el archivo ya existe.
-
-**Flujo real** (API en `:8001`, porque el 8000 estaba ocupado en este equipo, con Valhalla encendido y `demo_suchiapa.json`):
-
-- `/api/salud` → `valhalla: ok`.
-- `/api/validar` → `ok`.
-- `POST /api/ejecuciones` → 202.
-- SSE: 505 eventos (4 fases, 500 de progreso del 1 al 500 en orden y `terminado: con_solucion`) en 13.0 s.
-- `/resultado` valida contra `Resultado`, con geometría por calle (484 y 593 vértices).
-- Con cierre a las 06:20, la validación pasa la cota, pero el motor lanza `EscenarioImposible`. Llega el error SSE `escenario_imposible` con 27 problemas, por ejemplo: «P03 no alcanza: saliendo a las 06:00, ir, atenderlo y volver termina a las 06:56…».
-
-**Valhalla.** No tuve que preparar tiles: ya existían en la copia principal (`valhalla/custom_files`, que no se versiona). Usé
-
-```powershell
-docker compose -f <copia principal>\valhalla\docker-compose.yml up -d
-```
-
-y luego `down`. No cambié ningún archivo de Docker.
-
-**Medido con Valhalla real:**
-
-- matriz de 41×41: 0.99 s;
-- asimetría máxima |d(a,b) − d(b,a)| = 0.413 km.
-
-**Escenario de demostración (TD-22).** Cambié `scripts/generar_demo.py` (solo las constantes y el docstring) y regeneré el archivo con Valhalla.
-
-| | Antes | Ahora |
+| | Base | Nueva |
 |---|---|---|
-| Puntos | 34 | **40** |
-| Demanda total | 22,910 kg | **19,600 kg** (98 % de V3 + V2) |
-| Rango por punto | 300–3,500 kg | **200–900 kg** |
-| Mejor solución | 3 camiones, todos salen 09:00 y regresan antes de 12:30 | **2 camiones:** V2 09:00→12:25 (14 puntos, 7,600 kg) y V3 **08:45→13:59** (26 puntos, 12,000 kg, 314 min) |
-| ¿A las 9:00 incumple? (`demo_scenario_guidance.check`) | No | **Sí: V3 regresaría a las 14:13** |
+| Ejemplo (35 ubicaciones) | 8.0 s | 9.7 s |
+| Demo (41 ubicaciones) | 8.9 s | 10.8 s |
+| Perfil (`cProfile`, demo, semilla 3) | 23.2 s | 24.7 s (+6 %); el archivo pasa de 0.7 s a 1.3 s |
 
-Lo comprobé con las semillas 1, 2 y 3, y por la API sin semilla. Probé 4 combinaciones: con más camiones (24,000 kg o 22,000 kg) las rutas vuelven a ser cortas y el cierre deja de apretar (ver Dudas 14). El depósito, la semilla, el radio y la separación no cambiaron. `test_generar_demo.py` sigue pasando y ahora lee las constantes del script.
+El reloj de este equipo tuvo mucho ruido: la misma versión varió de 6.4 s a 12.6 s. El perfil muestra un costo extra pequeño. Sigue muy por debajo de la meta de 2 minutos.
 
-**Pruebas nuevas con Valhalla real** (`test_valhalla.py`, `-m valhalla`):
+**Calibración de `MIN_PUNTOS_MOVIDOS`** (las mismas 10 ejecuciones; solo cambia la selección final):
 
-- la demo cumple RA-22 y la matriz real es asimétrica (> 50 m);
-- la distancia de la geometría dibujada coincide con la de la matriz dentro del 3 % (aceptación 24).
+| Mínimo | Casos con 3 soluciones | Pares con solo 1 punto movido | Mayor pérdida de aptitud (3.ª − 1.ª) | Pares con alguna variable > 1 % |
+|---|---|---|---|---|
+| 1 | 10/10 | 9/30 | −0.0022 | 7/30 |
+| 2 | 10/10 | 0/30 | −0.0035 | 16/30 |
+| **3** | **10/10** | **0/30** (mínimo 3) | **−0.0050** (< 1 %) | **17/30** |
+| 5 | 8/10 (ejemplo, semillas 1 y 5: 2) | 0/30 | −0.0050 | — |
 
-### Las 25 pruebas de aceptación
+**Recomendación: 3.** Es el valor más alto que mantiene 3 soluciones en los 10 casos. Con 1, casi un tercio de los pares difiere en un solo punto, y en la interfaz se ven casi iguales. Con 3, más de la mitad de los pares difiere más de 1 % en tiempo, costo o distancia, y la aptitud pierde menos de 1 %. Con 5 ya salen 2 soluciones en el ejemplo. Lo dejé en 1, como pide la tarea.
 
-| # | Prueba | Estado |
-|---|---|---|
-| 1 | Rutas alternativas y menor distancia | No es de esta tarea (Valhalla) |
-| 2 | Sentidos únicos y asimetría | ✅ B (matriz a mano) y ✅ D (Valhalla real: 0.413 km) |
-| 3 | Ubicaciones sin conexión | ✅ B (`ErrorConectividad`) y API (`punto_sin_conexion`, Tarea 01) |
-| 4 | Ningún camión excede su capacidad | ✅ C |
-| 5 | Cada punto exactamente una vez tras cada operador | ✅ C |
-| 6 | Tres factibles, distintas y ordenadas | ✅ C |
-| 7 | Métricas después de la mutación y antes de la poda | ✅ C |
-| 8 | Valhalla indisponible | ✅ Tarea 01 (sigue pasando) |
-| 9 | Hora pico tarda más y mide lo mismo | ✅ B |
-| 10 | FIFO | ✅ B |
-| 11 | Ni fuera de la ventana ni tarde | ✅ C |
-| 12 | Costo a mano | ✅ B |
-| 13 | Enviados con ruta y no enviados sin ruta | ✅ C |
-| 14 | Favorecer un objetivo lo mejora | ✅ C (ver Dudas 12) |
-| 15 | Ruta larga: 9:00 incumple y el decodificador elige otra | ✅ B (a mano) y ✅ D (demo real) |
-| 16 | Tras la cruza, ningún camión en dos rutas | ✅ C |
-| 17 | La reparación termina; una penalizada no entra al archivo | ✅ C |
-| 18 | M4 no deja puntos ni camiones sin ruta | ✅ C |
-| 19 | Decodificador contra las 13 salidas | ✅ B |
-| 20 | Cierre exacto aceptado y punto imposible rechazado | ✅ A (cota) y ✅ C (exacto con matrices) |
-| 21 | Perfil 00:00–24:00 sin huecos | ✅ A (lo de la interfaz es de la Tarea 01) |
-| 22 | Progreso por SSE generación por generación | ✅ D en vivo (500 eventos en orden); que la gráfica se actualice queda para **validación visual** |
-| 23 | Guardar y cargar | ✅ Tarea 01 |
-| 24 | La distancia dibujada coincide con la matriz | ✅ D (Valhalla real, ± 3 %) |
-| 25 | La interfaz distingue los dos finales | **Validación visual** (el motor ya produce los dos) |
+**Pruebas nuevas** (`test_genetico.py`):
 
-### Tiempo real (este equipo, Windows, Python 3.12, sin `numpy`)
+- dos camiones equivalentes intercambiados tienen el mismo canon y el archivo guarda solo uno;
+- el archivo guarda la mejor de cada reparto;
+- reordenar no cuenta y mover un punto sí;
+- con un mínimo mayor se rechazan las que mueven menos;
+- con un solo camión sale 1 solución y valida contra el contrato;
+- la 1.ª es la de mayor aptitud del archivo, ninguna candidata tiene retraso y el orden es descendente.
 
-| Caso | Motor (200 × 500) | Punta a punta por la API |
-|---|---|---|
-| `ejemplo_escenario` + matrices sintéticas (35 ubicaciones) | **7.1 s** | — |
-| `demo_suchiapa` + Valhalla real (41 ubicaciones) | **9.1 s** | **13.0 s** (validar, matriz, 500 generaciones, geometrías) |
+Ajusté la prueba que suponía 3 soluciones: ahora pide de 1 a 3, con reparto distinto. La prueba de semilla de la demo con Valhalla pasó de la semilla 1 a la 3 (Dudas 2).
 
-La meta orientativa era de menos de 2 minutos. La memoria por ruta y reutilizar al padre cuando no hay cruza ni mutación bastaron.
+## Parte C · Hora de llegada por punto — **REQUIERE REVISIÓN HUMANA** (contrato)
+
+| Pieza | Cambio |
+|---|---|
+| `motor._solucion` | `llegadas` sale de `recorrer` (la llegada antes del servicio), con `floor(t + 0.5)` (minuto más cercano) y `hhmm` (mismo tope de «24:00» que `salida` y `regreso`). Va en `soluciones` y en `mejor_no_valida`. |
+| `contrato.py` | `CamionRuta.llegadas: list[HH:MM]`, obligatorio, con un validador de que mide lo mismo que `puntos`. |
+| `datos/ejemplo_resultado*.json` | Agregué `llegadas` sin tocar `salida` ni `regreso` (cifras inventadas; ver Dudas 4 y `datos/README.md`). |
+| `motor_demo.py` | No necesitó cambios: reproduce esos archivos, que ya traen `llegadas`. |
+
+**Pruebas:**
+
+- ruta hecha a mano con tráfico: salida fija 06:45; un tramo cruza el cambio de franja (×1.15 → ×1.55) y da `["07:11", "07:46"]`;
+- coherencia: la salida ≤ la primera llegada, las llegadas en orden y la última ≤ el regreso;
+- `llegadas` de otra longitud o con mal formato se rechaza;
+- en los ejemplos, cada llegada es ≥ la anterior más su servicio, y la última más su servicio ≤ el regreso (±1 min);
+- la aptitud lleva 4 decimales en `soluciones`, `evolucion` y `progreso`.
+
+## Parte D · Interfaz
+
+| Pieza | Implementación |
+|---|---|
+| D1 · Aptitud (`graficas.js`) | Ejes «Generación» y «Aptitud (más alto es mejor)» (en dos líneas para que quepa). Cuadro con `interaction: index, intersect: false`: funciona en cualquier punto, con 3 decimales. Sigue sin animarse; el lienzo creció a 156 px (196 en vivo) para los títulos. |
+| D2 · Comparar (`comparar.js`) | Tres barras (tiempo en min, costo en MXN y distancia en km), con nombres «Solución N». Llevan el valor encima, el título del eje con la unidad y el cuadro al pasar el cursor. Empiezan en 0. La de la solución que se ve en el mapa va en lima, como su pestaña elegida; las demás, en gris. `aria-label` con los valores. La tabla se queda debajo. Funciona con 2 o 3 soluciones. |
+| D3 · Descarga | `descargarPng`: vuelve a dibujar la gráfica a `ESCALA_DESCARGA_PNG` = 3, sobre fondo blanco, con el título y, en la de aptitud, la leyenda. Luego la restaura. Botón de ícono con `aria-label`. No aparece en vivo. Nombres: `siruga-evolucion-aptitud.png` (1321×672) y `siruga-comparacion-{tiempo,costo,distancia}.png` (857×708). |
+| D4 · Posición (`animacion.js`) | Funciones puras `prepararRuta`, `posicion`, `verticesDeParadas` y `servicioMin`. Arman tramos {t0, t1, d0, d1}: entre paradas avanza en proporción a la distancia y en cada parada se queda su servicio (de `cost_parameters` y la demanda). Antes de salir devuelve `null`; al regresar, el depósito. |
+| D4 · Paradas en la geometría | El vértice más cercano, buscando siempre hacia adelante y reservando un vértice para cada parada que falta. En empate gana el primero. |
+| D4 · Animación (`mapa.js`) | `recorrerCamiones` usa `requestAnimationFrame` con un reloj lineal de la primera salida al último regreso, en `DURACION_ANIMACION_S` = 20 (`config.js`). El ícono del camión va en el color de su ruta. `detenerRecorrido` se llama al limpiar las rutas: al cambiar de solución o de vista. |
+| D4 · Resultados | Reloj HH:MM y «Repetir recorrido» en la leyenda del mapa. Se reproduce solo justo al terminar (`estado.recorridoPendiente`, que no se guarda en la sesión), al cambiar de pestaña y con el botón. Con `prefers-reduced-motion` no hay botón, ni reloj, ni camiones. |
+
+**D5 · Comprobación en el navegador** (panel del navegador de la app; capturas en `ai/handoff/capturas/03-*.jpg`, no se versionan):
+
+- **Modo demo, 1440×900 y 1280×720:**
+  - recorrido completo de Algoritmo a Resultados;
+  - reloj de la solución 1 de 06:30 a 13:58 y de la solución 2 de 06:15 a 13:52 (coinciden con salida y regreso);
+  - a las 07:31 solo había salido V3, como debe ser.
+- **Recargar:** las rutas se ven fijas y sin camiones.
+- **Limpieza:**
+  - al salir a Algoritmo a mitad del recorrido: 0 marcadores y 0 cuadros pedidos después;
+  - volver a Resultados con los pasos no la reproduce.
+- **Casos de 1 y 2 soluciones:**
+  - con 2, pestañas y «Comparar las 2 soluciones» con barras de 2;
+  - con 1, sin pestañas ni «Comparar», y la animación funciona.
+- **`prefers-reduced-motion`** (simulado con `matchMedia`): sin botón ni camiones, con las rutas fijas.
+- **Modo real con Valhalla** (escenario de ejemplo):
+  - 26 s de punta a punta;
+  - los camiones avanzan sobre la geometría de calles (490–800 vértices por ruta);
+  - «Comparar» y las 4 descargas funcionan. Abrí los PNG en la página: fondo sólido, título y leyenda.
+- **Arreglos hechos al revisar:**
+  - el título del eje vertical se cortaba;
+  - las gráficas de barras desbordaban el diálogo;
+  - las etiquetas de tiempo se enciman con «h min»: ahora van en minutos, como el eje;
+  - la tabla de comparar desbordaba 15 px a 720 px de alto: ahora mide 100 %.
+- **Node:** `node --test frontend/pruebas/animacion.test.mjs` da 5 pasadas: antes de salir, avance proporcional, servicio, vértice hacia adelante, horas que se enciman y servicio por kg.
+
+## Decisiones con IDs del grafo
+
+- **BC-R19 revisada / `canonical_form`:** el canon usa la clave del camión; el reparto ignora camiones y orden.
+- **BC-R21 / `best_archive` / `top_three_individuals`:** selección descendente sin umbral de calidad, de 1 a 3 soluciones, con `estado` = `con_solucion`.
+- **`per_vehicle_route`:** `llegadas` por punto (contrato v1.1).
+- **`comparison_charts`, `chart_download`, `route_animation`:** D2, D3 y D4; sin animación mientras corre el algoritmo.
+- **`changelog_v2_4`:** la aptitud va con 4 decimales y la interfaz muestra 3.
 
 ## Dudas y decisiones tomadas sin preguntar
 
-1. **Worktree en lugar de la copia principal.** La tarea y CLAUDE.md piden trabajar en `development`, en la copia principal. Esta sesión arrancó en un worktree y un hook no deja escribir fuera de él. Con el permiso del usuario, avancé la rama `claude/handoff-reporte-9f4f35` hasta `development` (avance rápido, sin trabajo propio) e hice ahí los commits. Falta un `merge --ff-only` en la copia principal. No toqué el borrado de `ai/handoff/proximas/02-algoritmo.md` que el usuario tiene preparado allí.
-2. **Aptitud de las inválidas (`penalty_note`).** El grafo define A = 1/(1+F) solo para las factibles. A las inválidas les doy A = 1/(1+F_pen), como pide la tarea.
-3. **Constantes fuera del contrato.** `tournament_size` = 3, `initial_heuristic_share` = 0.2 y `penalty_lambda` = 10 están en `genetico/parametros.py`, con el valor de `default_parameters`. También están ahí el límite de reparación (2 × puntos) y el tamaño del archivo (3). El contrato v1 no los trae, así que la interfaz los muestra de solo lectura (como en la Tarea 01).
-4. **`jornada_invalida`.** Es incoherente: formato distinto de HH:MM, fin de ventana < inicio, cierre ≤ inicio o paso que no sea un entero > 0. Se aceptan:
-   - un fin de ventana que no cae en un paso: las salidas son inicio, inicio + paso, … ≤ fin;
-   - un cierre anterior al fin de la ventana: las salidas tardías simplemente no sirven.
-5. **Cota de `punto_fuera_de_jornada` sin matrices.** Es solo el servicio, con un viaje de 0 minutos. Es la única cota segura sin conocer velocidades. La exacta la hace `ejecutar`.
-6. **Redondeo de la aptitud (contrato §4: «cifras con 2 decimales»).** Redondeo la aptitud y las métricas de `evolucion` y `progreso` a **4 decimales**. Con 2, las tres mejores casi siempre empatan (0.5186 → 0.52) y la gráfica sale plana. La interfaz ya las muestra con 3 decimales. **Duda de contrato.**
-7. **«Mejor» y «peor» por generación.** Son la aptitud del primer y del último individuo según la regla de factibilidad, no el máximo y el mínimo de A. Si no, una inválida con F_pen bajo podría salir como «mejor» por encima de una válida. El promedio es de todas las aptitudes.
-8. **Tolerancia de punto flotante.** EPS = 1e-9 min al comparar el regreso con el cierre y al desempatar duraciones. Así 13:56, calculado como 835.9999999, no cambia el resultado. La factibilidad se juzga con el valor exacto, no con el redondeado.
-9. **Horas después de medianoche.** El perfil se repite al día siguiente. Un `regreso` después de las 24:00 se muestra como «24:00», porque el contrato no admite más; el retraso exacto va en `retraso_min`. Está marcado como `shortcut:` en `tiempo.py`.
-10. **Interpretaciones de operadores que el grafo no fija:**
-    - En la cruza, las rutas vacías se quitan antes de reinsertar, para que esos camiones cuenten como libres.
-    - M3 mueve el punto a una ruta al azar sin revisar la capacidad (el grafo no lo pide); la reparación lo corrige.
-    - M4 «enviar» usa un camión libre al azar; la «ruta con más kilómetros» se mide con la matriz estática.
-    - El paso 2 de la reparación marca como «atorado» al camión cuyo último punto no tiene a dónde ir.
-11. **Poda en escenarios diminutos.** Si no hay suficientes soluciones distintas para completar la población, después de 2 × N intentos se aceptan repetidas, para que no se cicle.
-12. **Prueba 14 (pesos).** En las matrices sintéticas el tiempo es casi proporcional a la distancia (30 km/h). Por eso «favorecer el tiempo» contra «favorecer la distancia» es ruido del genético. Lo probé con una matriz hecha a mano donde compiten, y el costo con el ejemplo, donde sí compite por el costo fijo.
-13. **Las tres mejores se parecen mucho.** BC-R19 cuenta como distintas dos soluciones que solo cambian V1 por V4 (los dos compactos) o que reordenan un par de puntos. Por eso las 3 soluciones suelen tener aptitud 0.5186 y totales casi iguales. **Duda de diseño:** ¿«rutas diferentes» debería exigir más diferencia (por ejemplo, ignorar el id de los camiones del mismo tipo)?
-14. **Demo con solo 2 camiones.** Para que el cierre apriete, el camión grande necesita unos 25 puntos chicos. Con más demanda (más camiones) las rutas se acortan y todos salen a las 9:00. Elegí 2 camiones casi llenos (12,000/12,000 y 7,600/8,000); la guía pedía «varios camiones y los grandes casi llenos». V3 regresa a las 13:59, con 1 minuto de margen.
-15. **Lo que no valida nadie** (el contrato no tiene códigos para esto):
-    - `point_id` o `vehicle_id` repetidos;
-    - parámetros del genético fuera de rango (población < 1, probabilidades fuera de [0, 1]).
+1. **Archivo por reparto (REQUIERE REVISIÓN HUMANA).** La tarea pide «las N mejores con forma canónica distinta». Medido así, con 30 candidatas el ejemplo dio 1 o 2 soluciones en 3 de 5 semillas y la demo dio 1 en 5 de 5. Con 100 y con 300, la demo siguió dando 1: los reordenamientos de un mismo reparto llenan el archivo. Por eso el archivo guarda la mejor de cada reparto (sigue siendo «forma canónica distinta»). Como `puntos_movidos` solo mira el reparto, la selección es la misma que con un archivo sin límite. Dejé el tamaño en 30.
+2. **La demo y RA-22.** Con el motor nuevo, las semillas 1 y 2 encuentran una solución mejor (0.5195) en la que V3 sale a las 09:00 y regresa a las 13:57; ya no necesita salir antes. Con las semillas 3 a 5 la mejor sale a las 08:30 u 08:45. Cambié la semilla de `test_integracion_demo_el_cierre_aprieta…` de 1 a 3. Recomiendo recalibrar la demo en otra tarea (por ejemplo, un poco más de demanda en V3) para que el cierre apriete con cualquier semilla.
+3. **`puntos_movidos` es aproximado** (voraz). Para repartos de 2 a 4 rutas casi siempre coincide con el óptimo, pero puede contar de más. Basta para un umbral chico.
+4. **`llegadas` de los ejemplos.** Los resultados de ejemplo tienen cifras inventadas que no salen de las matrices. Los viajes se escalaron (×1.06 a ×4.4) para que cuadren con su `salida` y `regreso`. Son coherentes para la animación, no realistas.
+5. **Llegadas después de medianoche.** Se muestran como «24:00», con el mismo `shortcut:` de `tiempo.py`.
+6. **Colores de las barras.** «Mismos colores que las pestañas»: las pestañas no tienen un color por solución, solo lima la elegida. Usé lima para la solución que se ve en el mapa y gris claro (`soporte`) con borde tinta para las demás. El nombre «Solución N» va siempre en el eje, así que el color no es lo único que distingue.
+7. **Tiempo en las barras.** Va en minutos («1,001 min»), igual que el eje. Con «16 h 41 min» las etiquetas se enciman en 240 px. La tabla sigue en horas y minutos.
+8. **Cuándo se reproduce sola.** Solo justo al terminar una ejecución. Al volver a Resultados desde los pasos, o al recargar, no se reproduce; se puede lanzar con «Repetir recorrido» o al cambiar de pestaña.
+9. **Accesibilidad del reloj.** Cambia muy seguido, así que tiene `aria-hidden`. Al iniciar se anuncia una vez: «Recorrido de la solución N: de HH:MM a HH:MM».
+10. **Paradas sin coordenadas** (modo demo con un escenario editado: el resultado fijo usa los ids del ejemplo). Esa parada queda en el vértice anterior (`shortcut:` en `animacion.js`).
+11. **Cuadro en la gráfica en vivo.** Antes tenía `events: []`. Ahora también muestra el cuadro (D1 pide «la misma en vivo y en Resultados»), sin animación.
+12. **Prueba de Node.** Está en `frontend/pruebas/animacion.test.mjs`. En Windows, `node --test frontend/pruebas/` no la encuentra; hay que pasar el archivo.
+13. **`.claude/launch.json`.** Lo creé para arrancar la API en modo demo (puerto 8011) y real (8012) desde el panel del navegador. No está versionado.
+14. **Fuera de alcance, sin tocar:** `datos/README.md` todavía describe la demo vieja (34 puntos).
 
-    Con esos datos, `ejecutar` falla y la API lo informa como `servicio_no_disponible` «Error interno» (Dudas 3 de la Tarea 01: falta un tipo `error_interno`).
-16. **`ErrorConectividad`.** El motor lo lanza ante un `null`, pero en la API nunca llega: antes, `problemas_de_conexion` ya lo convierte en `punto_sin_conexion`.
-17. **Referencias en 0.** Solo con una matriz toda en ceros; entonces se usa 1 para no dividir entre cero.
-18. **Grafo, `departure_check`.** «06:00 → 10:00 (4.01 h)» es en realidad 10:00:29. El grafo trunca la hora y redondea las horas. La prueba usa el valor exacto. No es una contradicción.
+## Skills
 
-## Skills usados
-
-| Skill | Dónde | Qué cambió |
+| Skill | ¿Existía? | Uso |
 |---|---|---|
-| `/ponytail` (full) | Todo | Estuvo activo desde el inicio de la sesión. Por eso hay 2 módulos de genético en lugar de 8, sin `numpy` y sin dependencias nuevas, con memoria simple en un `dict` y el padre reutilizado en lugar de abstracciones. Cada comportamiento tiene su prueba. |
-| Skills de diseño | — | No se usaron: la tarea dice «Sin skills de diseño». |
+| `/ponytail` (full) | Sí | Activo toda la sesión. Por eso hay un módulo nuevo en el motor (`diversidad.py`) y uno en la interfaz (`animacion.js`), sin dependencias, con la descarga hecha con el propio `<canvas>` y con pruebas para cada pieza con lógica. |
+| `/animate` | Sí | Puerta: es un evento poco frecuente que explica quién sale antes y quién vuelve después. Usé `requestAnimationFrame` (posición dinámica sobre la geometría), reloj lineal (movimiento constante), solo el `transform` de los marcadores y nada de movimiento con `prefers-reduced-motion`. |
+| `/ui-ux-pro-max` | Sí | Búsquedas `chart` e `icons`: barras con el valor escrito, no solo el color; tabla como alternativa en texto; botón de solo ícono con nombre accesible. |
+| `/impeccable` | Sí | Cargué su contexto y corrí su detector sobre los 5 archivos tocados: 0 hallazgos. **Corrida reducida:** no hice la crítica completa (pide dos subagentes y un servidor dedicado; fuera del alcance cerrado). |
+| `/improve-animations` | Sí | Auditoría rápida, solo de lectura, de `recorrerCamiones`. Sin hallazgos que pidan un plan. Detalle menor: los camiones arrancan mientras la línea termina de trazarse (400 ms). No escribí `plans/`. |
+| `/figma-design-to-code` | Sí | No aplica: estos elementos no están en Figma y la tarea pide no tocarlo. Reutilicé los tokens de `DESIGN.md` y `frontend/css/`. |
+| `/figma-code-connect` | Sí | No se intentó, como indica la tarea (el plan no permite publicar). |
+
+A diferencia de la Tarea 01, esta vez sí existían todas las skills de interfaz.
 
 ## Pendiente para quien siga
 
-- Fusionar la rama en `development` (ver Commits).
-- Validación visual: la gráfica en vivo con el motor real (22) y los dos finales distintos en la interfaz (25). Para provocar `sin_solucion_valida` con el motor real hace falta un escenario que pase la validación pero no se pueda repartir, como el de `test_sin_solucion_valida_por_capacidad` (tres puntos de 3,000 kg y dos camiones de 5,000). No lo probé en la interfaz.
-- Decidir las dudas de contrato 6 (decimales de la aptitud) y de diseño 13 (qué tan distintas deben ser las 3 mejores).
+- Decidir `MIN_PUNTOS_MOVIDOS` (recomiendo 3) y aprobar el archivo por reparto (Dudas 1).
+- Recalibrar la demo para RA-22 con cualquier semilla (Dudas 2).
+- Validación visual humana de la animación (ritmo de 20 s, tamaño de los camiones) y de los colores de las barras (Dudas 6).

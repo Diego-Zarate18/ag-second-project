@@ -1,6 +1,6 @@
 # Tarea 03 · Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones
 
-**Estado:** pendiente
+**Estado:** hecha
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte, como en la Tarea 02).
 **Grafo:** 2.4 · **Contrato:** `ai/contrato.md` v1.1
