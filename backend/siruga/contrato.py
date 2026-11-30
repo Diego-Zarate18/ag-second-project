@@ -93,6 +93,16 @@ class Escenario(_Estricto):
     objective_weights: PesosObjetivo
     genetic_algorithm: ParametrosAlgoritmo
 
+    @model_validator(mode="after")
+    def _ids_unicos(self) -> "Escenario":
+        # Contrato §1: ids únicos. Con uno repetido el motor mezclaría dos puntos sin avisar (Tarea 05, Parte D).
+        for nombre, ids in (("punto", [p.point_id for p in self.collection_points]),
+                            ("camión", [v.vehicle_id for v in self.vehicles])):
+            repetidos = sorted({i for i in ids if ids.count(i) > 1})
+            if repetidos:
+                raise ValueError(f"Hay ids de {nombre} repetidos: {', '.join(repetidos)}. Cada uno debe ser único.")
+        return self
+
 
 # ---------------------------------------------------------------------------
 # 2. Matrices (las produce Valhalla)

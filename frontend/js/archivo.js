@@ -60,6 +60,12 @@ export function validarArchivo(datos) {
     throw new Error(`El archivo es de otra versión (formato_version ${datos.formato_version ?? "ausente"}); se esperaba ${FORMATO_VERSION}.`);
   }
   revisar(datos, FORMA, "");
+  // Contrato §1: ids únicos (con uno repetido el motor mezclaría dos puntos sin avisar).
+  for (const [lista, clave, nombre] of [["collection_points", "point_id", "punto"], ["vehicles", "vehicle_id", "camión"]]) {
+    const ids = datos[lista].map((x) => x[clave]);
+    const repetido = ids.find((id, i) => ids.indexOf(id) !== i);
+    if (repetido !== undefined) throw new Error(`El id de ${nombre} «${repetido}» está repetido. Cada uno debe ser único.`);
+  }
   return datos;
 }
 
