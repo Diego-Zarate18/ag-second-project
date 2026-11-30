@@ -19,11 +19,13 @@ export function montar(contexto) {
   ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span>
     ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
       <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
+      <button class="boton boton--secundario boton--chico boton--icono-chico" type="button" id="boton-pausa" aria-label="Pausar recorrido" title="Pausar recorrido" disabled>${icono("pause")}</button>
       <button class="boton boton--secundario boton--chico" type="button" id="boton-repetir">${icono("rotate-ccw")}Repetir recorrido</button>
       ${htmlVelocidad()}
     </span>`}`;
   ctx.indicacion.hidden = false;
   ctx.indicacion.querySelector("#boton-repetir")?.addEventListener("click", reproducir);
+  ctx.indicacion.querySelector("#boton-pausa")?.addEventListener("click", () => pintarPausa(!enPausa));
   const selector = ctx.indicacion.querySelector(".selector-velocidad");
   selector?.addEventListener("click", (e) => {
     const opcion = e.target.closest("[data-velocidad]");
@@ -67,19 +69,37 @@ function elegirVelocidad(clave) {
   reproducir();
 }
 
-/** Los camiones de la solución mostrada recorren sus rutas (nada con prefers-reduced-motion). */
+let enPausa = false;
+
+/** Pausar o reanudar (R3): el botón cambia de ícono y de nombre; sin recorrido en curso queda deshabilitado. */
+function pintarPausa(pausa, enCurso = true) {
+  const boton = ctx?.indicacion.querySelector("#boton-pausa");
+  if (!boton) return;
+  enPausa = mapa.pausarRecorrido(pausa) && pausa;
+  const texto = enPausa ? "Reanudar recorrido" : "Pausar recorrido";
+  boton.disabled = !enCurso;
+  boton.setAttribute("aria-label", texto);
+  boton.title = texto;
+  boton.innerHTML = icono(enPausa ? "play" : "pause");
+}
+
+/** Los camiones de la solución mostrada recorren sus rutas (nada con prefers-reduced-motion). Siempre sin pausa. */
 function reproducir() {
   if (!ctx || prefiereSinMovimiento()) return;
   const reloj = ctx.indicacion.querySelector("#reloj-recorrido");
+  enPausa = false;
   const lapso = mapa.recorrerCamiones(solucionActual(), estado.escenario, {
     alReloj: (minuto) => { reloj.lastElementChild.textContent = horaDeMinutos(minuto); },
     duracionS: (VELOCIDADES_ANIMACION[estado.velocidadAnimacion] ?? VELOCIDADES_ANIMACION.normal).segundos,
+    alTerminar: () => pintarPausa(false, false),
   });
+  pintarPausa(false, Boolean(lapso));
   reloj.hidden = !lapso;
   if (lapso) anunciar(`Recorrido de la solución ${solucionActual().rango}: de ${horaDeMinutos(lapso.inicio)} a ${horaDeMinutos(lapso.fin)}.`);
 }
 
 export function desmontar() {
+  enPausa = false; // cambiar de vista deja la pausa limpia
   grafica?.destruir();
   grafica = null;
   mapa.limpiarRutas();

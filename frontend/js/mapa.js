@@ -1,6 +1,6 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
 import { CONFIG } from "../config.js";
-import { posicion, prepararRuta, servicioMin } from "./animacion.js";
+import { fraccionRecorrido, pausar, posicion, prepararRuta, reanudar, servicioMin } from "./animacion.js";
 import { esc, fmtKg, icono, prefiereSinMovimiento } from "./util.js";
 
 let mapa;
@@ -9,7 +9,7 @@ let capaRutas;
 let marcadorDeposito = null;
 let marcadorTemporal = null;
 const marcadores = new Map(); // point_id → marcador
-let recorrido = null; // { cuadro, camiones: Map(vehicle_id → marcador) } mientras se anima
+let recorrido = null; // { cuadro, camiones: Map(vehicle_id → marcador), reloj, siguiente } mientras se anima
 const manejadores = {};
 
 // Estilos de ruta (grafo visual_direction.map): 5 px con borde de 10 px; 1 lima/negro, 2 negro/blanco,
@@ -198,7 +198,7 @@ function marcadorCamion(estilo, id, latlng) {
  * primera salida al último regreso, en `duracionS` segundos. alReloj(minuto) avisa cada minuto nuevo.
  * Devuelve {inicio, fin} en minutos, o null si no hay geometría.
  */
-export function recorrerCamiones(solucion, escenario, { alReloj, duracionS } = {}) {
+export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTerminar } = {}) {
   detenerRecorrido();
   const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
   const rutas = solucion.camiones.map((camion, i) => ({
@@ -214,12 +214,11 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS } = {
   const inicio = Math.min(...rutas.map((r) => r.ruta.salida));
   const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
   const camiones = new Map();
-  let arranque = null;
   let minutoPrevio = null;
   const cuadro = (ahora) => {
-    if (recorrido?.camiones !== camiones) return; // un cuadro de un recorrido ya detenido no sigue
-    arranque ??= ahora;
-    const f = Math.min((ahora - arranque) / (duracionS * 1000), 1);
+    if (recorrido?.camiones !== camiones || recorrido.reloj.pausaDesde !== null) return; // detenido o en pausa
+    recorrido.reloj.arranque ??= ahora;
+    const f = fraccionRecorrido(recorrido.reloj, ahora, duracionS * 1000);
     const t = inicio + (fin - inicio) * f; // reloj lineal: la jornada avanza a ritmo constante
     for (const { id, estilo, ruta } of rutas) {
       const lugar = posicion(ruta, t);
@@ -233,7 +232,22 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS } = {
     const minuto = Math.floor(t);
     if (minuto !== minutoPrevio) alReloj?.((minutoPrevio = minuto));
     recorrido.cuadro = f < 1 ? requestAnimationFrame(cuadro) : null;
+    if (f >= 1) alTerminar?.();
   };
-  recorrido = { cuadro: requestAnimationFrame(cuadro), camiones };
+  recorrido = { cuadro: requestAnimationFrame(cuadro), camiones, siguiente: cuadro, reloj: { arranque: null, pausadoMs: 0, pausaDesde: null } };
   return { inicio, fin };
+}
+
+/** Congela (true) o continúa (false) el recorrido en curso desde donde quedó. Devuelve si hay uno en curso. */
+export function pausarRecorrido(enPausa) {
+  if (!recorrido?.cuadro || recorrido.reloj.arranque === null) return false;
+  const ahora = performance.now();
+  if (enPausa) {
+    recorrido.reloj = pausar(recorrido.reloj, ahora);
+  } else if (recorrido.reloj.pausaDesde !== null) {
+    recorrido.reloj = reanudar(recorrido.reloj, ahora);
+    cancelAnimationFrame(recorrido.cuadro);
+    recorrido.cuadro = requestAnimationFrame(recorrido.siguiente);
+  }
+  return true;
 }

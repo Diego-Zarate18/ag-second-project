@@ -98,6 +98,7 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .selector-velocidad .segmentado__opcion { min-height: 26px; padding: 3px 9px; font-size: 12px; }
 .boton--chico { min-height: 28px; padding: 4px 10px; gap: 6px; font-size: 12px; }
 .boton--chico .icono { width: 14px; height: 14px; }
+.boton--icono-chico { min-width: 28px; padding: 4px 7px; }
 
 /* Camión del recorrido animado: el ícono del camión en el color de su ruta */
 .camion-recorrido__insignia {

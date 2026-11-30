@@ -82,6 +82,18 @@ function puntoEnDistancia({ geometria, acumulada }, d) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 
+/**
+ * Reloj del recorrido con pausa (R3). `reloj` = { arranque, pausadoMs, pausaDesde } en ms del reloj del
+ * navegador: el tiempo en pausa no cuenta. Devuelve la fracción recorrida (0 a 1) a la hora `ahora`.
+ */
+export function fraccionRecorrido({ arranque, pausadoMs = 0, pausaDesde = null }, ahora, duracionMs) {
+  const corrido = (pausaDesde ?? ahora) - arranque - pausadoMs;
+  return Math.min(Math.max(corrido / duracionMs, 0), 1);
+}
+export const pausar = (reloj, ahora) => (reloj.pausaDesde === null ? { ...reloj, pausaDesde: ahora } : reloj);
+export const reanudar = (reloj, ahora) =>
+  (reloj.pausaDesde === null ? reloj : { ...reloj, pausadoMs: reloj.pausadoMs + (ahora - reloj.pausaDesde), pausaDesde: null });
+
 /** [lat, lng] del camión a la hora `t` (minutos); null antes de su salida; en el depósito al regresar. */
 export function posicion(ruta, t) {
   if (t < ruta.salida || !ruta.geometria.length) return null;

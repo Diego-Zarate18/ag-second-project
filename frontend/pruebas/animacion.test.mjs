@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { posicion, prepararRuta, servicioMin, verticesDeParadas } from "../js/animacion.js";
+import { fraccionRecorrido, pausar, posicion, prepararRuta, reanudar, servicioMin, verticesDeParadas } from "../js/animacion.js";
 
 // Depósito en (0, 0); P1 en (0, 1) y P2 en (0, 3) sobre el ecuador: la distancia es la longitud.
 const geometria = [[0, 0], [0, 0.5], [0, 1], [0, 2], [0, 3], [0, 1.5], [0, 0]];
@@ -46,4 +46,19 @@ test("las horas redondeadas que se enciman no hacen retroceder al camión", () =
 
 test("servicio con los cost_parameters", () => {
   assert.equal(servicioMin({ service_time_fixed_min: 3, service_time_min_per_kg: 0.01 }, 500), 8);
+});
+
+test("reloj con pausa (R3): el tiempo en pausa no cuenta y al reanudar sigue sin saltos", () => {
+  const dur = 40000;
+  let reloj = { arranque: 1000, pausadoMs: 0, pausaDesde: null };
+  assert.equal(fraccionRecorrido(reloj, 11000, dur), 0.25);
+  reloj = pausar(reloj, 11000);
+  assert.equal(fraccionRecorrido(reloj, 30000, dur), 0.25); // congelado mientras está en pausa
+  assert.equal(pausar(reloj, 20000), reloj); // pausar dos veces no cambia nada
+  reloj = reanudar(reloj, 31000); // 20 s en pausa
+  assert.equal(reloj.pausadoMs, 20000);
+  assert.equal(fraccionRecorrido(reloj, 31000, dur), 0.25); // sigue donde quedó
+  assert.equal(fraccionRecorrido(reloj, 61000, dur), 1); // con el tiempo restante (30 s)
+  assert.equal(fraccionRecorrido(reloj, 999999, dur), 1);
+  assert.equal(fraccionRecorrido({ arranque: 5000, pausadoMs: 0, pausaDesde: null }, 4000, dur), 0);
 });
