@@ -1,11 +1,67 @@
 # Tarea 04 · Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación
 
-**Estado:** hecha
+**Estado:** correcciones pendientes (ronda 1, 2026-11-30)
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
 **Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.1 (sin cambios)
 **Skills:** `/ponytail` (nivel full). De las skills de CLAUDE.md (regla 8) usa las que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Estos elementos **no están en Figma**: no modifiques el archivo de Figma; reutiliza los tokens y componentes de `DESIGN.md` y `frontend/css/`, y lista en el reporte cada diferencia con el diseño para que el chat de diseño actualice Figma. Code Connect no se intenta (el plan no permite publicar).
 **Dispositivo:** todo se puede hacer con `SIRUGA_MODO=demo` y Node/pytest. La comprobación en modo real necesita Windows con Docker Desktop y Valhalla (`docker compose -f valhalla\docker-compose.yml up -d`); si no puedes, dilo en el reporte.
+
+## Correcciones · Ronda 1 (2026-11-30)
+
+El usuario probó la Tarea 04 en la interfaz. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo estas correcciones; no cambies nada más. Las capturas están en `ai/handoff/capturas/correcciones-1-*.png` (no se versionan). Lo que diga esta ronda reemplaza lo que diga el resto del archivo (en particular, los máximos de la Parte C, punto 2).
+
+### R1 · Desbordes (lo principal)
+
+Defectos vistos por el usuario:
+
+1. `correcciones-1-dialogo-punto.png`: en «Editar punto», el botón «Eliminar» sobresale por la izquierda de la ventana (los tres botones no caben en 276 px).
+2. `correcciones-1-resultados-pestanas.png`: con el panel de Resultados angosto, la pestaña «Solución 3» queda cortada («aptitud 0.52» en lugar de «0.528»), aparece una barra de desplazamiento **horizontal** en el panel y la tarjeta de cada camión se corta (`$4,371`).
+3. `correcciones-1-resultados-desplazado.png`: al mover esa barra, el título y las pestañas quedan cortados por la izquierda y el pie fijo («Comparar las 3 soluciones») no cubre el ancho del panel.
+
+Pistas (no obligatorias): `.panel__contenido` usa `overflow-y: auto`, y eso activa también el desplazamiento horizontal; las opciones del `segmentado` y varias tarjetas usan `white-space: nowrap` sin `min-width: 0`; `colocarVentana` supone un ancho fijo de 276 px.
+
+Debe cumplirse:
+
+- Ningún panel tiene desplazamiento horizontal, con ancho de panel de 320, 420 y 560 px y en 1280×720 y 1440×900.
+- Ningún botón, texto o valor sobresale o queda cortado de su tarjeta, ventana o panel. Si no cabe, baja de renglón o se reacomoda; **no se recorta ni se abrevia un valor** («aptitud 0.528» y «$4,371» completos).
+- Revisa todas las vistas: Escenario, Flota, Jornada, Algoritmo, Ejecución en vivo, Resultados, Comparar, los diálogos «Nuevo punto» y «Editar punto» y las pantallas de error.
+- Método: un recorrido con script en el navegador que, por vista y ancho, compare `scrollWidth` y `clientWidth` de cada panel y verifique que la caja de cada elemento (botón, texto, valor) cabe en su contenedor. Entrega en el reporte la tabla vista × ancho con ok o problema. Arregla todo lo que salga, aunque no esté en las capturas.
+
+### R2 · Valores con el mismo formato
+
+- «Editar punto» muestra la basura sin separador de miles («1110») mientras la lista dice «1,110 kg». Usa el mismo formato que Flota (`mostrar`) y comprueba que al escribir se acepte con o sin coma.
+- Revisa que todo kg, MXN, km, minuto y aptitud use los formateadores de `util.js`, con los mismos decimales en todas las vistas (aptitud: 3 decimales en pantalla). Anota en el reporte lo que corrijas.
+
+### R3 · Pausa en la animación
+
+- Botón «Pausar» / «Reanudar» en la leyenda de Resultados, junto a «Repetir recorrido» (ícono de pausa o de reproducir; el nombre accesible cambia con el estado).
+- En pausa, los camiones y el reloj se congelan en ese instante y el mapa se puede mover y acercar con libertad. «Reanudar» continúa desde ahí, sin saltos y con el tiempo restante.
+- «Repetir recorrido» y cambiar la velocidad reinician desde el principio y reproducen (sin pausa). Cambiar de solución o de vista deja la pausa limpia.
+- Con `prefers-reduced-motion` no aparece, como el resto de la animación. Sin barra de tiempo ni más controles.
+- El cálculo del reloj con pausa (tiempo pausado acumulado) va en una función pura de `animacion.js` con prueba en Node.
+
+### R4 · Límites del algoritmo
+
+- Bajan los máximos en `CONFIG.limitesAlgoritmo`: población **500** y generaciones **1,000**. El mínimo de población sigue en 3.
+- Justificación (en el comentario y en el reporte): con la medición de la Parte C, 1,000 × 2,000 = 2,000,000 de evaluaciones tardó 253 s (unos 126 s por millón), y la meta orientativa de la Tarea 02 era unos 2 minutos. Con 500 × 1,000 = 500,000 se espera cerca de 1 minuto. **Mide el tiempo real con el máximo nuevo** y repórtalo.
+- No agregues ningún botón para acelerar el algoritmo: corre tan rápido como la computadora y su tiempo depende de población × generaciones.
+
+### R5 · Parámetro fuera de rango
+
+- Hoy, un valor inválido (por ejemplo 5000 generaciones) marca el campo, pero el escenario conserva el último valor válido y «Ejecutar» sigue activo: corre con un valor que el usuario no ve.
+- Debe pasar esto: mientras algún campo de parámetros tenga error, **los dos botones «Ejecutar»** (barra superior y panel «Antes de ejecutar») quedan deshabilitados y el panel dice «Corrige los campos marcados» (el mismo texto que ya usa Flota). Lo que se ve y lo que se ejecuta nunca difieren sin aviso.
+- Revisa lo mismo en los demás campos editables (Jornada, Costos, Flota, Escenario) y anota en el reporte cómo queda cada uno.
+- Prueba en Node de la función pura que decide el bloqueo.
+
+### Cierre de la ronda
+
+- Commits `fix(interfaz): …` por grupo (R1 y R2; R3; R4 y R5), con `pytest` y las pruebas de Node en verde. Nunca `git push`.
+- Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior), con la tabla de R1, el tiempo medido de R4 y lo que revisaste en R2 y R5. Cópialo a `ai/handoff/historial/reporte-04.md` y deja **Estado** en «hecha».
+- Marca «REQUIERE REVISIÓN HUMANA»: los límites de R4.
+- Si Valhalla o la API quedan encendidos al probar, apágalos antes de terminar.
+
+---
 
 ## Por qué existe esta tarea
 
