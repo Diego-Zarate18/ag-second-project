@@ -1,4 +1,4 @@
-# Contrato de datos de SIRUGA (v1)
+# Contrato de datos de SIRUGA (v1.1)
 
 Este archivo fija **la forma exacta de los datos** que se intercambian el algoritmo
 (`backend/siruga/`), la API (FastAPI) y la interfaz (`frontend/`). Los tres se construyen en
@@ -123,6 +123,7 @@ Códigos (cerrados; para agregar uno, avisar):
       "camiones": [
         { "vehicle_id": "V3", "salida": "06:30", "regreso": "13:41",
           "puntos": ["P03", "P17", "P09"],
+          "llegadas": ["07:02", "07:31", "08:05"],
           "carga_kg": 11420, "capacidad_kg": 12000,
           "tiempo_min": 431, "costo_mxn": 4371, "distancia_km": 38.2, "retraso_min": 0 }
       ],
@@ -134,13 +135,18 @@ Códigos (cerrados; para agregar uno, avisar):
 }
 ```
 
-- `soluciones`: hasta 3, factibles, **con rutas diferentes**, ordenadas por `aptitud` (mayor primero).
+- `soluciones`: hasta 3, factibles, ordenadas por `aptitud` (mayor primero), con un **reparto de
+  puntos distinto entre sí** (BC-R19 y BC-R21 del grafo 2.4): reordenar paradas o cambiar un camión
+  por otro de iguales características no cuenta como otra solución. Pueden ser 1, 2 o 3.
 - `puntos`: orden de visita; el depósito (salida y regreso) se sobreentiende.
+- `llegadas`: hora de llegada a cada punto, `"HH:MM"`, mismo orden y misma longitud que `puntos`
+  (v1.1). Es la llegada, antes del servicio, redondeada al minuto más cercano. Sirve para la
+  animación de los camiones; el servicio de cada punto se calcula con `cost_parameters`.
 - `tiempo_min` de un camión = de la salida al regreso (incluye servicio). `tiempo_min` total = suma
   de los camiones enviados. `retraso_min` es 0 en toda solución factible.
 - `evolucion`: una entrada por generación, numeradas de 1 a `generations` (mejor, promedio y peor
   aptitud combinada, medidas como indica el grafo). `progreso.generacion` usa la misma numeración.
-- Redondeo: cifras con 2 decimales. `regreso` se muestra **redondeado hacia arriba al minuto** (que
+- Redondeo: cifras con 2 decimales, salvo `aptitud` (en `soluciones`, `evolucion` y `progreso`), que lleva 4 (v1.1). `regreso` se muestra **redondeado hacia arriba al minuto** (que
   nunca oculte un retraso); la factibilidad se juzga con el valor exacto.
 - La **geometría** de cada ruta no la calcula el algoritmo: la API la agrega después como
   `"geometria": [[lat, lng], ...]` dentro de cada elemento de `camiones` (fase

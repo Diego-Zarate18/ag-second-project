@@ -20,7 +20,7 @@
       "valor_generado": "Valor de referencia generado para el proyecto, acordado con el profesor; se puede cambiar en la interfaz.",
       "corregido_v2_3": "Elemento modificado o agregado en la actualización 2.3 (decisiones del 26 de noviembre de 2026)."
     },
-    "graph_version": "2.3",
+    "graph_version": "2.4",
     "previous_version": "1.0 (2026-11-15): monoobjetivo, minimizar solo la distancia total, sin tráfico ni hora de salida.",
     "changelog_v2_3": [
       "La hora de salida deja de ser un gen: la calcula un decodificador que prueba todas las salidas permitidas para cada ruta. Se elimina la mutación de cambio de hora.",
@@ -31,6 +31,12 @@
       "Zona: Suchiapa, Chiapas, con margen alrededor; escenario de demostración con más puntos y más basura para que el cierre apriete.",
       "Parches para huecos de operadores, reparación, perfil de tráfico, mapa contra cálculo, carga por tramo, soluciones repetidas y mejor caso de validación.",
       "Corrección de contradicciones: orden de los tres mejores, campo dias_aplicables, estados desactualizados y valores fijos que son configurables."
+    ],
+    "changelog_v2_4": [
+      "Camiones equivalentes: dos camiones con la misma capacidad, consumo y costos son intercambiables; cambiar uno por otro no genera otra solución (BC-R19 revisada).",
+      "Las tres mejores soluciones deben tener un reparto de puntos distinto entre sí, no solo otro orden de paradas ni otro camión idéntico (BC-R21, nueva). Se eligen bajando por la lista ordenada por aptitud, sin umbral de calidad; si no hay tres, se muestran las que haya.",
+      "Salidas: gráficas de barras que comparan las soluciones en tiempo, costo y distancia; descarga de las gráficas como imagen; animación de los camiones al terminar el algoritmo; hora de llegada a cada punto en el resultado.",
+      "La aptitud se informa con 4 decimales; la interfaz la muestra con 3."
     ]
   },
   "project": {
@@ -4083,13 +4089,18 @@
       },
       {
         "id": "BC-R19",
-        "statement": "Si dos soluciones tienen los mismos camiones con las mismas rutas, sin importar el orden de los bloques, entonces son la misma; los tres mejores deben tener rutas diferentes.",
+        "statement": "Si dos soluciones tienen las mismas rutas (mismos puntos en el mismo orden) hechas por camiones equivalentes, sin importar el orden de los bloques, entonces son la misma. Dos camiones son equivalentes si tienen la misma capacidad, el mismo consumo en vacío y por kg, el mismo costo fijo y el mismo costo por hora; el tipo o el identificador no cuentan.",
         "node": "forma_canonica_solucion"
       },
       {
         "id": "BC-R20",
         "statement": "Si el escenario no pasa las validaciones previas, entonces se informa «escenario imposible» con el motivo y no se optimiza; si el algoritmo termina sin solución válida, se informa «no se encontró solución válida» sin afirmar que no exista.",
         "node": "error_sin_solucion_valida"
+      },
+      {
+        "id": "BC-R21",
+        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Se baja por la lista de soluciones factibles ordenada por aptitud y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
+        "node": "forma_canonica_solucion"
       }
     ]
   },
@@ -4166,10 +4177,10 @@
       "feasibility_rule": "Una solución válida siempre gana a una inválida; entre válidas gana la de menor F; entre inválidas, la de menor F penalizada.",
       "pruning": "Se juntan padres e hijos, se eliminan las soluciones repetidas (misma forma canónica) y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
       "elitism": "Queda garantizado por la poda: como se conservan las mejores de padres e hijos, la mejor solución encontrada nunca se pierde.",
-      "best_archive": "Mantener las mejores soluciones válidas y distintas de toda la ejecución para obtener las tres mejores; las tres deben tener rutas diferentes (forma canónica distinta).",
+      "best_archive": "Mantener un conjunto mayor de las mejores soluciones válidas y distintas (forma canónica distinta) de toda la ejecución. Las tres mejores se eligen de ahí con BC-R21: la primera es la de mayor aptitud y cada una de las otras es la primera de la lista cuyo reparto de puntos difiere del de las ya elegidas.",
       "mutation_type_selection": "Uniforme, 1/4 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro.",
       "penalty_note": "Las soluciones penalizadas dominan la curva de peor aptitud y la hacen irregular; es esperado y se documenta.",
-      "canonical_form": "Dos soluciones son la misma si tienen los mismos camiones con las mismas secuencias de puntos, sin importar el orden de los bloques. Las horas de salida se derivan de las rutas, por lo que no intervienen."
+      "canonical_form": "Dos soluciones son la misma si tienen las mismas secuencias de puntos hechas por camiones equivalentes (misma capacidad, consumo y costos), sin importar el orden de los bloques ni el identificador de los camiones. Las horas de salida se derivan de las rutas, por lo que no intervienen. Reparto: el conjunto de rutas vistas como grupos de puntos, sin orden; dos soluciones tienen el mismo reparto si sus grupos coinciden."
     },
     "generation_metrics": {
       "best_fitness": "Mejor aptitud combinada de la población.",
@@ -4420,11 +4431,14 @@
       "normalization_references": "T_ref, C_ref y D_ref: métricas de una solución determinista del vecino más cercano, calculadas una vez por ejecución."
     },
     "outputs": {
-      "top_three_individuals": "Tres mejores soluciones factibles, con rutas diferentes, ordenadas por aptitud combinada.",
-      "per_vehicle_route": "Camión, hora de salida, hora de regreso, puntos y orden de visita, carga, capacidad, tiempo, costo y distancia de cada camión enviado.",
+      "top_three_individuals": "Hasta tres mejores soluciones factibles, con un reparto de puntos distinto entre sí (BC-R21), ordenadas por aptitud combinada.",
+      "per_vehicle_route": "Camión, hora de salida, hora de regreso, puntos y orden de visita con su hora de llegada, carga, capacidad, tiempo, costo y distancia de cada camión enviado.",
       "interactive_map": "Mapa con depósito, puntos y geometrías de rutas diferenciadas.",
       "fitness_evolution_chart": "Curvas de mejor, peor y promedio de aptitud combinada por generación.",
       "comparison_table": "Comparación de los tres mejores individuos y sus métricas.",
+      "comparison_charts": "Gráficas de barras que comparan las soluciones en tiempo total, costo total y distancia total.",
+      "chart_download": "Las gráficas de la interfaz (evolución de aptitud y comparación) se pueden descargar como imagen PNG.",
+      "route_animation": "Al terminar el algoritmo, los camiones de la solución elegida recorren sus rutas en el mapa con un reloj de la jornada; se puede repetir. No hay animación mientras el algoritmo corre.",
       "fleet_totals": "Tiempo total (min), costo total (MXN), distancia total (km) y número de camiones enviados.",
       "progress_stream": {
         "channel": "SSE (eventos enviados por el servidor)",
