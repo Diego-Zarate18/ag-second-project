@@ -26,4 +26,5 @@ ai/
 - **Tarea 01** Sistema: contrato, Valhalla, API en modo demo, 8 vistas.
 - **Tarea 02** Algoritmo e integración (para el compañero; solo manda el prompt universal). Hecha.
 - **Tarea 03** Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones. Hecha.
-- **Tarea 04** Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación.
+- **Tarea 04** Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación. Hecha (con ronda de correcciones).
+- **Tarea 05** Cierre: gráfica de aptitud legible, demo calibrada (RA-22), casos límite con Valhalla, limpieza y experimento de sensibilidad (torneo y penalización).
