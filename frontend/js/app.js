@@ -5,9 +5,10 @@ import * as archivo from "./archivo.js";
 import { estado, emitir, guardarSesion, irA, leerSesion, on } from "./estado.js";
 import * as mapa from "./mapa.js";
 import * as paneles from "./paneles.js";
-import { conPalomita, escenarioVacio, esVacio, pasoHabilitado, problemasPaso } from "./pasos.js";
+import { bloqueoEjecutar, conPalomita, escenarioVacio, esVacio, pasoHabilitado } from "./pasos.js";
+import { errorValor, fmtValor } from "./valores.js";
 import { normalizarTipos } from "./tipos.js";
-import { anunciar, debounce, fmtKg, fmtNumero, fmtTranscurrido, icono, notificar } from "./util.js";
+import { anunciar, debounce, fmtKg, fmtNumero, fmtTranscurrido, icono, leerNumero, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
 import * as flota from "./vistas/flota.js";
 import * as algoritmo from "./vistas/algoritmo.js";
@@ -70,9 +71,11 @@ function pintarCta() {
     return;
   }
   const listo = estado.paso === "algoritmo" || estado.paso === "resultados";
-  boton.disabled = !(listo && !v.pendiente && v.ok && !problemasPaso("algoritmo", estado.escenario).length);
+  const marcados = Boolean(document.querySelector(".panel .campo--error"));
+  const { bloqueado, motivos } = bloqueoEjecutar(estado.escenario, v, marcados);
+  boton.disabled = !listo || bloqueado;
   boton.innerHTML = `${icono("play")}${estado.resultado ? "Ejecutar de nuevo" : "Ejecutar"}`;
-  boton.title = boton.disabled && !listo ? "Disponible en el paso Algoritmo" : "";
+  boton.title = !listo ? "Disponible en el paso Algoritmo" : motivos.join(" · ");
 }
 
 function pintarEstado() {
@@ -191,6 +194,14 @@ async function arrancar() {
     if (boton && !boton.disabled) irA(boton.dataset.paso);
   });
   $("boton-ejecutar").addEventListener("click", () => ejecucion.iniciarEjecucion());
+  // Después del manejador de cada campo: un campo marcado bloquea «Ejecutar» (ronda 1, R5).
+  document.addEventListener("input", pintarCta);
+  // Al salir de un campo con valor válido se reescribe con el formato estándar: «1110» pasa a «1,110» (R6).
+  document.addEventListener("focusout", (e) => {
+    const limite = e.target.dataset?.limite;
+    const valor = limite ? leerNumero(e.target.value) : null;
+    if (limite && !errorValor(limite, valor)) e.target.value = fmtValor(limite, valor);
+  });
   conectarArchivo();
 
   on("paso", mostrarVista);

@@ -2,7 +2,8 @@
 import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
 import { esVacio, problemasPaso } from "../pasos.js";
-import { campo, esc, fmtCoord, fmtEditable, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
+import { ayudaValor, errorValor, fmtValor } from "../valores.js";
+import { campo, esc, fmtCoord, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
 
 const MODOS = [
   { id: "deposito", texto: "Depósito", icono: "home", indicacion: "Haz clic en el mapa para colocar el depósito · solo puede haber uno", conDeposito: "Ya hay un depósito · usa «Mover» para cambiarlo" },
@@ -190,7 +191,7 @@ function abrirVentana({ latlng, punto }) {
       <h2 class="t-fuerte" id="titulo-ventana-punto">${nuevo ? "Nuevo punto" : "Editar punto"} · ${esc(id)}</h2>
       <p class="mono secundario">${fmtCoord(lat)}, ${fmtCoord(lng)}</p>
     </div>
-    ${campo({ id: "demanda-punto", etiqueta: "Basura estimada", valor: nuevo ? "" : fmtEditable(punto.waste_demand_kg), unidad: "kg", modo: "numeric" })}
+    ${campo({ id: "demanda-punto", etiqueta: "Basura estimada", valor: nuevo ? "" : fmtValor("basura", punto.waste_demand_kg), unidad: "kg", modo: "decimal", limite: "basura", ayuda: ayudaValor("basura") })}
     <div class="ventana-punto__acciones">
       ${nuevo ? "" : `<button class="boton boton--fantasma boton--eliminar" type="button" data-accion="eliminar">${icono("trash")}Eliminar</button>`}
       <button class="boton boton--fantasma" type="button" data-accion="cancelar">Cancelar</button>
@@ -222,8 +223,9 @@ function abrirVentana({ latlng, punto }) {
   ventana.addEventListener("submit", (e) => {
     e.preventDefault();
     const kg = leerNumero(entrada.value);
-    if (kg === null || kg <= 0) {
-      marcarError(ventana, "demanda-punto", "Escribe una cantidad mayor que 0 kg.");
+    const error = errorValor("basura", kg);
+    if (error) {
+      marcarError(ventana, "demanda-punto", error);
       entrada.focus();
       return;
     }

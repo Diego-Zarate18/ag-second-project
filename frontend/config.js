@@ -27,8 +27,31 @@ export const CONFIG = {
   algoritmoFijo: { tamanoTorneo: 3, penalizacion: 10 },
   // Límites de la interfaz para evitar ejecuciones absurdas; no vienen del grafo. El mínimo de la
   // población es el tamaño de torneo: con menos, el torneo de 3 no se puede hacer (Tarea 04, C4).
-  limitesAlgoritmo: { poblacionMax: 1000, generacionesMax: 2000 },
+  // Máximos (ronda 1, R4): 1,000 × 2,000 = 2 millones de evaluaciones tardó 253 s (≈126 s por millón,
+  // ejemplo de 35 puntos) y 200 × 900 tardó 42 s en la demo de 40 puntos y 10 camiones (≈233 s por
+  // millón: crece con el escenario). La meta orientativa (Tarea 02) es ≈2 min; 500 × 1,000 = 500,000
+  // evaluaciones tardó 57 s en la demo de 40 puntos y 10 camiones (modo real; ai/handoff/reporte.md).
+  limitesAlgoritmo: { poblacionMax: 500, generacionesMax: 1000 },
   esperaValidarMs: 300,
+};
+
+// Rango de cada campo numérico, en las unidades que ve el usuario (ronda 1, R6). Supuestos de sentido
+// común para atrapar errores de captura (un cero de más); no son datos oficiales ni salen del grafo.
+// Se cambian solo aquí. `texto` abre el mensaje de error; `decimales` fija cómo se escribe el valor.
+export const LIMITES_VALORES = {
+  basura: { min: 1, max: 30000, unidad: "kg", texto: "La basura debe estar" },
+  capacidad: { min: 1000, max: 30000, unidad: "kg", texto: "La capacidad debe estar" },
+  costoFijo: { min: 0, max: 20000, unidad: "MXN", texto: "El costo fijo debe estar" },
+  tripulacion: { min: 0, max: 2000, unidad: "MXN/h", texto: "La tripulación debe estar" },
+  consumoVacio: { min: 0.05, max: 2, unidad: "L/km", texto: "El consumo en vacío debe estar" },
+  consumoTonelada: { min: 0, max: 0.5, unidad: "L/km", texto: "El consumo extra debe estar" },
+  intervalo: { min: 1, max: 120, unidad: "min", texto: "El intervalo debe estar", entero: true },
+  factorTrafico: { min: 1, max: 3, unidad: "", texto: "El factor debe estar", decimales: 2 }, // 1.00 es el mínimo del contrato
+  diesel: { min: 1, max: 100, unidad: "MXN/L", texto: "El precio del diésel debe estar", decimales: 2 },
+  servicioFijo: { min: 0, max: 120, unidad: "min", texto: "El servicio fijo debe estar" },
+  servicioKg: { min: 0, max: 0.1, unidad: "min/kg", texto: "El servicio por kg debe estar" },
+  poblacion: { min: CONFIG.algoritmoFijo.tamanoTorneo, max: CONFIG.limitesAlgoritmo.poblacionMax, unidad: "", texto: "La población debe estar", entero: true },
+  generaciones: { min: 1, max: CONFIG.limitesAlgoritmo.generacionesMax, unidad: "", texto: "Las generaciones deben estar", entero: true },
 };
 
 // Ancho de los paneles laterales (px): el de hoy al iniciar y los límites al arrastrar su borde.

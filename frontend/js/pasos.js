@@ -1,7 +1,7 @@
 // Pasos de la barra superior: escenario vacío, problemas locales de cada paso, palomita y candado
 // (funciones puras, sin DOM).
-import { CONFIG } from "../config.js";
 import { coincideTipo } from "./tipos.js";
+import { problemasValores } from "./valores.js";
 import { horaValida, minutosDeHora } from "./util.js";
 
 export const PASOS = ["escenario", "flota", "algoritmo", "resultados"];
@@ -16,29 +16,37 @@ export const esVacio = (escenario) => !escenario.depot && !escenario.collection_
 /** Motivos que impiden avanzar desde un paso (solo lo que se revisa en la interfaz, sin el servidor). */
 export function problemasPaso(paso, escenario) {
   const problemas = [];
+  const fueraDeRango = problemasValores(escenario); // un archivo puede traer valores fuera de los límites
   if (paso === "escenario") {
     if (!escenario.depot) problemas.push("Falta colocar el depósito");
     if (!escenario.collection_points.length) problemas.push("Agrega al menos un punto");
+    problemas.push(...fueraDeRango.escenario);
   }
   if (paso === "flota") {
     if (!escenario.vehicles.length) problemas.push("Agrega al menos un camión");
     for (const v of escenario.vehicles) if (!coincideTipo(v)) problemas.push(`${v.vehicle_id} no coincide con su tipo`);
-    problemas.push(...problemasJornada(escenario.workday));
+    problemas.push(...problemasJornada(escenario.workday), ...fueraDeRango.flota);
   }
-  if (paso === "algoritmo") problemas.push(...problemasParametros(escenario.genetic_algorithm));
+  if (paso === "algoritmo") {
+    problemas.push(...fueraDeRango.algoritmo);
+    const ag = escenario.genetic_algorithm;
+    const probabilidad = (v) => Number.isFinite(v) && v >= 0 && v <= 1;
+    if (!probabilidad(ag.crossover_probability) || !probabilidad(ag.mutation_probability)) problemas.push("Las probabilidades deben estar entre 0 y 1");
+  }
   return problemas;
 }
 
-// Límites de la interfaz (config.js) para los parámetros guardados; un archivo puede traer otros.
-function problemasParametros(ag) {
-  const { poblacionMax, generacionesMax } = CONFIG.limitesAlgoritmo;
-  const entre = (v, min, max, entero) => Number.isFinite(v) && v >= min && v <= max && (!entero || Number.isInteger(v));
-  const problemas = [];
-  const poblacionMin = CONFIG.algoritmoFijo.tamanoTorneo;
-  if (!entre(ag.population_size, poblacionMin, poblacionMax, true)) problemas.push(`La población debe estar entre ${poblacionMin} y ${poblacionMax.toLocaleString("en-US")}`);
-  if (!entre(ag.generations, 1, generacionesMax, true)) problemas.push(`Las generaciones deben estar entre 1 y ${generacionesMax.toLocaleString("en-US")}`);
-  if (!entre(ag.crossover_probability, 0, 1) || !entre(ag.mutation_probability, 0, 1)) problemas.push("Las probabilidades deben estar entre 0 y 1");
-  return problemas;
+/**
+ * «Ejecutar» (barra superior y panel «Antes de ejecutar»), ronda 1, R5: bloqueado mientras haya un campo
+ * marcado (lo que se ve no es lo que se guardó), un valor fuera de rango en cualquier paso, o la revisión
+ * del servidor esté pendiente o no pase. `motivos` son los textos que se muestran.
+ */
+export function bloqueoEjecutar(escenario, validacion, camposMarcados) {
+  const motivos = [...new Set([
+    ...(camposMarcados ? ["Corrige los campos marcados"] : []),
+    ...["escenario", "flota", "algoritmo"].flatMap((paso) => problemasPaso(paso, escenario)),
+  ])];
+  return { bloqueado: motivos.length > 0 || Boolean(validacion.pendiente) || !validacion.ok, motivos };
 }
 
 // Lo que la interfaz ya marca en la jornada (la factibilidad la revisa el servidor en el paso Algoritmo).
@@ -49,10 +57,7 @@ function problemasJornada(jornada) {
   if (!malas.length && minutosDeHora(jornada.departure_window_end) < minutosDeHora(jornada.departure_window_start)) {
     problemas.push("La última salida es antes de la primera");
   }
-  if (!(Number.isInteger(jornada.step_minutes) && jornada.step_minutes > 0)) {
-    problemas.push("El intervalo de salidas debe ser un número entero mayor que 0");
-  }
-  return problemas;
+  return problemas; // el intervalo lo revisa problemasValores (rango de config.js)
 }
 
 /** Palomita: el paso se dio por hecho («Siguiente») y no tiene problemas locales. */

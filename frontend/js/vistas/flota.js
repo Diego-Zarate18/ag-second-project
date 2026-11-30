@@ -4,8 +4,9 @@ import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
 import { problemasPaso } from "../pasos.js";
 import { coincideTipo, tipoPorCapacidad } from "../tipos.js";
+import { ayudaValor, errorValor, fmtValor } from "../valores.js";
 import {
-  anunciar, campo, esc, fmtEditable, fmtKg, fmtNumero, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
+  anunciar, campo, esc, fmtKg, fmtNumero, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
   minutosDeHora, nombreTipo, siguienteId,
 } from "../util.js";
 
@@ -14,15 +15,17 @@ let seleccionado = 0;
 let franja = null;
 let eligiendoTipo = false; // «Agregar» abre la elección del tipo (no hay tipo por defecto)
 
-// Campos editables del camión: [clave del contrato, etiqueta, unidad, factor de pantalla].
+// Campos editables del camión: [clave del contrato, etiqueta, unidad, factor de pantalla, rango (config.js)].
 const CAMPOS_CAMION = [
-  ["capacity_kg", "Capacidad", "kg", 1],
-  ["fixed_dispatch_cost_mxn", "Costo fijo por salida", "MXN", 1],
-  ["crew_cost_per_hour_mxn", "Tripulación", "MXN/h", 1],
-  ["fuel_empty_l_km", "Consumo en vacío", "L/km", 1],
+  ["capacity_kg", "Capacidad", "kg", 1, "capacidad"],
+  ["fixed_dispatch_cost_mxn", "Costo fijo por salida", "MXN", 1, "costoFijo"],
+  ["crew_cost_per_hour_mxn", "Tripulación", "MXN/h", 1, "tripulacion"],
+  ["fuel_empty_l_km", "Consumo en vacío", "L/km", 1, "consumoVacio"],
   // Se muestra por tonelada y se guarda por kilogramo (contrato §1).
-  ["fuel_increase_l_km_per_kg", "Consumo extra por tonelada", "L/km", 1000],
+  ["fuel_increase_l_km_per_kg", "Consumo extra por tonelada", "L/km", 1000, "consumoTonelada"],
 ];
+// Un valor guardado fuera de rango (archivo cargado) se marca al pintar.
+const enPantalla = (valor, factor) => Math.round(valor * factor * 1e9) / 1e9;
 
 export function montar(contexto) {
   ctx = contexto;
@@ -167,23 +170,23 @@ function pintarFlota() {
     if (boton.dataset.accion === "eliminar") eliminarCamion();
   };
   ctx.izq.querySelector("#campo-tipo")?.addEventListener("change", (e) => cambiarTipo(e.target.value));
-  for (const [clave, , , factor] of CAMPOS_CAMION) {
-    ctx.izq.querySelector(`#camion-${clave}`)?.addEventListener("input", (e) => editarCampoCamion(clave, factor, e.target.value));
+  for (const [clave, , , factor, limite] of CAMPOS_CAMION) {
+    ctx.izq.querySelector(`#camion-${clave}`)?.addEventListener("input", (e) => editarCampoCamion(clave, factor, limite, e.target.value));
   }
   pintarSiguiente();
 }
 
 function campoCamion(camion, indice, atributos = "") {
-  const [clave, etiqueta, unidad, factor] = CAMPOS_CAMION[indice];
-  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: fmtEditable(camion[clave] * factor), atributos });
+  const [clave, etiqueta, unidad, factor, limite] = CAMPOS_CAMION[indice];
+  const valor = enPantalla(camion[clave], factor);
+  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: fmtValor(limite, valor), atributos, limite, ayuda: ayudaValor(limite), error: errorValor(limite, valor) });
 }
 
-function editarCampoCamion(clave, factor, texto) {
+function editarCampoCamion(clave, factor, limite, texto) {
   const valor = leerNumero(texto);
-  const minimo = clave === "fuel_increase_l_km_per_kg" ? 0 : Number.MIN_VALUE;
-  const valido = valor !== null && valor >= minimo && !(valor === 0 && clave !== "fuel_increase_l_km_per_kg");
-  marcarError(ctx.izq, `camion-${clave}`, valido ? "" : clave === "fuel_increase_l_km_per_kg" ? "No puede ser negativo." : "Debe ser mayor que 0.");
-  if (!valido) return;
+  const error = errorValor(limite, valor);
+  marcarError(ctx.izq, `camion-${clave}`, error); // fuera de rango no se guarda y bloquea «Siguiente»
+  if (error) return;
   cambiarEscenario((esc_) => { esc_.vehicles[seleccionado][clave] = valor / factor; }, "flota");
   if (clave === "capacity_kg") {
     ctx.izq.querySelector("#resumen-flota").textContent = resumenFlota();
@@ -285,7 +288,7 @@ function pintarJornada() {
       </div>
       <div class="fila">
         ${campo({ id: "j-return_deadline", etiqueta: "Cierre de jornada", valor: j.return_deadline, modo: "numeric", atributos: 'placeholder="HH:MM"' })}
-        ${campo({ id: "j-step_minutes", etiqueta: "Intervalo de salidas", valor: j.step_minutes, unidad: "min", modo: "numeric" })}
+        ${campo({ id: "j-step_minutes", etiqueta: "Intervalo de salidas", valor: fmtValor("intervalo", j.step_minutes), unidad: "min", modo: "numeric", limite: "intervalo", ayuda: ayudaValor("intervalo"), error: errorValor("intervalo", j.step_minutes) })}
       </div>
     </div>
     <p class="salidas-posibles">${icono("clock")}<span id="horarios-salida">${textoHorarios()}</span></p>
@@ -293,21 +296,21 @@ function pintarJornada() {
     <div class="seccion seccion--titulo-fila">
       <div class="seccion">
         <h2 class="t-seccion">Tráfico por franja</h2>
-        <p class="t-etiqueta">Franjas fijas · toca una barra para editar · mínimo 1.00</p>
+        <p class="t-etiqueta">El factor dice cuánto más tarda un trayecto en esa franja que sin tráfico. 1.00 = sin tráfico (tiempo normal). 1.55 = 55 % más lento: un trayecto de 10 min tarda 15.5 min. Se multiplica por el tiempo base de cada tramo, el que calcula Valhalla sin tráfico.</p>
       </div>
       <button class="boton boton--fantasma" type="button" data-accion="restablecer-trafico">${icono("rotate-ccw")}Restablecer</button>
     </div>
     <div class="bloque trafico" role="group" aria-label="Factor de tráfico por franja horaria">${htmlTrafico()}</div>
-    ${f ? `<div class="editor-franja">${campo({ id: "factor-franja", etiqueta: `Factor de ${f.start} a ${f.end}`, valor: f.factor.toFixed(2), ayuda: "1.00 = sin tráfico; 1.55 = 55 % más lento" })}</div>` : ""}
+    ${f ? `<div class="editor-franja">${campo({ id: "factor-franja", etiqueta: `Factor de ${f.start} a ${f.end}`, valor: fmtValor("factorTrafico", f.factor), limite: "factorTrafico", ayuda: ayudaValor("factorTrafico"), error: errorValor("factorTrafico", f.factor) })}</div>` : ""}
     <div class="separador"></div>
     <h2 class="t-seccion">Costos</h2>
     <div class="filas">
       <div class="fila">
-        ${campo({ id: "c-fuel_price_mxn_l", etiqueta: "Precio del diésel", valor: c.fuel_price_mxn_l.toFixed(2), unidad: "MXN/L" })}
-        ${campo({ id: "c-service_time_fixed_min", etiqueta: "Servicio fijo por punto", valor: c.service_time_fixed_min, unidad: "min" })}
+        ${campoCosto("fuel_price_mxn_l", "Precio del diésel", "MXN/L")}
+        ${campoCosto("service_time_fixed_min", "Servicio fijo por punto", "min")}
       </div>
       <div class="fila">
-        ${campo({ id: "c-service_time_min_per_kg", etiqueta: "Servicio por kg", valor: c.service_time_min_per_kg, unidad: "min/kg" })}
+        ${campoCosto("service_time_min_per_kg", "Servicio por kg", "min/kg")}
         <p class="nota-costos">El costo de cada camión se calcula con su costo fijo, su consumo según la carga y las horas de tripulación.</p>
       </div>
     </div>
@@ -342,29 +345,37 @@ function pintarJornada() {
   }
   ctx.der.querySelector("#j-step_minutes").addEventListener("input", (e) => {
     const valor = leerNumero(e.target.value);
-    const valido = valor !== null && Number.isInteger(valor) && valor > 0;
-    marcarError(ctx.der, "j-step_minutes", valido ? "" : "Minutos enteros mayores que 0.");
-    if (!valido) return;
+    const error = errorValor("intervalo", valor);
+    marcarError(ctx.der, "j-step_minutes", error);
+    if (error) return;
     cambiarEscenario((esc_) => { esc_.workday.step_minutes = valor; }, "flota");
     ctx.der.querySelector("#horarios-salida").textContent = textoHorarios();
   });
   ctx.der.querySelector("#factor-franja")?.addEventListener("input", (e) => {
     const valor = leerNumero(e.target.value);
-    const valido = valor !== null && valor >= 1;
-    marcarError(ctx.der, "factor-franja", valido ? "" : "El mínimo es 1.00.");
-    if (!valido) return;
+    const error = errorValor("factorTrafico", valor);
+    marcarError(ctx.der, "factor-franja", error);
+    if (error) return;
     cambiarEscenario((esc_) => { esc_.traffic_profile[franja].factor = valor; }, "flota");
     ctx.der.querySelector(".trafico").innerHTML = htmlTrafico();
   });
-  for (const clave of ["fuel_price_mxn_l", "service_time_fixed_min", "service_time_min_per_kg"]) {
+  for (const [clave, limite] of Object.entries(LIMITE_COSTO)) {
     ctx.der.querySelector(`#c-${clave}`).addEventListener("input", (e) => {
       const valor = leerNumero(e.target.value);
-      const valido = valor !== null && valor >= 0;
-      marcarError(ctx.der, `c-${clave}`, valido ? "" : "No puede ser negativo.");
-      if (valido) cambiarEscenario((esc_) => { esc_.cost_parameters[clave] = valor; }, "flota");
+      const error = errorValor(limite, valor);
+      marcarError(ctx.der, `c-${clave}`, error);
+      if (!error) cambiarEscenario((esc_) => { esc_.cost_parameters[clave] = valor; }, "flota");
     });
   }
   pintarSiguiente();
+}
+
+const LIMITE_COSTO = { fuel_price_mxn_l: "diesel", service_time_fixed_min: "servicioFijo", service_time_min_per_kg: "servicioKg" };
+
+function campoCosto(clave, etiqueta, unidad) {
+  const limite = LIMITE_COSTO[clave];
+  const valor = estado.escenario.cost_parameters[clave];
+  return campo({ id: `c-${clave}`, etiqueta, unidad, valor: fmtValor(limite, valor), limite, ayuda: ayudaValor(limite), error: errorValor(limite, valor) });
 }
 
 function editarHora(clave, texto) {

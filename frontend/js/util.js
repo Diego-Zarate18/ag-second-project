@@ -9,12 +9,6 @@ export const fmtKg = (kg) => `${numero.format(Math.round(kg))} kg`;
 export const fmtDinero = (mxn) => `$${numero.format(Math.round(mxn))}`;
 export const fmtKm = (km) => `${fmtNumero(km, 1)} km`;
 export const fmtAptitud = (v) => fmtNumero(v, 3); // aptitud: siempre 3 decimales en pantalla
-/** Valor de un campo editable: separador de miles y sin decimales de más (8,000; 0.38); con `decimales`, fijos. */
-export function fmtEditable(valor, decimales) {
-  if (valor === null || valor === undefined) return "";
-  if (decimales !== undefined) return fmtNumero(valor, decimales);
-  return (Math.round(valor * 1e6) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
-}
 export const fmtCoord = (v) => fmtNumero(v, 4).replace(",", "").replace("-", "−");
 
 export function fmtDuracion(minutos) {
@@ -101,7 +95,9 @@ export function notificar({ titulo, mensaje, tipo = "error", ms = 6000 }) {
 export const prefiereSinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Componente «Campo» (Figma 23:54): etiqueta visible, unidad a la derecha, ayuda o error debajo. */
-export function campo({ id, etiqueta, valor = "", unidad = "", ayuda = "", tipo = "text", modo = "decimal", atributos = "", error = "", soloLectura = false }) {
+export function campo({ id, etiqueta, valor = "", unidad = "", ayuda = "", tipo = "text", modo = "decimal", atributos = "", error = "", soloLectura = false, limite = "" }) {
+  // Con `limite` (clave de LIMITES_VALORES), al salir del campo se reescribe con el formato estándar (app.js).
+  if (limite) atributos += ` data-limite="${limite}"`;
   const idAyuda = `${id}-ayuda`;
   const texto = error || ayuda;
   return `
@@ -141,10 +137,12 @@ export function marcarError(contenedor, id, mensaje) {
   }
 }
 
-/** Lee un número de un campo; devuelve null si no es válido. */
+/**
+ * Lee un número de un campo; devuelve null si no es válido. La coma solo vale como separador de miles
+ * entre grupos de 3 dígitos («12,000», «1,200,000»); sin notación científica ni «Infinity» (ronda 1, R6).
+ */
 export function leerNumero(texto) {
-  const limpio = String(texto).replace(/,/g, "").trim();
-  if (limpio === "") return null;
-  const n = Number(limpio);
-  return Number.isFinite(n) ? n : null;
+  const limpio = String(texto).trim();
+  if (!/^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^-?\.\d+$/.test(limpio)) return null;
+  return Number(limpio.replace(/,/g, ""));
 }

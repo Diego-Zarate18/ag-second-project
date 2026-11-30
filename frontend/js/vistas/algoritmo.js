@@ -4,7 +4,8 @@ import { estado, cambiarEscenario, irA, on } from "../estado.js";
 import * as mapa from "../mapa.js";
 import { accionDeProblema, irAProblema } from "./errores.js";
 import { iniciarEjecucion } from "./ejecucion.js";
-import { problemasPaso } from "../pasos.js";
+import { bloqueoEjecutar } from "../pasos.js";
+import { ayudaValor, errorValor, fmtValor } from "../valores.js";
 import { campo, esc, fmtKg, fmtNumero, horariosSalida, icono, leerNumero, marcarError } from "../util.js";
 
 let ctx;
@@ -16,22 +17,20 @@ const PESOS = [
   ["w_distance", "Distancia total", "route"],
 ];
 
-// [clave, etiqueta, ayuda, entero, mínimo, máximo, unidad, nombre en el mensaje]
+// [clave, etiqueta, unidad, rango (LIMITES_VALORES de config.js; las probabilidades van de 0 a 1)]
 const { tamanoTorneo, penalizacion } = CONFIG.algoritmoFijo;
-const { poblacionMax, generacionesMax } = CONFIG.limitesAlgoritmo;
 const PARAMETROS = [
-  ["population_size", "Población", `De ${tamanoTorneo} a ${fmtNumero(poblacionMax)}`, true, tamanoTorneo, poblacionMax, "rutas", "La población debe estar"],
-  ["generations", "Generaciones", `De 1 a ${fmtNumero(generacionesMax)}`, true, 1, generacionesMax, "", "Las generaciones deben estar"],
-  ["crossover_probability", "Cruce", "De 0 a 1", false, 0, 1, "", "Debe estar"],
-  ["mutation_probability", "Mutación", "De 0 a 1", false, 0, 1, "", "Debe estar"],
+  ["population_size", "Población", "rutas", "poblacion"],
+  ["generations", "Generaciones", "", "generaciones"],
+  ["crossover_probability", "Cruce", "", null],
+  ["mutation_probability", "Mutación", "", null],
 ];
 
 /** Mensaje de error de un parámetro, o "" si está bien. */
-function errorParametro([, , , entero, minimo, maximo, , nombre], valor) {
-  if (valor === null) return "Escribe un número.";
-  if (entero && !Number.isInteger(valor)) return "Debe ser un número entero.";
-  if (valor < minimo || valor > maximo) return `${nombre} entre ${fmtNumero(minimo)} y ${fmtNumero(maximo)}.`;
-  return "";
+function errorParametro([, , , limite], valor) {
+  if (limite) return errorValor(limite, valor);
+  if (valor === null) return "Escribe un número válido.";
+  return valor < 0 || valor > 1 ? "Debe estar entre 0 y 1." : "";
 }
 
 /** Torneo y penalización: de solo lectura, con candado, nota visible y su justificación (grafo). */
@@ -56,9 +55,11 @@ export function montar(contexto) {
   pintarIzquierdo();
   pintarRevision();
   quitarOyente = on("validacion", pintarRevision);
+  ctx.izq.oninput = pintarRevision; // después del manejador del campo: un campo marcado bloquea «Ejecutar»
 }
 
 export function desmontar() {
+  ctx.izq.oninput = null;
   quitarOyente?.();
   mapa.limpiarRutas();
   ctx.der.hidden = true;
@@ -192,9 +193,9 @@ function restablecer() {
 }
 
 function campoParametro(indice, ag) {
-  const [clave, etiqueta, ayuda, , , , unidad] = PARAMETROS[indice];
-  const valor = indice < 2 ? ag[clave] : Number(ag[clave]).toFixed(2);
-  return campo({ id: `ag-${clave}`, etiqueta, valor, ayuda, unidad, modo: indice < 2 ? "numeric" : "decimal" });
+  const [clave, etiqueta, unidad, limite] = PARAMETROS[indice];
+  const valor = limite ? fmtValor(limite, ag[clave]) : Number(ag[clave]).toFixed(2);
+  return campo({ id: `ag-${clave}`, etiqueta, valor, ayuda: limite ? ayudaValor(limite) : "De 0 a 1", unidad, limite: limite || "", modo: limite ? "numeric" : "decimal" });
 }
 
 // --- Revisión previa (POST /api/validar, sin Valhalla) --------------------------
@@ -230,11 +231,12 @@ function pintarRevision() {
     ].join("");
   }
   items += `<li class="revision__item secundario">${circulo("info", "info")}<span>Las distancias por calle se calculan al iniciar</span></li>`;
-  const fuera = problemasPaso("algoritmo", estado.escenario);
-  if (fuera.length) {
-    items = fuera.map((t) => `<li class="revision__item revision__item--aviso">${circulo("aviso", "alert-triangle")}<span>${esc(t)}</span></li>`).join("") + items;
+  const marcados = Boolean(ctx.izq.querySelector(".campo--error"));
+  const { bloqueado, motivos } = bloqueoEjecutar(estado.escenario, estado.validacion, marcados);
+  if (motivos.length) {
+    items = motivos.map((t) => `<li class="revision__item revision__item--aviso">${circulo("aviso", "alert-triangle")}<span>${esc(t)}</span></li>`).join("") + items;
   }
-  const listo = !pendiente && ok && !fuera.length;
+  const listo = !bloqueado;
   ctx.der.innerHTML = `
     <div class="panel__encabezado">
       <h2 class="t-seccion">Antes de ejecutar</h2>

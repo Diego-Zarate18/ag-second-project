@@ -37,15 +37,17 @@ test("normalizar al cargar: sin tipo, tipo raro e incoherente; no toca la capaci
 const JORNADA = { departure_window_start: "06:00", departure_window_end: "09:00", return_deadline: "14:00", step_minutes: 15 };
 
 test("problemas del paso Flota", () => {
-  const flota = (vehicles, workday = JORNADA) => problemasPaso("flota", { vehicles, workday });
+  const resto = { collection_points: [], traffic_profile: [], cost_parameters: { fuel_price_mxn_l: 26, service_time_fixed_min: 3, service_time_min_per_kg: 0.01 },
+    genetic_algorithm: { population_size: 200, generations: 500 } };
+  const flota = (vehicles, workday = JORNADA) => problemasPaso("flota", { ...resto, vehicles, workday });
   assert.deepEqual(flota([camion("V1", "compacto", 5000)]), []);
   assert.deepEqual(flota([]), ["Agrega al menos un camión"]);
   assert.deepEqual(flota([camion("V1", "compacto", 5000), camion("V7", "mediano", 3000)]), ["V7 no coincide con su tipo"]);
   const v = [camion("V1", "compacto", 5000)];
   assert.deepEqual(flota(v, { ...JORNADA, departure_window_end: "05:00" }), ["La última salida es antes de la primera"]);
   assert.deepEqual(flota(v, { ...JORNADA, return_deadline: "2:00" }), ["La hora de cierre no tiene el formato HH:MM"]);
-  assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 7.5 }), ["El intervalo de salidas debe ser un número entero mayor que 0"]);
-  assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 0 }), ["El intervalo de salidas debe ser un número entero mayor que 0"]);
+  assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 7.5 }), ["Debe ser un número entero"]);
+  assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 0 }), ["El intervalo debe estar entre 1 y 120 min"]);
 });
 
 test("al restaurar la sesión solo se completan los tipos que faltan", () => {
