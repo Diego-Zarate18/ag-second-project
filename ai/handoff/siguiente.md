@@ -1,133 +1,119 @@
-# Tarea 03 · Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones
+# Tarea 04 · Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación
 
-**Estado:** hecha
+**Estado:** pendiente
 **Escrita:** 2026-11-29 · sesión de diseño
-**Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte, como en la Tarea 02).
-**Grafo:** 2.4 · **Contrato:** `ai/contrato.md` v1.1
-**Skills:** `/ponytail` (nivel full). En la Parte D, de las skills de CLAUDE.md (regla 8) usa las que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte (en la Tarea 01 no existían `/ui-ux-pro-max`, `/impeccable`, `/animate` ni `/improve-animations`). Estos elementos **no están en Figma**: no modifiques el archivo de Figma; reutiliza los tokens y componentes de `DESIGN.md` y `frontend/css/`. Code Connect no se intenta (la Tarea 01 comprobó que el plan no permite publicar).
-**Dispositivo:** Partes A–C: Python puro con los datos de ejemplo; la medición con la demo real y la Parte D en modo real necesitan Windows con Docker Desktop y Valhalla (los tiles ya están construidos: basta `docker compose -f valhalla\docker-compose.yml up -d`).
+**Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
+**Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.1 (sin cambios)
+**Skills:** `/ponytail` (nivel full). De las skills de CLAUDE.md (regla 8) usa las que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Estos elementos **no están en Figma**: no modifiques el archivo de Figma; reutiliza los tokens y componentes de `DESIGN.md` y `frontend/css/`, y lista en el reporte cada diferencia con el diseño para que el chat de diseño actualice Figma. Code Connect no se intenta (el plan no permite publicar).
+**Dispositivo:** todo se puede hacer con `SIRUGA_MODO=demo` y Node/pytest. La comprobación en modo real necesita Windows con Docker Desktop y Valhalla (`docker compose -f valhalla\docker-compose.yml up -d`); si no puedes, dilo en el reporte.
 
 ## Por qué existe esta tarea
 
-Al medir las tres mejores soluciones con el motor de la Tarea 02 y los datos de ejemplo (35 ubicaciones, semillas 1 y 2, mismo resultado en ambas) salió esto:
+El usuario validó la Tarea 03 y pidió esto:
 
-| | Aptitud | Tiempo | Costo | Distancia | Diferencia con la 1 |
-|---|---|---|---|---|---|
-| Solución 1 | 0.5383 | 468.84 min | $6,649.91 | 57.28 km | — |
-| Solución 2 | 0.5383 | 468.84 min | $6,649.91 | 57.28 km | **Ninguna**: mismas rutas, cambia V4 por V1 (dos compactos idénticos) |
-| Solución 3 | 0.5383 | 468.88 min | $6,653.33 | 57.30 km | Comparte 34 de 37 tramos: solo reordena unas paradas |
+1. **Inicio vacío.** Hoy la interfaz abre con un escenario precargado. El profesor debe poder empezar de cero: sin depósito, sin puntos y sin camiones.
+2. **Camiones siempre con tipo.** Hoy existe «Sin tipo», y se vio un camión «Mediano» de 3,000 kg, que es incoherente.
+3. **Los paneles estorban.** Hay una franja vacía en el panel izquierdo que tapa el mapa, el botón de «Siguiente» queda fuera de la vista (cortado abajo en Escenario y en Jornada) y la atribución del mapa (Esri) queda cubierta.
+4. **La animación es muy rápida.** Quiere elegir la velocidad (solo de la animación, nunca de los datos).
 
-Es decir, la interfaz mostraría **una sola solución repetida tres veces**. El grafo 2.4 lo corrige con dos reglas:
-
-- **BC-R19 (revisada):** cambiar un camión por otro de iguales características no genera otra solución.
-- **BC-R21 (nueva):** las tres mejores deben repartir los puntos de forma distinta entre sí.
-
-Además se agregan: la hora de llegada a cada punto en el resultado (contrato v1.1), gráficas de comparación, descarga de gráficas y la animación de los camiones al terminar.
+El reloj de la animación **no se toca**: está bien (arranca en la primera salida de la solución mostrada).
 
 ## Alcance (cerrado)
 
-Solo estas cinco cosas, en este orden:
+1. **A** Inicio vacío, «Cargar ejemplo» y pasos con candado y palomita.
+2. **B** Flota: tipo obligatorio con capacidad coherente.
+3. **C** Algoritmo: límites claros en los parámetros.
+4. **D** Paneles: ocultar, ajustar ancho, altura según contenido, botón de avance siempre visible.
+5. **E** Velocidad de la animación.
+6. **F** Comprobación y reporte.
 
-1. **A** Medir cómo se parecen las tres mejores **antes** de cambiar nada.
-2. **B** Regla de las tres mejores (BC-R19 revisada y BC-R21) y medición **después**.
-3. **C** Hora de llegada por punto (`llegadas`) en el resultado.
-4. **D** Interfaz: títulos y valores al pasar el cursor en la gráfica de aptitud, gráficas de barras de comparación, descarga de gráficas como imagen y animación de los camiones.
-5. **E** Reporte.
-
-No agregues nada más: sin cancelar ejecución, sin base de datos, sin exportar a CSV o PDF, sin animación mientras corre el algoritmo, sin gráfica contra la referencia, sin cambios en Figma.
+**No entra:** cambios al motor, al grafo o al contrato; recalibrar la demo (RA-22) ni actualizar `datos/README.md` (Tarea 05); pruebas de casos límite con Valhalla real (Tarea 05); editar la jornada, el tráfico o los costos (quedan como están); hacer editables el tamaño de torneo y la penalización (el grafo los fija y no son parte del escenario: seguirán de solo lectura); versión para pantallas pequeñas (mínimo 1280×720); guardar en disco o base de datos; cambios en Figma; dependencias nuevas.
 
 ## Lectura obligatoria
 1. `CLAUDE.md` y `ai/README.md`.
-2. `ai/contrato.md` **v1.1**: los cambios están en §4 (`llegadas`, «hasta 3 soluciones con reparto distinto», aptitud con 4 decimales).
-3. `SIRUGA_grafo_conocimiento.json` **2.4**: reglas BC-R19 y BC-R21, `genetic_algorithm.best_archive` y `canonical_form`, `data_contract.outputs` (`top_three_individuals`, `per_vehicle_route`, `comparison_charts`, `chart_download`, `route_animation`) y `metadata.changelog_v2_4`.
-4. `ai/handoff/historial/reporte-02.md` (sobre todo Dudas 6 y 13), `PRODUCT.md`, `DESIGN.md`.
-5. El código que vas a tocar: `backend/siruga/genetico/algoritmo.py` (archivo y poda), `genetico/parametros.py`, `motor.py` (`_solucion`), `contrato.py`, `frontend/js/graficas.js`, `vistas/resultados.js`, `vistas/comparar.js`, `mapa.js`.
+2. `ai/contrato.md` v1.1: §1 (el escenario; `vehicle_type` es opcional y **sigue siéndolo**) y §3 (códigos `sin_deposito`, `sin_puntos`, `sin_vehiculos`).
+3. `DESIGN.md`, `PRODUCT.md` y `ai/handoff/historial/reporte-03.md` (sección de pendientes).
+4. El código que vas a tocar: `frontend/js/estado.js`, `app.js`, `archivo.js`, `mapa.js`, `util.js`, `vistas/escenario.js`, `vistas/flota.js`, `vistas/algoritmo.js`, `vistas/resultados.js`, `frontend/config.js`, `frontend/css/vistas.css`, `backend/siruga/api/app.py`.
 
 ## Reglas específicas
-- **No edites el grafo ni `ai/contrato.md`**: ya están actualizados (2.4 y v1.1). Sí actualizas `backend/siruga/contrato.py` y los ejemplos de `datos/` para que cuadren. Si algo no cuadra o falta, decide lo más simple y anótalo en «Dudas».
-- Sin dependencias nuevas. Chart.js, Leaflet y los íconos ya están en `frontend/vendor/`; la descarga usa el propio `<canvas>`.
-- Nada de valores fijos: lo que no venga del escenario va en una constante con nombre y comentario (`genetico/parametros.py` para el motor, `frontend/config.js` para la interfaz).
-- Mantén el motor determinista con semilla.
-- Mensajes para el usuario en español.
-- Un commit por parte (A, B, C, D) y `pytest` verde en cada uno. Nunca `git push`.
+- **No edites el grafo ni `ai/contrato.md`.** El único cambio de backend permitido es el de A5 (`/api/ejemplo`). Si algo no cuadra, decide lo más simple y anótalo en «Dudas».
+- Sin dependencias nuevas.
+- Nada de valores fijos en el código: lo que no venga del escenario va en `frontend/config.js` con un comentario que diga de dónde sale.
+- La obligatoriedad del tipo de camión es **solo de la interfaz**: `contrato.py` y el contrato no cambian.
+- Accesibilidad: todo se maneja con teclado, con nombre accesible y foco visible; respeta `prefers-reduced-motion`.
+- Mensajes para el usuario en español claro y simple.
+- Lo que sea lógica pura va en módulos aparte con función pura y prueba en Node (como `animacion.js` y `frontend/pruebas/animacion.test.mjs`).
+- Un commit por parte (A a E), con `pytest` y las pruebas de Node en verde. Nunca `git push`.
 
 ---
 
-## Parte A — Medición «antes»
+## Parte A — Inicio vacío, ejemplo y pasos con candado — **REQUIERE REVISIÓN HUMANA** (carga de archivos)
 
-**No cambies el motor hasta terminar esta parte.**
+1. **Escenario vacío.** Crea `frontend/js/pasos.js` con la función pura `escenarioVacio(ejemplo)`: devuelve un escenario con `depot: null`, `collection_points: []` y `vehicles: []`, y **copia todo lo demás** (zona, jornada, tráfico, costos, pesos, parámetros del algoritmo, `formato_version`) del ejemplo que entrega el servidor. Así no hay valores fijos en el código.
+2. **Arranque.** Si no hay sesión guardada, la interfaz abre con el escenario vacío, en el paso Escenario, con el modo del mapa en «Depósito» y el mapa en `CONFIG.mapa.centro` y `zoom`. Si hay sesión (recarga en la misma pestaña) se restaura como hoy, incluidos los pasos hechos. Revisa que el mapa, la barra superior y el panel funcionen con depósito nulo y sin puntos.
+3. **Reglas del mapa en el paso Escenario.**
+   - «Depósito»: si no hay depósito, el clic lo coloca y el modo pasa solo a «Agregar punto». Si ya hay uno, el clic no hace nada y la indicación dice «Ya hay un depósito · usa «Mover» para cambiarlo».
+   - «Agregar punto»: se puede usar en cualquier momento, antes o después del depósito. El punto nuevo sigue pidiendo su basura en kg (sin valor por defecto).
+   - «Mover»: nunca crea nada.
+   - El panel muestra una línea «Depósito: colocado / sin colocar».
+4. **Pasos con candado y palomita.** Estado nuevo `estado.pasosHechos` (se guarda en la sesión).
+   - Un paso muestra palomita cuando está en `pasosHechos` **y** no tiene problemas locales. Se marca como hecho al pulsar su botón «Siguiente».
+   - Problemas locales del paso Escenario: sin depósito, o sin puntos. Los del paso Flota están en la Parte B. La función `problemasPaso(paso, escenario)` va en `pasos.js`.
+   - Una pestaña de la barra solo se puede abrir si todos los pasos anteriores tienen palomita (Escenario siempre se puede). Resultados sigue como hoy (solo con resultado). Mientras corre el algoritmo todo sigue bloqueado como hoy.
+   - Si el usuario regresa y rompe un paso (por ejemplo borra todos los puntos), pierde la palomita y se vuelven a bloquear los pasos siguientes, sin borrar datos.
+   - El paso Algoritmo conserva su comportamiento actual (palomita al iniciar la ejecución).
+   - El botón «Siguiente: Flota y jornada» queda **deshabilitado** mientras haya problemas y muestra debajo el motivo («Falta colocar el depósito», «Agrega al menos un punto»), enlazado con `aria-describedby`.
+   - Al cargar un archivo o el ejemplo se reinician los pasos hechos y se vuelve a Escenario.
+5. **«Cargar ejemplo».** Un botón en el panel Escenario, visible **solo mientras el escenario está vacío**, que carga el ejemplo del servidor. Para que sea el ejemplo correcto, `/api/ejemplo` pasa a depender del modo: `SIRUGA_MODO=real` sirve `datos/demo_suchiapa.json` (la demo con calles reales) y `demo` sigue sirviendo `datos/ejemplo_escenario.json` (el motor de mentira usa sus ids). Hoy sirve siempre `ejemplo_escenario.json`. La forma de la respuesta no cambia. Ajusta `backend/tests/test_api.py` y agrega una prueba por modo.
+6. **Guardar y salir.** «Guardar» se deshabilita mientras el escenario esté vacío. Si hay datos con cambios sin guardar (desde el último «Guardar», «Cargar» o inicio; bandera en `estado.js`), cerrar la pestaña pide confirmación con `beforeunload`. Nota: recargar no pierde nada porque la sesión ya se guarda; el aviso es para cerrar la pestaña.
+7. **Pruebas (Node):** `escenarioVacio` no trae depósito, puntos ni camiones y conserva el resto; `problemasPaso` en cada caso; candado y palomita (rompe y repara un paso); orden de las pestañas habilitadas.
+8. Commit: `feat(interfaz): inicio vacío, carga de ejemplo y pasos con candado`.
 
-1. Crea `backend/siruga/diversidad.py` con funciones **solo de medición** (puras, sin tocar el algoritmo):
-   - `clave_camion(vehiculo)`: tupla `(capacity_kg, fuel_empty_l_km, fuel_increase_l_km_per_kg, fixed_dispatch_cost_mxn, crew_cost_per_hour_mxn)`. Dos camiones con la misma clave son **equivalentes**.
-   - `rutas_identicas(a, b)`: mismas secuencias de puntos hechas por camiones equivalentes, sin importar el orden de los bloques ni los ids.
-   - `mismo_reparto(a, b)`: los grupos de puntos (cada ruta como conjunto, sin orden) coinciden.
-   - `puntos_movidos(a, b)`: cuántos puntos habría que cambiar de ruta para convertir un reparto en el otro. Aproxímalo emparejando cada ruta de `a` con la ruta de `b` con la que más puntos comparte (sin repetir); los puntos fuera de esas coincidencias son los movidos. Documenta la aproximación.
-   - `tramos_compartidos(a, b)`: cuántos tramos consecutivos (incluidos los del depósito) tienen en común, y el total de `a`.
-2. Crea `scripts/medir_parecido.py` con opciones `--escenario`, `--matrices` (archivo) o `--valhalla` (URL, para pedir las matrices como lo hace la API), y `--semillas` (por defecto 1 a 5). Para cada semilla ejecuta `motor.ejecutar` y escribe una tabla en Markdown con:
-   - por solución: aptitud, tiempo, costo, distancia, camiones enviados;
-   - por cada par de soluciones: rutas idénticas (sí/no), mismo reparto (sí/no), puntos movidos, tramos compartidos (n/N), diferencia porcentual en tiempo, costo y distancia, y **cuántas de las tres variables difieren más de 1 %**.
-3. Córrelo con dos escenarios: `datos/ejemplo_escenario.json` con `datos/ejemplo_matrices.json` (matrices **sintéticas**) y `datos/demo_suchiapa.json` con Valhalla real encendido. Compara tu resultado del ejemplo con la tabla de arriba (debe coincidir; si no, dilo).
-4. Guarda la salida en `ai/handoff/historial/medicion-03-antes.md` y haz el commit `feat(diversidad): medición del parecido entre las tres mejores`.
+## Parte B — Flota: tipo obligatorio y capacidad coherente — **REQUIERE REVISIÓN HUMANA** (carga de archivos, factibilidad)
 
-**Pruebas:** cada función de medición con casos hechos a mano (dos soluciones iguales salvo el id de un camión equivalente; una con paradas reordenadas; una con un punto movido; una con repartos totalmente distintos).
+1. **Fuera «Sin tipo».** Quita la opción, el texto de respaldo de `nombreTipo` y el `vehicle_type: tipo || null`. El selector solo ofrece los tipos de `CONFIG.tiposCamion` (compacto, mediano, grande).
+2. **Bandas de capacidad.** Crea `frontend/js/tipos.js` con `bandasTipo(tiposCamion)` y `tipoPorCapacidad(kg)`. Las fronteras salen de `CONFIG.tiposCamion`: el **punto medio entre las capacidades típicas** de tipos consecutivos (con los valores actuales: compacto hasta 6,500 kg, mediano de 6,501 a 10,000, grande desde 10,001). La frontera pertenece al tipo menor. Sin constantes nuevas: si se cambian los valores típicos en `config.js`, las bandas los siguen. En el reporte pon las bandas resultantes y la regla («punto medio entre valores típicos»), porque el usuario tiene que poder defenderla.
+3. **Aviso de incoherencia.** Si el tipo de un camión no coincide con `tipoPorCapacidad(capacidad)`, debajo del campo Capacidad aparece «Con 6,501 kg el camión sería Mediano.» y un botón «Cambiar a Mediano» que cambia **solo la etiqueta** (no toca la capacidad ni los demás valores). Elegir un tipo en el selector sigue rellenando todos los valores típicos, como hoy. En la lista de camiones, el camión incoherente lleva una marca visible y con texto accesible.
+4. **Agregar con tipo.** No hay tipo por defecto. Con la lista vacía el panel muestra «Elige el tipo del primer camión» con tres botones (Compacto, Mediano, Grande). Con camiones, «Agregar» ofrece la misma elección. El camión nuevo copia los valores típicos del tipo elegido. «Duplicar» sigue igual. Usa los componentes existentes (`segmentado`, botones).
+5. **Siguiente: Algoritmo.** Queda **deshabilitado** con el motivo debajo mientras haya problemas locales del paso Flota: no hay camiones, algún camión es incoherente (el motivo nombra el camión, p. ej. «V7 no coincide con su tipo»), o la jornada tiene un problema que la interfaz ya marca (hora con formato inválido, última salida antes de la primera, intervalo no entero o ≤ 0). Va en `problemasPaso("flota", escenario)`. Al pulsarlo con el paso válido se marca como hecho. Los problemas de factibilidad (flota insuficiente, punto que excede al camión, etc.) **siguen mostrándose en el paso Algoritmo**, como hoy.
+6. **Cargar archivo.** Al cargar un archivo, a los camiones sin tipo, con un tipo desconocido o incoherente con su capacidad se les asigna el tipo de `tipoPorCapacidad`, sin cambiar la capacidad ni los demás valores. La notificación de «Escenario cargado» dice cuántos camiones cambiaron de tipo. Lo mismo para el ejemplo. Un archivo guardado siempre lleva `vehicle_type`.
+7. **Pruebas (Node):** 6,500 → compacto; 6,501 → mediano; 10,000 → mediano; 10,001 → grande; 3,000 → compacto; 12,000 → grande; las bandas siguen a `config.js` si cambian los valores típicos; normalización de la carga (sin tipo, tipo raro, incoherente); `problemasPaso("flota", …)`.
+8. Commit: `feat(interfaz): camiones siempre con tipo y capacidad coherente`.
 
-## Parte B — Regla de las tres mejores (BC-R19 revisada y BC-R21) — **REQUIERE REVISIÓN HUMANA** (elección de umbrales)
+## Parte C — Algoritmo: límites claros — **REQUIERE REVISIÓN HUMANA** (límites elegidos por diseño)
 
-1. **Forma canónica con camiones equivalentes.** La forma canónica usa `clave_camion` en lugar del `vehicle_id`. Esto afecta la poda (menos clones en la población) y el archivo. El individuo conserva su `vehicle_id` real para el resultado. Verifica que el tiempo de ejecución no empeore de forma notable y repórtalo.
-2. **Archivo de candidatas.** El archivo guarda las `TAMANO_ARCHIVO_CANDIDATAS` mejores soluciones factibles con forma canónica distinta (valor inicial 30; ajústalo si la medición lo pide y justifícalo). Una solución penalizada nunca entra.
-3. **Selección final** (función `elegir_mejores` en el motor): la primera es la de mayor aptitud; recorre la lista ordenada por aptitud y toma la primera cuyo reparto difiere del de cada una ya elegida, hasta tener 3 o agotar la lista. **No hay umbral de calidad.** Puede haber 1, 2 o 3 soluciones; `estado` sigue siendo `con_solucion`.
-4. **Mínimo de puntos movidos.** Constante `MIN_PUNTOS_MOVIDOS`, **valor inicial 1** (basta con «otro reparto»). Una candidata se acepta solo si `puntos_movidos` frente a cada ya elegida es ≥ ese valor.
-5. **Medición «después».** Repite la medición de la Parte A con los mismos escenarios y semillas. Guarda `ai/handoff/historial/medicion-03-despues.md`. Luego corre una tabla de calibración con `MIN_PUNTOS_MOVIDOS` = 1, 2, 3 y 5: cuántas soluciones salen, la aptitud de la 2.ª y la 3.ª frente a la 1.ª, puntos movidos y en cuántas de las tres variables (tiempo, costo, distancia) difieren más de 1 %. **No cambies el valor final tú**: déjalo en 1, entrega la tabla y escribe una recomendación con su razón. La decisión es del usuario.
-6. **Pruebas:**
-   - dos camiones equivalentes intercambiados cuentan como la misma solución;
-   - reordenar paradas no genera otra solución; mover un punto a otra ruta sí (con mínimo 1);
-   - con un mínimo mayor se rechazan las que mueven menos puntos;
-   - si no hay suficientes distintas, el resultado trae menos de 3 y valida contra `contrato.py`;
-   - la primera siempre es la de mayor aptitud y el orden es descendente;
-   - una penalizada nunca aparece; misma semilla ⇒ mismo resultado.
-   - Ajusta las pruebas anteriores que suponían 3 soluciones.
-7. Commit: `feat(motor): tres mejores soluciones con reparto distinto`.
+1. Los valores predefinidos y el botón «Restablecer valores» se quedan como están (vienen de `/api/ejemplo`). Todo sigue editable, salvo tamaño de torneo y penalización (solo lectura, como hoy).
+2. **Torneo y penalización deben verse como lo que son: solo lectura.** Hoy parecen campos editables (aparece el cursor de escritura y no deja escribir). Cambia su aspecto: sin cursor de escritura (`cursor: default`, sin caret), icono de candado, fondo de campo no editable y una nota **visible** (no solo para lectores de pantalla) que diga «Lo fija el algoritmo». Siguen siendo legibles por lectores de pantalla. Debajo de cada uno va una ayuda corta con su justificación, escrita solo con lo que dice el grafo (no agregues afirmaciones nuevas):
+   - **Torneo de 3:** se comparan 3 soluciones al azar y gana la mejor según la regla de factibilidad (`genetic_algorithm.operators.selection`).
+   - **Penalización λ = 10:** la calificación F de la solución de referencia vale cerca de 1 por la normalización, así que con λ = 10 una solución que rompe una regla queda por debajo de las válidas comparables (`penalty`, nodo de aptitud). Una válida siempre gana a una inválida (`feasibility_rule`) y las inválidas nunca entran al archivo de mejores, así que λ solo ordena entre inválidas.
+3. Hoy población y generaciones solo tienen mínimo (2 y 1). Agrega máximos en `frontend/config.js` como constante con nombre, con el comentario «límites de la interfaz para evitar ejecuciones absurdas; no vienen del grafo»: población de 2 a 1,000 y generaciones de 1 a 2,000 (valores iniciales; mide cuánto tarda el extremo en modo real o demo y repórtalo). Mensajes claros, p. ej. «La población debe estar entre 2 y 1,000». Muestra el rango como ayuda del campo. Las probabilidades siguen de 0 a 1.
+4. **Comprobación con el motor** (sin tocarlo): ejecuta `motor.ejecutar` con `datos/ejemplo_escenario.json` y `datos/ejemplo_matrices.json` con población 2 y 3 y 1 generación. Si con población menor que el tamaño de torneo (3) falla o se comporta raro, sube el mínimo de la interfaz a 3 (que salga de `CONFIG.algoritmoFijo.tamanoTorneo`) y anótalo en «Dudas». Deja una prueba de pytest que documente el resultado.
+5. Commit: `feat(interfaz): límites claros y valores fijos visibles en el algoritmo`.
 
-## Parte C — Hora de llegada por punto (contrato v1.1)
+## Parte D — Paneles que no tapan el mapa
 
-1. `ejecutar` agrega `llegadas` a cada camión de `soluciones` y de `mejor_no_valida`: la hora de llegada a cada punto en `"HH:MM"`, misma longitud y orden que `puntos`, **antes del servicio**, redondeada al minuto más cercano. Usa los tiempos que `recorrer` ya calcula y el mismo formato de hora que `salida` y `regreso` (con el mismo manejo de horas después de las 24:00).
-2. Actualiza `contrato.py` (`CamionRuta.llegadas`, con validación de que su longitud sea la de `puntos`), `motor_demo.py` y `datos/ejemplo_resultado*.json`, para que todo valide.
-3. Comprueba que la aptitud sale con 4 decimales en `soluciones`, `evolucion` y `progreso` (el contrato v1.1 lo fija).
-4. **Pruebas:** `llegadas` de una ruta hecha a mano con tráfico; coherencia (primera llegada ≥ salida, última llegada ≤ regreso, orden creciente); validación contra `contrato.py`.
-5. Commit: `feat(contrato): hora de llegada por punto en el resultado`.
+Mismo estilo de `DESIGN.md`. Estos elementos no están en Figma.
 
-## Parte D — Interfaz
+1. **Altura según contenido.** Quita la altura fija de `.panel--izq` (es la franja vacía). El panel nunca pasa del alto de la pantalla menos sus márgenes. Debe quedar libre la esquina inferior izquierda para que la **atribución de Esri se vea completa** en 1280×720 y 1440×900, también en Resultados con la gráfica abierta.
+2. **Botón de avance siempre visible.** En cada vista, los botones principales («Siguiente…», «Ejecutar») van en un pie fijo del panel (por ejemplo `position: sticky`), para que nunca queden cortados abajo. Hoy se cortan en Escenario y en Jornada.
+3. **Ocultar.** Cada panel lateral (izquierdo y derecho) tiene en su encabezado un botón con chevron («Ocultar panel» / «Mostrar panel», con `aria-expanded` y `aria-controls`). Oculto, queda una pestaña pequeña en el borde para volver a mostrarlo. Usa las animaciones del diseño y respeta `prefers-reduced-motion`. El estado se recuerda en la sesión y se mantiene al cambiar de vista. Un panel oculto no recibe foco.
+4. **Ajustar ancho.** Un borde de arrastre en el lado interior de cada panel (`role="separator"`, `aria-orientation="vertical"`, enfocable, flechas ±16 px). El ancho va entre `PANEL_ANCHO_MIN` (320 px) y `PANEL_ANCHO_MAX` (560 px), constantes en `config.js`. El ancho inicial es el de hoy (420 px). Doble clic en el borde lo restaura. El ancho se recuerda en la sesión.
+5. **Nada de 452 px fijos.** Todo lo que hoy supone ese ancho debe seguir el ancho real y si el panel está oculto: el encuadre de `mapa.encuadrar` (`paddingTopLeft: [452, 140]`), la posición del zoom (`body.con-panel-der .zoom { right: 452px }`), `colocarVentana` en `vistas/escenario.js` (`Math.max(452, x)`) y la posición de la gráfica en Resultados. Usa variables CSS (`--ancho-panel-izq`, `--ancho-panel-der`) que actualiza el JS. **El mapa no se mueve ni se reencuadra solo** al ocultar o cambiar el ancho; solo el siguiente encuadre usa los márgenes nuevos.
+6. Commit: `feat(interfaz): paneles que se ocultan, se ajustan y no tapan el mapa`.
 
-Mismo estilo que la Tarea 01 (`DESIGN.md`, `frontend/css/`). Sin librerías nuevas.
+## Parte E — Velocidad de la animación
 
-**D1 · Gráfica de aptitud** (`graficas.js`; la misma en vivo y en Resultados)
-- Títulos de ejes: «Generación» (horizontal) y «Aptitud (más alto es mejor)» (vertical).
-- Al pasar el cursor: un cuadro con la generación y los valores de **mejor**, **promedio** y **peor** (3 decimales). Debe funcionar con el cursor en cualquier lugar de la gráfica, no solo sobre el punto exacto.
-- La gráfica en vivo sigue sin animarse (decisión de la Tarea 01).
+1. En `frontend/config.js` reemplaza `DURACION_ANIMACION_S` por `VELOCIDADES_ANIMACION`: **Lenta 80 s, Normal 40 s, Rápida 20 s** (duración en pantalla de toda la jornada) y `VELOCIDAD_ANIMACION_INICIAL = "normal"`. Comenta que son valores de presentación, no datos. Actualiza `mapa.recorrerCamiones`, `resultados.js` y las pruebas que usaran la constante.
+2. En la leyenda de Resultados, junto a «Repetir recorrido», un selector «Lenta · Normal · Rápida» (componente `segmentado`, con teclado y `role="radiogroup"`). Cambiar la velocidad **reinicia el recorrido desde el principio** con la velocidad nueva. Se recuerda en la sesión. Solo cambia la duración: el reloj sigue yendo de la primera salida al último regreso y los datos no cambian. Con `prefers-reduced-motion` no aparece, como el resto de la animación.
+3. Commit: `feat(interfaz): velocidad de la animación de los camiones`.
 
-**D2 · Gráficas de comparación** (vista «Comparar»)
-- Tres gráficas de barras, una por variable: tiempo total (min), costo total (MXN) y distancia total (km). Una barra por solución, con los mismos nombres y colores que las pestañas, el valor sobre la barra, título de eje con la unidad y el cuadro al pasar el cursor.
-- Funcionan con 2 o 3 soluciones. La tabla actual se queda como alternativa en texto; cada gráfica lleva una descripción accesible (`aria-label`) con sus valores.
+## Paso final · Comprobación y reporte
+- **Recorrido completo desde cero** (modo demo; modo real si hay Docker): colocar depósito → puntos → Siguiente (palomita) → agregar camiones por tipo → capacidad incoherente (aviso, bloqueo, «Cambiar a…») → Siguiente → Algoritmo → Ejecutar → Resultados → velocidades.
+- **Casos:** regresar y borrar todos los puntos (se quita la palomita y se bloquean los pasos siguientes); cargar un archivo con camiones sin tipo, con tipo raro e incoherente; «Cargar ejemplo» en ambos modos; recargar a medias; cerrar la pestaña con cambios (aviso); ocultar y ajustar ambos paneles en 1280×720 y 1440×900 (atribución de Esri visible, botones de avance visibles); `prefers-reduced-motion`.
+- Capturas en `ai/handoff/capturas/` (no se versionan).
+- `pytest` completo y pruebas de Node. Si arrancas la API o Valhalla, **apágalos antes de terminar**.
+- Escribe `ai/handoff/reporte.md`: resumen de 10 líneas al inicio; tabla por parte; bandas de tipo resultantes; límites del algoritmo y resultado de la comprobación con población 2 y 3; lista de **diferencias con Figma**; dudas; skills usadas y las que no existían. Cópialo a `ai/handoff/historial/reporte-04.md`, cambia **Estado** a «hecha» y haz el commit `docs(handoff): reporte tarea 04`.
+- Marca «REQUIERE REVISIÓN HUMANA»: carga de archivos (A5, B6), reglas locales de bloqueo frente a la factibilidad (B5), límites del algoritmo (C2) y Docker/Valhalla si lo usaste.
 
-**D3 · Descargar gráficas**
-- Cada gráfica (aptitud y las tres de comparación) tiene un botón «Descargar» (ícono de descarga, con nombre accesible) que guarda un **PNG**: fondo sólido, título de la gráfica y buena resolución. Nombres: `siruga-evolucion-aptitud.png`, `siruga-comparacion-tiempo.png`, `siruga-comparacion-costo.png`, `siruga-comparacion-distancia.png`.
-- Se genera con el propio `<canvas>` (sin librerías). En la vista en vivo el botón no aparece hasta que termina.
-
-**D4 · Animación de los camiones al terminar**
-- Cuando el algoritmo termina y se abre «Resultados», los camiones de la **solución mostrada** salen del depósito y recorren sus rutas sobre las líneas ya dibujadas. Al cambiar de pestaña de solución se reproduce la de esa solución. Un botón «Repetir recorrido» la vuelve a lanzar. Al recargar la página no se reproduce sola (las rutas se ven fijas como hoy).
-- Cada camión usa el ícono del camión del diseño en el color de su ruta. Todos avanzan con **el mismo reloj de la jornada**, visible en pantalla (HH:MM, desde la primera salida hasta el último regreso), así se ve quién sale antes y quién regresa más tarde.
-- La posición sale de los datos: `salida`, `llegadas`, `regreso`, el tiempo de servicio de cada punto (se calcula con `cost_parameters` y la demanda del escenario, sin valores fijos) y la geometría. Entre dos paradas el camión avanza por la geometría en proporción a la distancia; en cada punto se detiene su tiempo de servicio. Para ubicar cada parada en la geometría, usa el vértice más cercano, avanzando siempre hacia adelante (documenta la aproximación). Antes de su salida el camión no se ve; al regresar queda en el depósito.
-- La duración de toda la animación es una constante con nombre (`DURACION_ANIMACION_S` en `config.js`, valor inicial 20 s). Respeta `prefers-reduced-motion`: sin animación, con las rutas fijas.
-- Debe limpiarse bien al cambiar de vista o de solución (sin cuadros de animación colgados).
-- Pon la lógica de posición en un módulo aparte (`frontend/js/animacion.js`) con una función pura que dados una ruta y una hora devuelva la posición, para poder probarla. Si hay Node disponible, prueba esa función; si no, compruébala en el navegador y dilo.
-
-**D5 · Comprobación**
-- Modo demo y modo real con Valhalla: recorrido completo (escenario → resultados), las tres gráficas de comparación, las descargas (abre un PNG), la animación y el reloj.
-- Casos con 1 y con 2 soluciones (la vista debe mostrar bien las pestañas y ocultar «Comparar» con una sola).
-- Tamaños 1440×900 y 1280×720; capturas en `ai/handoff/capturas/` (no se versionan).
-- Commit: `feat(interfaz): gráficas de comparación, descarga y animación de camiones`.
-
-## Paso final · Reporte
-- `pytest` completo (con y sin Valhalla); si arrancas la API o Valhalla para probar, **apágalos antes de terminar**.
-- Escribe `ai/handoff/reporte.md`: resumen de 10 líneas al inicio; tablas por parte; la comparación **antes/después** y la tabla de calibración de `MIN_PUNTOS_MOVIDOS` con tu recomendación; decisiones con IDs del grafo; dudas; skills usados y los que no existían. Cópialo a `ai/handoff/historial/reporte-03.md`, cambia **Estado** de este archivo a «hecha» y haz el commit `docs(handoff): reporte tarea 03`.
-- Marca «REQUIERE REVISIÓN HUMANA»: la elección de los umbrales de la Parte B, el cambio de contrato (`llegadas`, Parte C) y el uso de Docker/Valhalla.
+## Para la Tarea 05 (no la hagas ahora)
+Recalibrar la demo para que el cierre de las 14:00 se note con cualquier ejecución (RA-22), actualizar `datos/README.md`, probar casos límite con Valhalla real (punto lejos de las calles, 1 o 2 camiones, escenario válido sin solución, archivo propio) y limpiar el repositorio (`.claude/`, archivos `stale-*`). Además, un **experimento de sensibilidad para la defensa**: con el escenario de la demo y las mismas semillas, correr el algoritmo con torneo 2, 3 y 5 y con λ = 1, 10 y 100, y entregar una tabla con la aptitud final y el tiempo de ejecución, sin cambiar los valores del motor (las constantes se sustituyen solo dentro del script). Sirve para apoyar con datos las decisiones del grafo.
