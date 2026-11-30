@@ -18,6 +18,9 @@ TIEMPO_ESPERA_S = 60.0
 OPCIONES_COSTEO: dict[str, Any] = {"costing": "auto", "costing_options": {"auto": {"shortest": True}}}
 # Valhalla 171: "No suitable edges near location" (un punto no se pudo ubicar en la red).
 ERROR_SIN_CALLE_CERCANA = 171
+# Valhalla 154: "Path distance exceeds the max distance limit" (un punto muy lejos, p. ej. en otra ciudad,
+# fuera de los tiles de Suchiapa). Se trata igual: se busca qué punto no se ubica (Tarea 05, Parte D).
+ERRORES_PUNTO_NO_UBICABLE = (ERROR_SIN_CALLE_CERCANA, 154)
 
 
 class ServicioNoDisponible(Exception):
@@ -79,7 +82,7 @@ class ClienteValhalla:
         try:
             distancia, tiempo = self._matriz(coords)
         except ServicioNoDisponible as error:
-            if getattr(error, "codigo_valhalla", None) != ERROR_SIN_CALLE_CERCANA:
+            if getattr(error, "codigo_valhalla", None) not in ERRORES_PUNTO_NO_UBICABLE:
                 raise
             distancia, tiempo = self._matriz_sin_ubicables(coords)
         return {"ubicaciones": ubicaciones, "distancia_km": distancia, "tiempo_base_min": tiempo}

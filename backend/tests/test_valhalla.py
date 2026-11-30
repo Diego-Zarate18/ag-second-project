@@ -91,7 +91,9 @@ def test_matrices_acepta_respuesta_concisa():
     assert resultado["tiempo_base_min"] == [[0.0, 2.0], [2.5, 0.0]]
 
 
-def test_punto_sin_calle_cercana_queda_en_null():
+@pytest.mark.parametrize("error", [(171, "No suitable edges near location"),
+                                   (154, "Path distance exceeds the max distance limit: 400000 meters")])
+def test_punto_sin_calle_cercana_queda_en_null(error):
     def manejador(peticion):
         cuerpo = json.loads(peticion.content)
         if peticion.url.path == "/locate":
@@ -101,7 +103,7 @@ def test_punto_sin_calle_cercana_queda_en_null():
                 {"edges": None},
             ])
         if len(cuerpo["sources"]) == 3:
-            return httpx.Response(400, json={"error_code": 171, "error": "No suitable edges near location"})
+            return httpx.Response(400, json={"error_code": error[0], "error": error[1]})
         return httpx.Response(200, json=respuesta_matriz([[0, 1.2], [1.3, 0]], [[0, 60], [90, 0]]))
 
     resultado = cliente_con(manejador).matrices(DEPOSITO, PUNTOS)

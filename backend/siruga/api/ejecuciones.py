@@ -57,12 +57,16 @@ def problemas_de_conexion(matrices: dict) -> list[dict]:
     """Un punto con ``null`` en su fila o columna no tiene camino: problema ``punto_sin_conexion``."""
     ubicaciones = matrices["ubicaciones"]
     distancia = matrices["distancia_km"]
+    n = len(ubicaciones)
+    falta = lambda k, j: distancia[k][j] is None or distancia[j][k] is None  # noqa: E731
+    # Un punto sin camino con nadie (p. ej. en otra ciudad) es el problema; los demás no se marcan por él.
+    aislados = {k for k in range(n) if n > 1 and all(falta(k, j) for j in range(n) if j != k)}
     problemas = []
     for k, pid in enumerate(ubicaciones):
         if pid == "DEPOT":
             continue
-        sin_camino = [ubicaciones[j] for j in range(len(ubicaciones))
-                      if j != k and (distancia[k][j] is None or distancia[j][k] is None)]
+        sin_camino = [ubicaciones[j] for j in range(n)
+                      if j != k and falta(k, j) and (k in aislados or j not in aislados)]
         if sin_camino:
             problemas.append({
                 "codigo": "punto_sin_conexion", "point_id": pid, "vehicle_id": None,
