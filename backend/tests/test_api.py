@@ -300,3 +300,9 @@ def test_interfaz_se_sirve_en_la_raiz(cliente):
     assert respuesta.status_code == 200
     assert "text/html" in respuesta.headers["content-type"]
 
+
+def test_estaticos_se_revalidan_en_cada_carga(cliente):
+    primera = cliente.get("/config.js")
+    assert primera.status_code == 200 and primera.headers["cache-control"] == "no-cache"
+    segunda = cliente.get("/config.js", headers={"If-None-Match": primera.headers["etag"]})
+    assert segunda.status_code == 304

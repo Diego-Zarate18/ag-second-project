@@ -43,6 +43,16 @@ class MotorNoDisponible(Exception):
     pass
 
 
+class Estaticos(StaticFiles):
+    """La interfaz con ``Cache-Control: no-cache``: el navegador revalida con ETag en cada carga (304 si no
+    cambió) y no se queda con un ``config.js`` viejo (Tarea 05, Parte E)."""
+
+    def file_response(self, *args, **kwargs):
+        respuesta = super().file_response(*args, **kwargs)
+        respuesta.headers["Cache-Control"] = "no-cache"
+        return respuesta
+
+
 def cargar_piezas(modo: str):
     """Devuelve (motor, rutas) según el modo."""
     if modo == "demo":
@@ -124,7 +134,7 @@ def crear_app(modo: str | None = None) -> FastAPI:
         return ejecucion.resultado
 
     if FRONTEND.is_dir():
-        app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
+        app.mount("/", Estaticos(directory=FRONTEND, html=True), name="frontend")
     return app
 
 
