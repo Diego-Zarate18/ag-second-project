@@ -1,274 +1,133 @@
-# Tarea 02 · Algoritmo: validación, simulación con tráfico, evaluación y genético
+# Tarea 03 · Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones
 
-**Estado:** hecha
-**Escrita:** 2026-11-29 · sesión de diseño · revisada contra el grafo 2.3 el mismo día
-**Rama:** `development`. Copia principal, sin worktree.
-**Grafo:** 2.3 · **Contrato:** `ai/contrato.md` v1
-**Skills:** `/ponytail` (nivel full). Sin skills de diseño.
-**Dispositivo:** las Partes A–C son Python puro y corren en cualquier equipo. La Parte D necesita Windows con Docker Desktop (WSL2) y PowerShell, para Valhalla.
+**Estado:** pendiente
+**Escrita:** 2026-11-29 · sesión de diseño
+**Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte, como en la Tarea 02).
+**Grafo:** 2.4 · **Contrato:** `ai/contrato.md` v1.1
+**Skills:** `/ponytail` (nivel full). En la Parte D, de las skills de CLAUDE.md (regla 8) usa las que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte (en la Tarea 01 no existían `/ui-ux-pro-max`, `/impeccable`, `/animate` ni `/improve-animations`). Estos elementos **no están en Figma**: no modifiques el archivo de Figma; reutiliza los tokens y componentes de `DESIGN.md` y `frontend/css/`. Code Connect no se intenta (la Tarea 01 comprobó que el plan no permite publicar).
+**Dispositivo:** Partes A–C: Python puro con los datos de ejemplo; la medición con la demo real y la Parte D en modo real necesitan Windows con Docker Desktop y Valhalla (los tiles ya están construidos: basta `docker compose -f valhalla\docker-compose.yml up -d`).
 
-Eres el desarrollador del **motor de optimización** de SIRUGA: valida el escenario, simula los
-recorridos con tráfico, evalúa soluciones y ejecuta el algoritmo genético. Python puro y sin red.
-La interfaz, la API y Valhalla ya existen (Tarea 01, en modo demo); tu trabajo es el motor real y
-conectarlo. Lee también `ai/handoff/historial/reporte-01.md` (sobre todo «Dudas»): ahí está lo que la
-Tarea 01 dejó abierto.
+## Por qué existe esta tarea
 
-## Qué es SIRUGA, en breve
-Decide **qué camiones de recolección de basura se envían, a qué hora sale cada uno y qué ruta sigue**,
-minimizando tiempo total, costo total y distancia total, con tráfico por franja horaria. Es un
-problema de rutas con capacidad y tiempos dependientes del tráfico (TD-CVRP): un depósito (que
-también es el sitio de descarga), flota heterogénea, demandas indivisibles, **un solo viaje por
-camión**, y una jornada que cierra (14:00 por defecto).
+Al medir las tres mejores soluciones con el motor de la Tarea 02 y los datos de ejemplo (35 ubicaciones, semillas 1 y 2, mismo resultado en ambas) salió esto:
+
+| | Aptitud | Tiempo | Costo | Distancia | Diferencia con la 1 |
+|---|---|---|---|---|---|
+| Solución 1 | 0.5383 | 468.84 min | $6,649.91 | 57.28 km | — |
+| Solución 2 | 0.5383 | 468.84 min | $6,649.91 | 57.28 km | **Ninguna**: mismas rutas, cambia V4 por V1 (dos compactos idénticos) |
+| Solución 3 | 0.5383 | 468.88 min | $6,653.33 | 57.30 km | Comparte 34 de 37 tramos: solo reordena unas paradas |
+
+Es decir, la interfaz mostraría **una sola solución repetida tres veces**. El grafo 2.4 lo corrige con dos reglas:
+
+- **BC-R19 (revisada):** cambiar un camión por otro de iguales características no genera otra solución.
+- **BC-R21 (nueva):** las tres mejores deben repartir los puntos de forma distinta entre sí.
+
+Además se agregan: la hora de llegada a cada punto en el resultado (contrato v1.1), gráficas de comparación, descarga de gráficas y la animación de los camiones al terminar.
+
+## Alcance (cerrado)
+
+Solo estas cinco cosas, en este orden:
+
+1. **A** Medir cómo se parecen las tres mejores **antes** de cambiar nada.
+2. **B** Regla de las tres mejores (BC-R19 revisada y BC-R21) y medición **después**.
+3. **C** Hora de llegada por punto (`llegadas`) en el resultado.
+4. **D** Interfaz: títulos y valores al pasar el cursor en la gráfica de aptitud, gráficas de barras de comparación, descarga de gráficas como imagen y animación de los camiones.
+5. **E** Reporte.
+
+No agregues nada más: sin cancelar ejecución, sin base de datos, sin exportar a CSV o PDF, sin animación mientras corre el algoritmo, sin gráfica contra la referencia, sin cambios en Figma.
 
 ## Lectura obligatoria
-1. `CLAUDE.md` y `ai/README.md` (reglas y método).
-2. `ai/contrato.md` — **la forma exacta de tus entradas y salidas.** Entrada: `Escenario` (§1) y
-   `Matrices` (§2). Salida: `Resultado` (§4). Interfaz: §7. Los modelos están en
-   `backend/siruga/contrato.py` y los ejemplos en `datos/`.
-3. `SIRUGA_grafo_conocimiento.json` — **léelo completo y con calma; es la especificación del
-   algoritmo.** Secciones clave: `formal_model`, `knowledge_base` (BC-H01…H14, BC-R01…R20),
-   `genetic_algorithm`, `reference_values` (incluido `departure_check`) y
-   `technical_debts_and_validation` (pruebas de aceptación). `backend/tests/test_entorno.py` muestra
-   cómo se lee el grafo desde las pruebas.
+1. `CLAUDE.md` y `ai/README.md`.
+2. `ai/contrato.md` **v1.1**: los cambios están en §4 (`llegadas`, «hasta 3 soluciones con reparto distinto», aptitud con 4 decimales).
+3. `SIRUGA_grafo_conocimiento.json` **2.4**: reglas BC-R19 y BC-R21, `genetic_algorithm.best_archive` y `canonical_form`, `data_contract.outputs` (`top_three_individuals`, `per_vehicle_route`, `comparison_charts`, `chart_download`, `route_animation`) y `metadata.changelog_v2_4`.
+4. `ai/handoff/historial/reporte-02.md` (sobre todo Dudas 6 y 13), `PRODUCT.md`, `DESIGN.md`.
+5. El código que vas a tocar: `backend/siruga/genetico/algoritmo.py` (archivo y poda), `genetico/parametros.py`, `motor.py` (`_solucion`), `contrato.py`, `frontend/js/graficas.js`, `vistas/resultados.js`, `vistas/comparar.js`, `mapa.js`.
 
-## Reglas específicas de esta tarea
-- Escribes en `backend/siruga/` (el motor y sus módulos) y en `backend/tests/`. De la Tarea 01 solo
-  tocas lo mínimo para enganchar el motor (Parte D).
-- **No edites el grafo ni `contrato.md`.** Si algo del grafo es ambiguo, contradictorio o imposible
-  de implementar tal cual, **no lo resuelvas en silencio**: toma la decisión más simple, déjala en
-  «Dudas» del reporte con el ID del hecho o la regla, y sigue (si bloquea del todo, párate ahí y
-  repórtalo).
-- Nada de valores fijos en el código: 6:00, 9:00, 14:00, 15 min, 200, 500, 0.85, 0.20, λ = 10,
-  torneo de 3… todo sale del escenario o de una constante con nombre y comentario.
-  - **Salen del escenario** (`contrato.md` §1): `workday`, `traffic_profile`, `cost_parameters`,
-    `objective_weights`, `vehicles` y, en `genetic_algorithm`, `population_size`, `generations`,
-    `crossover_probability` y `mutation_probability`.
-  - **El contrato no los trae**, así que van como constantes con nombre en un solo módulo
-    (`genetico/parametros.py`), con el valor de `genetic_algorithm.default_parameters` del grafo:
-    `tournament_size` (3), `initial_heuristic_share` (0.2) y `penalty_lambda` (10). Anótalo en
-    «Dudas» (el contrato no puede cambiarse desde aquí).
-  - Las cifras de `datos/ejemplo_resultado.json` son de **ilustración** (Dudas 1 de la Tarea 01:
-    sus aptitudes no se derivan de sus referencias). No intentes reproducirlas.
-- Sin dependencias nuevas salvo que hagan falta de verdad (`numpy` solo con una medición que lo
-  justifique, en el reporte).
-- **Determinista con semilla**: un `random.Random(semilla)` propio, nunca el generador global.
-  Mismo escenario + mismas matrices + misma semilla ⇒ mismo resultado.
+## Reglas específicas
+- **No edites el grafo ni `ai/contrato.md`**: ya están actualizados (2.4 y v1.1). Sí actualizas `backend/siruga/contrato.py` y los ejemplos de `datos/` para que cuadren. Si algo no cuadra o falta, decide lo más simple y anótalo en «Dudas».
+- Sin dependencias nuevas. Chart.js, Leaflet y los íconos ya están en `frontend/vendor/`; la descarga usa el propio `<canvas>`.
+- Nada de valores fijos: lo que no venga del escenario va en una constante con nombre y comentario (`genetico/parametros.py` para el motor, `frontend/config.js` para la interfaz).
+- Mantén el motor determinista con semilla.
 - Mensajes para el usuario en español.
-
-## Estructura sugerida (puedes ajustarla, justificando)
-```text
-backend/siruga/
-  motor.py            fachada: validar(...) y ejecutar(...)  (contrato §7)
-  validacion.py  tiempo.py  simulacion.py  decodificador.py  evaluacion.py
-  genetico/  individuo.py  inicializacion.py  cruce.py  mutacion.py  reparacion.py
-             poda.py  archivo.py  algoritmo.py
-backend/tests/        una prueba por cada comportamiento descrito abajo
-```
+- Un commit por parte (A, B, C, D) y `pytest` verde en cada uno. Nunca `git push`.
 
 ---
 
-## Parte A — Validación previa (F1)
+## Parte A — Medición «antes»
 
-`motor.validar(escenario: dict) -> list[dict]` devuelve los **problemas** de `contrato.md` §3 que
-se pueden detectar **sin matrices**: `sin_deposito`, `sin_puntos`, `sin_vehiculos`,
-`coordenadas_invalidas`, `demanda_invalida`, `capacidad_invalida`, `jornada_invalida`,
-`perfil_trafico_invalido`, `pesos_invalidos`, `punto_excede_capacidad` (BC-R10),
-`flota_insuficiente` y `punto_fuera_de_jornada` (BC-R11).
+**No cambies el motor hasta terminar esta parte.**
 
-- Devuelve **todos** los problemas que encuentre, no solo el primero, cada uno con `mensaje` en
-  español y `detalle` como en el contrato.
-- `punto_fuera_de_jornada` necesita tiempos: aquí solo puede comprobarse con una **cota inferior**
-  (p. ej., tiempo de servicio + el tiempo mínimo posible). La comprobación exacta con matrices la
-  hace `ejecutar` al empezar (ver Parte C). Documenta qué cota usas.
-- Reglas exactas de `feasibility_prechecks` en el grafo: regresar **exactamente** a la hora de
-  cierre es válido (`<=`), y la comprobación se hace con la salida más temprana permitida (por
-  FIFO basta probar esa). Las franjas deben cubrir 00:00–24:00 sin huecos ni traslapes (eso es
-  `perfil_trafico_invalido`).
-- `punto_excede_capacidad` y `flota_insuficiente` son las dos condiciones de BC-R10: un punto contra el
-  camión más grande, y la demanda total contra la suma de capacidades.
-- Qué significa «incoherente» en `jornada_invalida` (p. ej., cierre antes o igual que el inicio de
-  la ventana, fin de ventana antes que el inicio) lo decides tú; déjalo en «Dudas».
+1. Crea `backend/siruga/diversidad.py` con funciones **solo de medición** (puras, sin tocar el algoritmo):
+   - `clave_camion(vehiculo)`: tupla `(capacity_kg, fuel_empty_l_km, fuel_increase_l_km_per_kg, fixed_dispatch_cost_mxn, crew_cost_per_hour_mxn)`. Dos camiones con la misma clave son **equivalentes**.
+   - `rutas_identicas(a, b)`: mismas secuencias de puntos hechas por camiones equivalentes, sin importar el orden de los bloques ni los ids.
+   - `mismo_reparto(a, b)`: los grupos de puntos (cada ruta como conjunto, sin orden) coinciden.
+   - `puntos_movidos(a, b)`: cuántos puntos habría que cambiar de ruta para convertir un reparto en el otro. Aproxímalo emparejando cada ruta de `a` con la ruta de `b` con la que más puntos comparte (sin repetir); los puntos fuera de esas coincidencias son los movidos. Documenta la aproximación.
+   - `tramos_compartidos(a, b)`: cuántos tramos consecutivos (incluidos los del depósito) tienen en común, y el total de `a`.
+2. Crea `scripts/medir_parecido.py` con opciones `--escenario`, `--matrices` (archivo) o `--valhalla` (URL, para pedir las matrices como lo hace la API), y `--semillas` (por defecto 1 a 5). Para cada semilla ejecuta `motor.ejecutar` y escribe una tabla en Markdown con:
+   - por solución: aptitud, tiempo, costo, distancia, camiones enviados;
+   - por cada par de soluciones: rutas idénticas (sí/no), mismo reparto (sí/no), puntos movidos, tramos compartidos (n/N), diferencia porcentual en tiempo, costo y distancia, y **cuántas de las tres variables difieren más de 1 %**.
+3. Córrelo con dos escenarios: `datos/ejemplo_escenario.json` con `datos/ejemplo_matrices.json` (matrices **sintéticas**) y `datos/demo_suchiapa.json` con Valhalla real encendido. Compara tu resultado del ejemplo con la tabla de arriba (debe coincidir; si no, dilo).
+4. Guarda la salida en `ai/handoff/historial/medicion-03-antes.md` y haz el commit `feat(diversidad): medición del parecido entre las tres mejores`.
 
-**Pruebas:** un escenario válido da lista vacía; cada código se provoca con un caso mínimo; varios
-problemas a la vez salen todos; el límite exacto del cierre se acepta y un segundo más se rechaza.
+**Pruebas:** cada función de medición con casos hechos a mano (dos soluciones iguales salvo el id de un camión equivalente; una con paradas reordenadas; una con un punto movido; una con repartos totalmente distintos).
 
-## Parte B — Simulación con tráfico y evaluación (F2)
+## Parte B — Regla de las tres mejores (BC-R19 revisada y BC-R21) — **REQUIERE REVISIÓN HUMANA** (elección de umbrales)
 
-Es el corazón del sistema: de aquí depende todo lo demás. Impleméntalo **exactamente como lo
-define el grafo** (`formal_model`, BC-R04…R09, BC-R17, BC-R18, `departure_decoder`,
-`normalization`).
+1. **Forma canónica con camiones equivalentes.** La forma canónica usa `clave_camion` en lugar del `vehicle_id`. Esto afecta la poda (menos clones en la población) y el archivo. El individuo conserva su `vehicle_id` real para el resultado. Verifica que el tiempo de ejecución no empeore de forma notable y repórtalo.
+2. **Archivo de candidatas.** El archivo guarda las `TAMANO_ARCHIVO_CANDIDATAS` mejores soluciones factibles con forma canónica distinta (valor inicial 30; ajústalo si la medición lo pide y justifícalo). Una solución penalizada nunca entra.
+3. **Selección final** (función `elegir_mejores` en el motor): la primera es la de mayor aptitud; recorre la lista ordenada por aptitud y toma la primera cuyo reparto difiere del de cada una ya elegida, hasta tener 3 o agotar la lista. **No hay umbral de calidad.** Puede haber 1, 2 o 3 soluciones; `estado` sigue siendo `con_solucion`.
+4. **Mínimo de puntos movidos.** Constante `MIN_PUNTOS_MOVIDOS`, **valor inicial 1** (basta con «otro reparto»). Una candidata se acepta solo si `puntos_movidos` frente a cada ya elegida es ≥ ese valor.
+5. **Medición «después».** Repite la medición de la Parte A con los mismos escenarios y semillas. Guarda `ai/handoff/historial/medicion-03-despues.md`. Luego corre una tabla de calibración con `MIN_PUNTOS_MOVIDOS` = 1, 2, 3 y 5: cuántas soluciones salen, la aptitud de la 2.ª y la 3.ª frente a la 1.ª, puntos movidos y en cuántas de las tres variables (tiempo, costo, distancia) difieren más de 1 %. **No cambies el valor final tú**: déjalo en 1, entrega la tabla y escribe una recomendación con su razón. La decisión es del usuario.
+6. **Pruebas:**
+   - dos camiones equivalentes intercambiados cuentan como la misma solución;
+   - reordenar paradas no genera otra solución; mover un punto a otra ruta sí (con mínimo 1);
+   - con un mínimo mayor se rechazan las que mueven menos puntos;
+   - si no hay suficientes distintas, el resultado trae menos de 3 y valida contra `contrato.py`;
+   - la primera siempre es la de mayor aptitud y el orden es descendente;
+   - una penalizada nunca aparece; misma semilla ⇒ mismo resultado.
+   - Ajusta las pruebas anteriores que suponían 3 soluciones.
+7. Commit: `feat(motor): tres mejores soluciones con reparto distinto`.
 
-1. **Recorrido de una ruta** (`simulacion.py`): dado un camión, su lista de puntos, una hora de
-   salida, las matrices y el perfil de tráfico, calcula la llegada a cada punto, el servicio
-   (`service_time_fixed_min + service_time_min_per_kg × kg`), la hora de regreso, la distancia, el
-   combustible y el costo. Reglas que **no se pueden fallar**:
-   - El tráfico multiplica el tiempo base por el factor de la franja **en la que se recorre** el
-     tramo; si un tramo cruza el límite entre franjas, se parte (la porción en cada franja usa su
-     factor). La distancia **no** cambia con el tráfico.
-   - **Salir más tarde nunca produce una llegada más temprana** en el mismo tramo.
-   - El combustible depende de la **carga con la que sale de cada ubicación** (BC-R18,
-     `carga_tramo`): del depósito sale vacío; al salir de un punto lleva la basura recogida hasta
-     ese punto **inclusive**; el tramo de regreso al depósito lleva toda la carga de la ruta.
-     Combustible del tramo a→b = `d_ab × (fuel_empty_l_km + fuel_increase_l_km_per_kg × carga)`.
-   - Costo de un camión enviado = costo fijo + combustible × precio + tripulación × horas
-     (de salida a regreso). Un camión no enviado cuesta 0.
-   - Las matrices son **dirigidas**; `null` es error, nunca cero.
-2. **Decodificador de hora de salida** (`decodificador.py`, BC-R17): para una ruta, prueba **todas**
-   las salidas permitidas (`departure_window_start` a `departure_window_end` cada `step_minutes`),
-   descarta las que regresan después del cierre, elige la de **menor duración**, y en empate la
-   **más temprana**. Si ninguna sirve, usa la más temprana y marca el retraso. (Es exacto porque
-   los camiones no interactúan entre sí.)
-3. **Evaluación** (`evaluacion.py`): `T_total` (min), `C_total` (MXN), `D_total` (km) de la flota;
-   `F = w_t·T/T_ref + w_c·C/C_ref + w_d·D/D_ref`; aptitud `A = 1/(1+F)`; con penalización
-   `F_pen = F + λ·V`, donde `V = Σ(exceso_kg_i / C_i) + Σ(retraso_min_i) / 60` (λ = `penalty_lambda`).
-   - Regla de factibilidad (BC-R15): una solución válida siempre gana a una inválida; entre válidas
-     gana la de menor `F`; entre inválidas, la de menor `F_pen`.
-   - El grafo define `A` para soluciones factibles. Para las inválidas usa `A = 1/(1+F_pen)`, de
-     modo que `peor` en `evolucion` pueda mostrar las penalizadas (`penalty_note`). Es una decisión
-     tuya a documentar en «Dudas». Las referencias
-   `T_ref`, `C_ref`, `D_ref` salen **una vez por ejecución** de una solución determinista del
-   **vecino más cercano** (puede ser infeasible; el grafo explica por qué no es circular).
-4. **Rendimiento:** una evaluación se repite ~100,000 veces por ejecución (200 individuos × 500
-   generaciones, más hijos). Mide y, si hace falta, usa memoización por `(camión, ruta)`. Meta
-   orientativa (no viene del grafo): una ejecución completa con 35 puntos en **menos de ~2 minutos** en
-   un portátil normal; reporta el tiempo real, sea cual sea.
+## Parte C — Hora de llegada por punto (contrato v1.1)
 
-**Pruebas (obligatorias, con valores calculados a mano en el propio archivo de pruebas).** Para el
-avance por franjas puedes usar `reference_values.departure_check` del grafo: 3 h de manejo en flujo
-libre salen a las 9:00 y regresan a las 12:36 (3.6 h); a las 6:00 regresan a las 10:00 (4.01 h);
-4 h salen a las 9:00 y regresan a las 13:56. Pruebas:
-la misma ruta tarda más en hora pico y mide lo mismo; salir más tarde nunca llega antes; un tramo
-que cruza franjas; costo de un caso pequeño (1 camión, 2 puntos) calculado a mano; el decodificador
-contra probar las salidas una por una; una ruta larga donde salir a las 9:00 incumpliría el cierre
-y el decodificador elige otra salida; carga por tramo; una matriz asimétrica da tiempos distintos de ida y de vuelta; `null` en matriz
-levanta error de conectividad (BC-R09), nunca se trata como cero.
+1. `ejecutar` agrega `llegadas` a cada camión de `soluciones` y de `mejor_no_valida`: la hora de llegada a cada punto en `"HH:MM"`, misma longitud y orden que `puntos`, **antes del servicio**, redondeada al minuto más cercano. Usa los tiempos que `recorrer` ya calcula y el mismo formato de hora que `salida` y `regreso` (con el mismo manejo de horas después de las 24:00).
+2. Actualiza `contrato.py` (`CamionRuta.llegadas`, con validación de que su longitud sea la de `puntos`), `motor_demo.py` y `datos/ejemplo_resultado*.json`, para que todo valide.
+3. Comprueba que la aptitud sale con 4 decimales en `soluciones`, `evolucion` y `progreso` (el contrato v1.1 lo fija).
+4. **Pruebas:** `llegadas` de una ruta hecha a mano con tráfico; coherencia (primera llegada ≥ salida, última llegada ≤ regreso, orden creciente); validación contra `contrato.py`.
+5. Commit: `feat(contrato): hora de llegada por punto en el resultado`.
 
-## Parte C — Algoritmo genético y fachada `ejecutar` (F3)
+## Parte D — Interfaz
 
-Impleméntalo **tal como lo define `genetic_algorithm`** en el grafo: codificación por bloques
-`V2:[P03,P01] | V5:[P02,P05,P04]` (la hora de salida **no** es un gen: la calcula el
-decodificador), inicialización (con la proporción heurística de `default_parameters`), selección
-por torneo, **cruce por rutas** con sus casos borde (`crossover_steps`), las **cuatro mutaciones**
-(M1 intercambio, M2 inversión, M3 reubicación, M4 enviar/retirar camión) con
-`mutation_type_selection`, **reparación** (primero capacidad, luego jornada moviendo el último
-punto), **penalización**, **poda (μ+λ)** con eliminación de duplicados por **forma canónica**
-(BC-R19), **elitismo** y **archivo de mejores** (top 3 con rutas diferentes, solo factibles).
+Mismo estilo que la Tarea 01 (`DESIGN.md`, `frontend/css/`). Sin librerías nuevas.
 
-Detalles que se pierden fácil:
-- Mejor, peor y promedio de aptitud de cada generación se miden **después de la mutación y antes
-  de la poda**, sobre padres + hijos (`generation_metrics`).
-- Después de **cada** operador, todo punto aparece exactamente una vez y ningún camión está en dos
-  rutas. La reparación **siempre termina** (límite de movimientos).
-- Una solución penalizada **nunca** entra al archivo de mejores.
-- Parámetros: `population_size`, `generations`, probabilidades y pesos salen del escenario;
-  `tournament_size`, `initial_heuristic_share` y λ son constantes con nombre (ver «Reglas»).
-- La cruza se aplica con `crossover_probability`; si no hay cruza, los hijos son copias de los padres.
-  La mutación se aplica a cada hijo con `mutation_probability`, y el tipo (M1–M4) se elige con la
-  misma probabilidad; si el tipo no aplica, se elige otro (`mutation_type_selection`).
-- Casos de M4 y de la cruza: sigue `operators.mutation_types` y `operators.crossover_steps` al pie de
-  la letra (retirar no aplica con un solo camión enviado; enviar no aplica sin camiones libres o si la
-  ruta más larga tiene un solo punto).
-- Reparación: **máximo 2 × el número de puntos** en movimientos por solución; si falla, se penaliza.
-- Poda: se juntan padres e hijos, se quitan repetidas (misma forma canónica) y se conservan las
-  mejores `population_size` por la regla de factibilidad; **si quedan menos, se completan con
-  soluciones nuevas al azar**. Criterio de paro: número fijo de generaciones.
+**D1 · Gráfica de aptitud** (`graficas.js`; la misma en vivo y en Resultados)
+- Títulos de ejes: «Generación» (horizontal) y «Aptitud (más alto es mejor)» (vertical).
+- Al pasar el cursor: un cuadro con la generación y los valores de **mejor**, **promedio** y **peor** (3 decimales). Debe funcionar con el cursor en cualquier lugar de la gráfica, no solo sobre el punto exacto.
+- La gráfica en vivo sigue sin animarse (decisión de la Tarea 01).
 
-**La fachada** (`motor.py`, `contrato.md` §7):
+**D2 · Gráficas de comparación** (vista «Comparar»)
+- Tres gráficas de barras, una por variable: tiempo total (min), costo total (MXN) y distancia total (km). Una barra por solución, con los mismos nombres y colores que las pestañas, el valor sobre la barra, título de eje con la unidad y el cuadro al pasar el cursor.
+- Funcionan con 2 o 3 soluciones. La tabla actual se queda como alternativa en texto; cada gráfica lleva una descripción accesible (`aria-label`) con sus valores.
 
-```python
-def validar(escenario: dict) -> list[dict]: ...
-def ejecutar(escenario: dict, matrices: dict, al_progresar=None, semilla=None) -> dict: ...
-```
+**D3 · Descargar gráficas**
+- Cada gráfica (aptitud y las tres de comparación) tiene un botón «Descargar» (ícono de descarga, con nombre accesible) que guarda un **PNG**: fondo sólido, título de la gráfica y buena resolución. Nombres: `siruga-evolucion-aptitud.png`, `siruga-comparacion-tiempo.png`, `siruga-comparacion-costo.png`, `siruga-comparacion-distancia.png`.
+- Se genera con el propio `<canvas>` (sin librerías). En la vista en vivo el botón no aparece hasta que termina.
 
-`ejecutar` devuelve el `Resultado` de `contrato.md` §4 **sin geometrías**:
-- Al empezar, hace la comprobación **exacta** de `punto_fuera_de_jornada` con las matrices (ida y
-  vuelta, con tráfico, con la salida más temprana). Si falla, **no ejecuta**: lanza una excepción
-  propia `EscenarioImposible` que lleva la lista de problemas (BC-R20: «escenario imposible», no
-  «no se encontró solución válida»). La API de la Tarea 01 todavía no la conoce: se engancha en la
-  Parte D.
-- Por cada generación llama `al_progresar({...})` con el `data` de `contrato.md` §5 (`generacion`,
-  `total_generaciones`, `aptitud_mejor/promedio/peor` y, si los tienes baratos, tiempo, costo,
-  distancia y camiones del mejor).
-- Al final: `estado: "con_solucion"` con hasta 3 soluciones factibles de rutas diferentes
-  ordenadas por aptitud, o `estado: "sin_solucion_valida"` con `mejor_no_valida` (la mejor por la regla de factibilidad) y sus
-  `violaciones`, de los tipos `regreso_tardio`, `capacidad_excedida`, `punto_sin_atender` y
-  `punto_repetido` (`contrato.md` §4). Nunca afirmes que no existe solución (BC-R20). Los dos finales son distintos y la interfaz los trata distinto.
-- `referencias`, `evolucion` (1…G) y `no_enviados` completos. Cifras a 2 decimales; `regreso` se redondea **hacia
-  arriba** al minuto; la factibilidad se juzga con el valor exacto.
+**D4 · Animación de los camiones al terminar**
+- Cuando el algoritmo termina y se abre «Resultados», los camiones de la **solución mostrada** salen del depósito y recorren sus rutas sobre las líneas ya dibujadas. Al cambiar de pestaña de solución se reproduce la de esa solución. Un botón «Repetir recorrido» la vuelve a lanzar. Al recargar la página no se reproduce sola (las rutas se ven fijas como hoy).
+- Cada camión usa el ícono del camión del diseño en el color de su ruta. Todos avanzan con **el mismo reloj de la jornada**, visible en pantalla (HH:MM, desde la primera salida hasta el último regreso), así se ve quién sale antes y quién regresa más tarde.
+- La posición sale de los datos: `salida`, `llegadas`, `regreso`, el tiempo de servicio de cada punto (se calcula con `cost_parameters` y la demanda del escenario, sin valores fijos) y la geometría. Entre dos paradas el camión avanza por la geometría en proporción a la distancia; en cada punto se detiene su tiempo de servicio. Para ubicar cada parada en la geometría, usa el vértice más cercano, avanzando siempre hacia adelante (documenta la aproximación). Antes de su salida el camión no se ve; al regresar queda en el depósito.
+- La duración de toda la animación es una constante con nombre (`DURACION_ANIMACION_S` en `config.js`, valor inicial 20 s). Respeta `prefers-reduced-motion`: sin animación, con las rutas fijas.
+- Debe limpiarse bien al cambiar de vista o de solución (sin cuadros de animación colgados).
+- Pon la lógica de posición en un módulo aparte (`frontend/js/animacion.js`) con una función pura que dados una ruta y una hora devuelva la posición, para poder probarla. Si hay Node disponible, prueba esa función; si no, compruébala en el navegador y dilo.
 
-**Pruebas de aceptación.** `technical_debts_and_validation.acceptance_tests` tiene 25 pruebas. Esta es
-la asignación; implementa como pruebas automáticas **todas las de las Partes A, B y C**:
+**D5 · Comprobación**
+- Modo demo y modo real con Valhalla: recorrido completo (escenario → resultados), las tres gráficas de comparación, las descargas (abre un PNG), la animación y el reloj.
+- Casos con 1 y con 2 soluciones (la vista debe mostrar bien las pestañas y ocultar «Comparar» con una sola).
+- Tamaños 1440×900 y 1280×720; capturas en `ai/handoff/capturas/` (no se versionan).
+- Commit: `feat(interfaz): gráficas de comparación, descarga y animación de camiones`.
 
-| # | Prueba del grafo | Dónde |
-|---|---|---|
-| 1 | Rutas alternativas y menor distancia | Valhalla: no es de esta tarea |
-| 2 | Sentidos únicos y asimetría `d(a,b) ≠ d(b,a)` | B (matriz asimétrica en el motor); medir en Valhalla real queda en D |
-| 3 | Ubicaciones sin conexión | B (`null` → error de conectividad) |
-| 4 | Ningún camión excede su capacidad | C |
-| 5 | Cada punto exactamente una vez tras cada operador | C |
-| 6 | Tres resultados factibles, rutas diferentes, ordenados por aptitud | C |
-| 7 | Mejor, peor y promedio después de mutación y antes de poda | C |
-| 8 | Valhalla indisponible | ya cubierta en la Tarea 01 |
-| 9 | Misma ruta tarda más en hora pico y mide lo mismo | B |
-| 10 | Salir más tarde nunca llega antes (FIFO) | B |
-| 11 | Ninguna solución sale fuera de la ventana ni regresa tarde | C |
-| 12 | Costo contra un caso pequeño a mano | B |
-| 13 | Sin camiones enviados sin ruta ni al revés | C |
-| 14 | Favorecer un objetivo con su peso lo mejora | C |
-| 15 | Ruta larga: salir a las 9:00 incumple el cierre y el decodificador elige otra | B |
-| 16 | Tras cada cruza, ningún camión en dos rutas | C |
-| 17 | La reparación termina; una penalizada nunca entra al archivo | C |
-| 18 | M4 nunca deja puntos sin asignar ni camiones sin ruta | C |
-| 19 | Decodificador contra probar las 13 salidas una por una | B |
-| 20 | Validación acepta regresar a las 14:00 exactas y rechaza el punto imposible | A |
-| 21 | Perfil de tráfico cubre 00:00–24:00 sin huecos | A (la parte de la interfaz es de la Tarea 01) |
-| 22 | Progreso por SSE generación por generación | D (en vivo) |
-| 23 | Guardar y cargar devuelven el mismo escenario | Tarea 01 |
-| 24 | La distancia dibujada coincide con la de la matriz | D, si es barato; si no, queda para validación visual |
-| 25 | La interfaz distingue «escenario imposible» de «no se encontró solución válida» | validación visual |
-
-Además de las del grafo, escribe estas:
-- mismo `semilla` ⇒ mismo resultado; distinta semilla ⇒ puede diferir;
-- un escenario chico con óptimo conocido (p. ej. 4–5 puntos, 2 camiones, resuelto a mano o por
-  fuerza bruta en la propia prueba) donde el algoritmo lo encuentra;
-- escenario sin solución factible ⇒ `sin_solucion_valida` con la violación correcta;
-- `ejecutar` con `datos/ejemplo_escenario.json` y `datos/ejemplo_matrices.json` (los dejó la Tarea 01;
-  las matrices son **sintéticas**, Haversine × 1.3) termina y devuelve un resultado que **valida
-  contra `contrato.py`**. Usa además matrices chicas hechas a mano.
-
----
-
-## Parte D — Conectar el motor y calibrar la demostración
-
-1. **Enganche:** con `SIRUGA_MODO=real`, la API (Tarea 01) importa `siruga.motor`. Comprueba que el
-   flujo completo funciona de punta a punta con **Valhalla encendido**: escenario → validar →
-   matrices → `ejecutar` con progreso por SSE → geometrías → resultado. Hoy `api/ejecuciones.py` convierte cualquier excepción de `ejecutar` en `servicio_no_disponible`:
-   **haz que capture `EscenarioImposible` y emita el error `escenario_imposible` con sus `problemas`**
-   (`contrato.md` §5). Sin Valhalla en esta máquina: `valhalla\preparar.ps1` (la primera vez los tiles
-   tardan ~19 min) y `docker compose -f valhalla\docker-compose.yml up -d`. Corrige solo lo necesario
-   en `api/`; si hay una diferencia entre lo que devuelve el motor y `contrato.md`, el contrato
-   manda y el motor se ajusta (si el contrato estorba, a «Dudas»).
-2. **Escenario de demostración (TD-22):** calibra `datos/demo_suchiapa.json` con el algoritmo real
-   para que **el cierre de las 14:00 apriete de verdad** y la hora de salida importe (un camión
-   grande casi lleno de 12,000 kg con ~30 puntos pasa de ~210 min de servicio; ver
-   `reference_values.zone.demo_scenario_guidance`). Ajusta cantidad de puntos (30–40) y demandas;
-   deja constancia de los números finales en el reporte. Hoy tiene 34 puntos y 22,910 kg con 5 camiones
-   (38,000 kg). **Criterio de aceptación del grafo (`demo_scenario_guidance.check`):** al menos una
-   ruta debe incumplir el cierre si sale a las 9:00 (RA-22). Cambia el script
-   `scripts/generar_demo.py` y regenera, en lugar de editar el JSON a mano; si cambias coordenadas
-   necesitas Valhalla encendido. Mantén pasando `backend/tests/test_generar_demo.py`.
-3. **Aceptación:** con la tabla de la Parte C, marca en el reporte cuáles de las 25 pasan, cuáles
-   quedan para validación visual y cuáles no se pudieron. Incluye `pytest -m valhalla`.
-4. **Tiempo real:** una ejecución completa (200 × 500, 35 puntos) y su duración, medida en esta
-   máquina.
-
-## Paso final · Comprobaciones y reporte
-- `pytest` completo; arranca la API en modo real, ejecuta el escenario de demostración y **apaga
-  los servidores** antes de terminar.
-- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tablas de lo hecho por parte,
-  decisiones con IDs del grafo, dudas y contradicciones del grafo, skills usados), cópialo a
-  `ai/handoff/historial/reporte-02.md`, cambia **Estado** de este archivo a «hecha» y haz el commit
-  `docs(handoff): reporte tarea 02`. Un commit por parte (A, B, C, D) y `pytest` verde en cada uno;
-  nunca `git push`. Escribe «REQUIERE REVISIÓN HUMANA» junto a todo lo que toque el
-  cálculo de **costos**, las reglas de **factibilidad** o el **decodificador de salida** (y, por
-  CLAUDE.md, lo que toque Docker/Valhalla o el contrato).
+## Paso final · Reporte
+- `pytest` completo (con y sin Valhalla); si arrancas la API o Valhalla para probar, **apágalos antes de terminar**.
+- Escribe `ai/handoff/reporte.md`: resumen de 10 líneas al inicio; tablas por parte; la comparación **antes/después** y la tabla de calibración de `MIN_PUNTOS_MOVIDOS` con tu recomendación; decisiones con IDs del grafo; dudas; skills usados y los que no existían. Cópialo a `ai/handoff/historial/reporte-03.md`, cambia **Estado** de este archivo a «hecha» y haz el commit `docs(handoff): reporte tarea 03`.
+- Marca «REQUIERE REVISIÓN HUMANA»: la elección de los umbrales de la Parte B, el cambio de contrato (`llegadas`, Parte C) y el uso de Docker/Valhalla.

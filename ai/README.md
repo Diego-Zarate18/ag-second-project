@@ -24,4 +24,5 @@ ai/
 
 ## Orden
 - **Tarea 01** Sistema: contrato, Valhalla, API en modo demo, 8 vistas.
-- **Tarea 02** Algoritmo e integración (para el compañero; solo manda el prompt universal). Ya está en `siguiente.md`.
+- **Tarea 02** Algoritmo e integración (para el compañero; solo manda el prompt universal). Hecha.
+- **Tarea 03** Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones.
