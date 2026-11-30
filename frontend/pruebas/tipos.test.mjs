@@ -47,3 +47,9 @@ test("problemas del paso Flota", () => {
   assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 7.5 }), ["El intervalo de salidas debe ser un número entero mayor que 0"]);
   assert.deepEqual(flota(v, { ...JORNADA, step_minutes: 0 }), ["El intervalo de salidas debe ser un número entero mayor que 0"]);
 });
+
+test("al restaurar la sesión solo se completan los tipos que faltan", () => {
+  const escenario = { vehicles: [camion("V1", null, 5000), camion("V2", "compacto", 6501)] };
+  assert.equal(normalizarTipos(escenario, undefined, { soloSinTipo: true }), 1);
+  assert.deepEqual(escenario.vehicles.map((v) => v.vehicle_type), ["compacto", "compacto"]); // V2 sigue incoherente
+});

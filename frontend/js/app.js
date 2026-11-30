@@ -213,7 +213,7 @@ async function arrancar() {
   if (sesion?.paneles) estado.paneles = sesion.paneles;
   if (sesion?.velocidadAnimacion) estado.velocidadAnimacion = sesion.velocidadAnimacion;
   paneles.iniciar();
-  normalizarTipos(estado.escenario); // una sesión de antes de la Tarea 04 pudo quedar con camiones sin tipo
+  normalizarTipos(estado.escenario, undefined, { soloSinTipo: true }); // una sesión de antes de la Tarea 04 pudo quedar sin tipo
   // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria
   // mientras no se reinicie). Si ya no existe, se vuelve a Algoritmo.
   if (sesion?.resultadoId) {
