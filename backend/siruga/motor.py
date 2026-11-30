@@ -6,6 +6,7 @@ escenario y las mismas matrices, el resultado es idéntico (un ``random.Random``
 
 from __future__ import annotations
 
+import math
 import random
 from collections import Counter
 
@@ -14,7 +15,7 @@ from siruga.diversidad import puntos_movidos
 from siruga.evaluacion import datos_ruta, fijar_referencias
 from siruga.genetico.algoritmo import Individuo, metricas, optimizar
 from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS
-from siruga.simulacion import Instancia, litros_y_costo, regreso
+from siruga.simulacion import Instancia, litros_y_costo, recorrer, regreso
 from siruga.tiempo import hhmm
 from siruga.validacion import validar
 
@@ -61,7 +62,10 @@ def _solucion(inst: Instancia, ind: Individuo, rango: int) -> dict:
         km, km_carga, carga, salida, vuelta, retraso = datos_ruta(inst, ruta)
         camiones.append({
             "vehicle_id": camion.id, "salida": hhmm(salida), "regreso": hhmm(vuelta, hacia_arriba=True),
-            "puntos": [inst.ids[j] for j in ruta], "carga_kg": _r(carga), "capacidad_kg": camion.capacidad,
+            "puntos": [inst.ids[j] for j in ruta],
+            # contrato v1.1: llegada a cada punto, antes del servicio, al minuto más cercano
+            "llegadas": [hhmm(math.floor(t + 0.5)) for t in recorrer(inst, camion, ruta, salida).llegadas],
+            "carga_kg": _r(carga), "capacidad_kg": camion.capacidad,
             "tiempo_min": _r(vuelta - salida), "costo_mxn": _r(litros_y_costo(inst, camion, km, km_carga, vuelta - salida)[1]),
             "distancia_km": _r(km), "retraso_min": _r(retraso),
         })

@@ -1,4 +1,4 @@
-"""Contrato de datos de SIRUGA (ai/contrato.md v1) como modelos Pydantic v2.
+"""Contrato de datos de SIRUGA (ai/contrato.md v1.1) como modelos Pydantic v2.
 
 Estos modelos solo validan **forma y tipos**. Las reglas de negocio (demanda > 0, pesos que suman
 1, franjas contiguas, capacidad suficiente, etc.) las valida el motor con ``motor.validar`` y se
@@ -7,7 +7,7 @@ informan como problemas (sección 3 del contrato), no como errores de forma.
 
 from __future__ import annotations
 
-from typing import Any, Literal, Union
+from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -162,6 +162,8 @@ class CamionRuta(BaseModel):
     salida: str = Field(pattern=PATRON_HORA)
     regreso: str = Field(pattern=PATRON_HORA)
     puntos: list[str]
+    # v1.1: hora de llegada a cada punto (antes del servicio), mismo orden y longitud que puntos.
+    llegadas: list[Annotated[str, Field(pattern=PATRON_HORA)]]
     carga_kg: float
     capacidad_kg: float
     tiempo_min: float
@@ -170,6 +172,12 @@ class CamionRuta(BaseModel):
     retraso_min: float
     # La agrega la API al final (fase obteniendo_geometrias); el motor no la produce.
     geometria: list[tuple[float, float]] | None = None
+
+    @model_validator(mode="after")
+    def _una_llegada_por_punto(self) -> "CamionRuta":
+        if len(self.llegadas) != len(self.puntos):
+            raise ValueError(f"llegadas tiene {len(self.llegadas)} horas y puntos {len(self.puntos)}")
+        return self
 
 
 class Solucion(BaseModel):

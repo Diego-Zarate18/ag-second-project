@@ -1,6 +1,6 @@
 # datos/
 
-Archivos de ejemplo del contrato (`ai/contrato.md` v1). Todos pasan los modelos de
+Archivos de ejemplo del contrato (`ai/contrato.md` v1.1). Todos pasan los modelos de
 `backend/siruga/contrato.py` (`backend/tests/test_contrato.py`).
 
 | archivo | qué es |
@@ -14,3 +14,7 @@ Archivos de ejemplo del contrato (`ai/contrato.md` v1). Todos pasan los modelos 
 | `demo_suchiapa.json` | Escenario de demostración sobre calles reales (34 puntos, 22,910 kg). Lo genera `python scripts/generar_demo.py` con Valhalla encendido (provisional hasta la Tarea 02). |
 
 Los ejemplos se generaron una sola vez con la semilla 20261129.
+
+`llegadas` (v1.1) de los dos resultados de ejemplo se agregó en la Tarea 03 sin tocar `salida` ni
+`regreso`: los viajes salen del tráfico de `ejemplo_matrices.json` y se escalan para que salida +
+viajes + servicio (de `cost_parameters` y la demanda de `ejemplo_escenario.json`) dé el regreso.

@@ -395,3 +395,38 @@ def test_sin_suficientes_repartos_salen_menos_de_tres():
     r = motor.ejecutar(esc, matrices(matriz_lineal([0, 1, 3, 6])), semilla=1)
     Resultado.model_validate(r)
     assert r["estado"] == "con_solucion" and len(r["soluciones"]) == 1 and r["soluciones"][0]["rango"] == 1
+
+
+# -- contrato v1.1: hora de llegada por punto y aptitud con 4 decimales ------------------
+def test_llegadas_de_una_ruta_hecha_a_mano_con_trafico():
+    """Salida fija 06:45. D→P1 (20 min base): 15 min de reloj a ×1.15 consumen 13.04 base; los 6.96
+    restantes van a ×1.55 = 10.78 min → llega 07:10.78 («07:11»). Servicio 4 min → 07:14.78.
+    P1→P2 (20 base) a ×1.55 = 31 min → 07:45.78 («07:46»)."""
+    esc = escenario([100, 100], genetic_algorithm=CHICO_GA,
+                    workday={"departure_window_start": "06:45", "departure_window_end": "06:45"})
+    d = [[0, 20, 50], [50, 0, 20], [10, 50, 0]]  # el sentido D→P1→P2→D es el corto
+    r = motor.ejecutar(esc, matrices(d, d), semilla=1)
+    Resultado.model_validate(r)
+    [camion] = r["soluciones"][0]["camiones"]
+    assert camion["puntos"] == ["P01", "P02"] and camion["salida"] == "06:45"
+    assert camion["llegadas"] == ["07:11", "07:46"]
+
+
+def test_llegadas_coherentes_con_salida_y_regreso(resultado):
+    for s in resultado["soluciones"]:
+        for c in s["camiones"]:
+            assert len(c["llegadas"]) == len(c["puntos"])
+            assert c["salida"] <= c["llegadas"][0] and c["llegadas"] == sorted(c["llegadas"])
+            assert c["llegadas"][-1] <= c["regreso"]
+
+
+def test_aptitud_con_cuatro_decimales(ejemplo, resultado):
+    esc, m = ejemplo
+    eventos = []
+    motor.ejecutar({**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "generations": 2}}, m,
+                   al_progresar=eventos.append, semilla=3)
+    valores = [s["aptitud"] for s in resultado["soluciones"]]
+    valores += [g[k] for g in resultado["evolucion"] for k in ("mejor", "promedio", "peor")]
+    valores += [e[k] for e in eventos for k in ("aptitud_mejor", "aptitud_promedio", "aptitud_peor")]
+    assert all(round(v, 4) == v for v in valores)
+    assert any(round(v, 3) != v for v in valores)  # de verdad trae el cuarto decimal
