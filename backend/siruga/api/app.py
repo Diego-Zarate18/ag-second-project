@@ -83,7 +83,8 @@ def crear_app(modo: str | None = None) -> FastAPI:
 
     @app.get("/api/salud", response_model=Salud)
     def salud():
-        return {"api": "ok", "valhalla": "ok" if valhalla.ClienteValhalla(timeout=2).estado() else "no_disponible"}
+        return {"api": "ok", "valhalla": "ok" if valhalla.ClienteValhalla(timeout=2).estado() else "no_disponible",
+                "modo": app.state.modo}
 
     @app.get("/api/ejemplo")
     def ejemplo():

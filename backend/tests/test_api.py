@@ -57,6 +57,12 @@ def test_salud(cliente):
     datos = cliente.get("/api/salud").json()
     assert datos["api"] == "ok"
     assert datos["valhalla"] in ("ok", "no_disponible")
+    assert datos["modo"] == "demo"
+
+
+def test_salud_dice_el_modo_real(monkeypatch):
+    monkeypatch.setattr("siruga.api.app.cargar_piezas", lambda modo: (None, None))  # no hace falta el motor
+    assert TestClient(crear_app("real")).get("/api/salud").json()["modo"] == "real"
 
 
 def test_ejemplo_es_un_escenario_valido(cliente, escenario):

@@ -21,6 +21,13 @@ export async function ejemplo() {
   return datos;
 }
 
+/** GET /api/salud → { api, valhalla, modo } (contrato v1.2). */
+export async function salud() {
+  const { estado, datos } = await pedir("/salud");
+  if (estado !== 200) throw new Error(`La API respondió ${estado}.`);
+  return datos;
+}
+
 /** POST /api/validar → { ok, problemas } (sin Valhalla). */
 export async function validar(escenario, senal) {
   const { estado, datos } = await pedir("/validar", { method: "POST", body: JSON.stringify(escenario), signal: senal });

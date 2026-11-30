@@ -217,6 +217,9 @@ async function arrancar() {
     notificar({ titulo: "No se pudo conectar con SIRUGA", mensaje: `${error.message} Revisa que el servidor esté encendido.`, ms: 15000 });
     return;
   }
+  // Modo del servidor (contrato v1.2): en «demo» se muestran el distintivo y los avisos (.solo-demo).
+  // No se espera: /api/salud también pregunta a Valhalla y puede tardar.
+  api.salud().then(({ modo }) => document.body.classList.toggle("modo-demo", modo === "demo")).catch(() => {});
   const sesion = leerSesion();
   // Sin sesión se empieza de cero: sin depósito, puntos ni camiones (lo demás, del ejemplo).
   estado.escenario = sesion?.escenario ? structuredClone(sesion.escenario) : escenarioVacio(estado.ejemplo);

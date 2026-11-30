@@ -452,3 +452,14 @@ def test_poblacion_menor_que_el_torneo(ejemplo, monkeypatch, poblacion):
     assert r["estado"] == "con_solucion" and len(r["evolucion"]) == 1
     assert set(tamanos) == {min(TAMANO_TORNEO, poblacion)}
     assert (poblacion < TAMANO_TORNEO) == (set(tamanos) != {TAMANO_TORNEO})
+
+
+# -- Tarea 04 · R9: el motor real respeta las generaciones del escenario -----------------
+def test_motor_respeta_las_generaciones(ejemplo):
+    """En modo demo el resultado es fijo (500 generaciones); el motor real usa las del escenario."""
+    esc, m = ejemplo
+    esc = {**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "population_size": 10, "generations": 37}}
+    eventos = []
+    r = motor.ejecutar(esc, m, al_progresar=eventos.append, semilla=5)
+    assert len(r["evolucion"]) == 37 and r["evolucion"][-1]["generacion"] == 37
+    assert eventos[-1]["total_generaciones"] == 37 and eventos[-1]["generacion"] == 37

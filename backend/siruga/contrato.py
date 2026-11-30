@@ -294,3 +294,4 @@ class RespuestaProblemas(BaseModel):
 class Salud(BaseModel):
     api: Literal["ok"]
     valhalla: Literal["ok", "no_disponible"]
+    modo: Literal["demo", "real"]  # v1.2: con qué motor arrancó el servidor

@@ -18,6 +18,11 @@
 .barra > nav { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; }
 .icono-gira { animation: girar 1s linear infinite; }
 
+/* Modo demostración (contrato v1.2): distintivo en la barra y avisos, solo si el servidor arrancó en «demo» */
+body:not(.modo-demo) .solo-demo { display: none; }
+.distintivo-modo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--aviso-fondo); color: var(--aviso); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; cursor: help; }
+.distintivo-modo .icono { width: 14px; height: 14px; }
+
 /* Paneles laterales */
 /* El panel mide lo que su contenido (sin franja vacía) y nunca pasa del alto de la pantalla; abajo
    quedan 29 px libres para la atribución del mapa. El contenido es lo que se desplaza. */

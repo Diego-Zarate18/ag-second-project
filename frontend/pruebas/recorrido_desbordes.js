@@ -34,10 +34,14 @@ export const auditar = () => {
   }
   return problemas;
 };
-/** Con la ventana en segundo plano el navegador no da cuadros de animación: se emulan con un temporizador. */
+// Con la ventana en segundo plano el navegador frena los temporizadores y no da cuadros de animación;
+// un MessageChannel no se frena: con él se esperan los pasos y se emulan los cuadros.
+const ceder = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+const pausa = async (ms) => { const fin = performance.now() + ms; while (performance.now() < fin) await ceder(); };
+
 export async function asegurarCuadros() {
-  const corre = await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), 500))]);
-  if (!corre) window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 16);
+  const corre = await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), pausa(500).then(() => false)]);
+  if (!corre) window.requestAnimationFrame = (fn) => { pausa(16).then(() => fn(performance.now())); return 0; };
   return corre;
 }
 
@@ -46,7 +50,7 @@ export const recorrer = async (anchos = [320, 420, 560]) => {
   const E = await import("/js/estado.js");
   const P = await import("/js/paneles.js");
   const errores = await import("/js/vistas/errores.js");
-  const espera = (ms = 150) => new Promise((s) => setTimeout(s, ms));
+  const espera = (ms = 150) => pausa(ms);
   const tabla = {};
   const anotar = (vista, ancho) => { (tabla[vista] ??= {})[ancho] = auditar(); };
   for (const ancho of anchos) {

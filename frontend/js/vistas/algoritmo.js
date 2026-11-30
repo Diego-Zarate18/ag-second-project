@@ -125,6 +125,7 @@ function pintarIzquierdo() {
       <h1 class="t-pantalla" id="titulo-panel">Algoritmo</h1>
       <p class="t-cuerpo secundario">Valores recomendados; cámbialos para experimentar.</p>
     </div>
+    <div class="aviso aviso--advertencia solo-demo">${icono("info")}<div class="aviso__textos"><p class="aviso__mensaje">En modo demostración los parámetros no cambian el resultado.</p></div></div>
     <div class="seccion">
       <h2 class="t-seccion">Evolución</h2>
       <p class="t-etiqueta">Cuántas soluciones se prueban y por cuánto tiempo.</p>

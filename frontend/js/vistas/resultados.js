@@ -152,6 +152,7 @@ function pintar({ animar }) {
       <h1 class="t-pantalla" id="titulo-panel">Resultados</h1>
       <p class="t-cuerpo secundario">${esc(estado.escenario.zona.split(",")[0])} · ${estado.escenario.collection_points.length} puntos · ${t.camiones_disponibles} camiones disponibles</p>
     </div>
+    <div class="aviso aviso--advertencia solo-demo">${icono("info")}<div class="aviso__textos"><p class="aviso__mensaje">Resultado de ejemplo: no cambia con tus datos. Para optimizar de verdad, inicia el servidor en modo real.</p></div></div>
     ${htmlSelector()}
     <div class="totales">
       <div class="fila">
