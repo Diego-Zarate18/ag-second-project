@@ -1,5 +1,6 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
 import { ESCALA_DESCARGA_PNG, PUNTOS_MAX_GRAFICA } from "../config.js";
+import { rangoEjeY } from "./ejes.js";
 import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
 const TINTA = "#0f0f0f";
@@ -58,22 +59,26 @@ function marcasEje(total, enVivo) {
   return marcas;
 }
 
+// Eje vertical «desde 0»: de 0 a 0.6; crece si la mejor pasa de 0.6.
+const EJE_DESDE_CERO = 0.6;
+
 export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
   // Sin curvas suavizadas (tension 0): entre dos generaciones no hay ondulaciones inventadas (R11).
-  const serie = (label, color, ancho, guiones) => ({
-    label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones,
+  // Se distinguen por grosor y trazo, no solo por tono (Tarea 05, A2); `order` menor se dibuja encima.
+  const serie = (label, color, ancho, guiones, order) => ({
+    label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
     pointRadius: 0, pointHoverRadius: 3, tension: 0, fill: false,
   });
   // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
   const completos = [[], [], []];
-  // Líneas más finas con muchas generaciones: el grosor no crece con ellas (R11).
-  const anchos = (n) => (n > PUNTOS_MAX_GRAFICA ? [1.5, 1, 1] : [2, 1.5, 1]);
-  const ejeY = enVivo ? { max: 0.6, stepSize: 0.2 } : { max: 0.6, stepSize: 0.3 };
+  let evolucion = [];
+  let desdeCero = enVivo; // en vivo el eje siempre va de 0 a 0.6 (A6)
+  const ejeY = enVivo ? { max: EJE_DESDE_CERO, stepSize: 0.2 } : { max: EJE_DESDE_CERO, stepSize: 0.3 };
   const grafica = new Chart(lienzo, {
     type: "line",
     data: {
       labels: [],
-      datasets: [serie("Mejor", TINTA, 2), serie("Promedio", TENUE, 1.5), serie("Peor", TENUE, 1, [3, 3])],
+      datasets: [serie("Mejor", TINTA, 3, [], 0), serie("Promedio", SECUNDARIO, 2.25, [], 1), serie("Peor", TENUE, 1.5, [2, 3], 2)],
     },
     options: {
       animation: false,
@@ -85,7 +90,8 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       interaction: { mode: "index", intersect: false, axis: "x" },
       plugins: {
         decimation: { enabled: true, algorithm: "lttb", samples: PUNTOS_MAX_GRAFICA, threshold: PUNTOS_MAX_GRAFICA },
-        legend: { display: false, labels: { color: SECUNDARIO, font: { family: "Geist", size: 11 }, boxWidth: 16, boxHeight: 2 } },
+        // Solo para el PNG: cada muestra es un trazo con el grosor y el trazo de su línea (A3).
+        legend: { display: false, labels: { color: SECUNDARIO, font: { family: "Geist", size: 11 }, usePointStyle: true, pointStyle: "line", pointStyleWidth: 24 } },
         tooltip: {
           ...CUADRO,
           callbacks: {
@@ -123,13 +129,22 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     if (valor > grafica.options.scales.y.max) grafica.options.scales.y.max = Math.ceil(valor * 10) / 10;
   }
 
+  // Resultados: eje acercado (rangoEjeY) o de 0 a 0.6 («Ver desde 0»).
+  function aplicarEje() {
+    const y = grafica.options.scales.y;
+    if (desdeCero) {
+      Object.assign(y, { min: 0, max: EJE_DESDE_CERO });
+      Object.assign(y.ticks, { stepSize: ejeY.stepSize, maxTicksLimit: undefined, callback: (v) => v.toFixed(1) });
+      ajustarMaximo(Math.max(0, ...evolucion.map((g) => g.mejor)));
+    } else {
+      Object.assign(y, rangoEjeY(evolucion));
+      Object.assign(y.ticks, { stepSize: undefined, maxTicksLimit: 5, callback: (v) => v.toFixed(2) });
+    }
+  }
+
   // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
   function dibujar() {
-    const n = completos[0].length;
-    grafica.data.datasets.forEach((d, i) => {
-      d.data = completos[i];
-      d.borderWidth = anchos(n)[i];
-    });
+    grafica.data.datasets.forEach((d, i) => { d.data = completos[i]; });
     grafica.update("none");
   }
 
@@ -140,13 +155,21 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       ajustarMaximo(mejor);
     },
     dibujar,
-    cargar(evolucion) {
+    cargar(datos) {
+      evolucion = datos;
       ["mejor", "promedio", "peor"].forEach((clave, i) => { completos[i] = evolucion.map((g) => ({ x: g.generacion, y: g[clave] })); });
-      ajustarMaximo(Math.max(0, ...evolucion.map((g) => g.mejor)));
+      aplicarEje();
+      dibujar();
+    },
+    /** Resultados: alterna entre el eje acercado y el de 0 a 0.6. */
+    verDesdeCero(valor) {
+      desdeCero = valor;
+      aplicarEje();
       dibujar();
     },
     descargar() {
-      descargarPng(grafica, "Evolución de aptitud", "siruga-evolucion-aptitud.png");
+      // El PNG sale como se ve, con la nota si el eje está acercado (A5).
+      descargarPng(grafica, desdeCero ? "Evolución de aptitud" : "Evolución de aptitud · Eje acercado", "siruga-evolucion-aptitud.png");
     },
     destruir() {
       grafica.destroy();
@@ -227,6 +250,7 @@ function descargarPng(grafica, titulo, archivo) {
   grafica.options.devicePixelRatio = escala;
   leyenda.display = grafica.data.datasets.length > 1;
   grafica.tooltip?.setActiveElements([], { x: 0, y: 0 });
+  grafica.setActiveElements([]); // sin los puntos del cursor en el PNG
   grafica.resize();
   grafica.update("none");
   const fuente = grafica.canvas;
@@ -271,9 +295,10 @@ export function htmlPanelGrafica({ enVivo, pie, pieDerecha = "" }) {
           <span><i class="muestra muestra--promedio"></i>Promedio</span>
           <span><i class="muestra muestra--peor"></i>Peor</span>
         </div>
-        ${enVivo ? "" : htmlBotonDescargar("la gráfica de evolución de aptitud", 'id="descargar-aptitud"')}
+        ${enVivo ? "" : `<button class="boton boton--secundario boton--chico" type="button" id="eje-desde-cero" aria-pressed="false">Ver desde 0</button>
+        ${htmlBotonDescargar("la gráfica de evolución de aptitud", 'id="descargar-aptitud"')}`}
       </div>
     </div>
     <div class="grafica__lienzo"><canvas role="img" aria-label="Aptitud mejor, promedio y peor por generación${enVivo ? ", en vivo" : ""}"></canvas></div>
-    <div class="grafica__pie"><span>${pie}</span><span class="mono" id="grafica-pie-derecha">${pieDerecha}</span></div>`;
+    <div class="grafica__pie"><span>${pie}${enVivo ? "" : '<span class="grafica__nota" id="nota-eje"> · Eje acercado</span>'}</span><span class="mono" id="grafica-pie-derecha">${pieDerecha}</span></div>`;
 }
