@@ -11,26 +11,41 @@ Es **una sola tarea**: hazla en el orden A → H. Haz solo lo que pide; sin ampl
 
 ## Correcciones · Ronda 1 (2026-11-30)
 
-El usuario probó la gráfica de la Parte A. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo esto; no cambies nada más. Lo que diga esta ronda reemplaza lo que dice la Parte A (en particular, A6: «en vivo el eje va de 0 a 0.6»).
+El usuario probó la gráfica de la Parte A. Esta ronda se hace **antes de dar la tarea por aprobada**. Haz solo esto; no cambies nada más. Lo que diga esta ronda reemplaza lo que dice la Parte A (en particular, **A1: el alto de 230/260 px**, A6: «en vivo el eje va de 0 a 0.6», y el lugar del botón «Ver desde 0» de A5).
+
+### R0 · La tarjeta vuelve al tamaño de Figma (lo primero)
+
+La Parte A agrandó la tarjeta de la gráfica (en Resultados llegó a ~354 px de alto) y se salió del diseño. **La tarjeta debe medir lo que mide en Figma** (archivo `wKo4YY7ojVWUc3SnUS6O9q`, léelo con el MCP de Figma; las medidas de abajo son las de la tarjeta **completa**, con título, gráfica y pie):
+
+| Tarjeta | Nodo Figma | Tamaño total | Franjas internas (Figma) |
+|---|---|---|---|
+| Resultados | `5:913` «Evolución de aptitud» (en `05 · Resultados`, x 980, y 677) | **440 × 203 px** | relleno 19 px a los lados y 17 arriba; cabecera de 18 px; área de curvas de 116 px; marcas del eje x de 13 px; el resto, pie y relleno |
+| En vivo | `29:964` «Evolución de aptitud · en vivo» (en `04 · Ejecución en vivo`, x 860, y 622) | **560 × 268 px** | relleno 21 px; cabecera de 20 px; gráfica de 170 px (incluye las marcas del eje x); pie de 16 px |
+
+1. **La tarjeta exterior mide exactamente eso** (440 × 203 y 560 × 268), con el mismo relleno, cabecera, pie y esquinas del diseño. Quita el alto de 230/260 px de A1: el lienzo ocupa lo que sobre. Anclada abajo a la derecha como en Figma (a 20 px del borde derecho; abajo, a 20 px en Resultados y a 10 px en vivo).
+2. **Los grosores se quedan como están** (Mejor 3 px, Promedio 2.25 px, Peor 1.5 px punteada). No los cambies.
+3. **El botón «Ver desde 0» no puede agrandar la cabecera.** En Resultados (440 px) no cabe junto a título, leyenda y descarga: ponlo **en el pie**, a la derecha, como botón de texto chico de 12 px («Ver desde 0» / «Ver acercado» según el estado), y deja la nota «Eje acercado» a su izquierda («500 generaciones · Eje acercado»). En vivo (560 px) sí cabe en la cabecera, entre el título y la leyenda. Si no cabe sin romper el tamaño, decide lo más simple y dilo en «Dudas».
+4. **Dar espacio al área de las curvas dentro de esa tarjeta.** Los títulos de los ejes se comen el alto. Quita primero el título del eje x («Generación»: el pie ya dice «500 generaciones» o «gen. 548»), y deja el título del eje y en **una línea** («Aptitud»); lo de «más alto es mejor» pasa a `aria-label` y `title` de la gráfica. Pon solo **3 marcas** en el eje y (como Figma). Meta medible: el área de las curvas (entre los ejes) debe medir **al menos 100 px de alto en Resultados y 140 px en vivo**; repórtalo.
+5. Comprueba 1280×720 y 1440×900 con el panel derecho en 320 y 560 px: la tarjeta no tapa el zoom, la leyenda del mapa, la atribución de Esri ni los paneles.
 
 ### R1 · Que las líneas respiren
 
 Captura `ai/handoff/capturas/t05-ronda1-grafica-vivo.png` (si no está, el usuario la adjuntó en el chat): en la gráfica **en vivo** el eje va de 0 a 0.6 y las tres líneas quedan pegadas en el 10 % de arriba: Mejor y Promedio casi encimadas (~0.55) y Peor en ~0.48. La causa es la escala, no el grosor. Además, donde Mejor y Promedio van casi iguales, la de 3 px tapa a la de 2.25 px.
 
 1. **Eje acercado también en vivo.** Usa `rangoEjeY` (o una variante) para que el eje siga a los datos que van llegando. Para que **no brinque** mientras llegan eventos: durante la corrida el rango solo **se amplía** (el mínimo solo baja y el máximo solo sube; nunca se encoge), y las primeras generaciones (el 10 % de `total`) no cuentan para el mínimo, como en Resultados. Cada generación que llega no puede mover las marcas del eje salvo que un valor se salga del rango actual. Si la corrida es corta y aún no pasa el 10 %, usa el rango de los datos vistos.
-2. **Mismo botón y misma nota que en Resultados.** La gráfica en vivo tiene «Ver desde 0» y la nota «Eje acercado» (mismo componente, mismo estado `estado.ejeDesdeCero`, así que si el usuario eligió «desde 0» en Resultados, el vivo respeta lo mismo). Por defecto, acercado. «Desde 0» en vivo va de 0 a 0.6 y crece si hace falta, como antes.
-3. **Más margen en el eje acercado:** sube el margen de `rangoEjeY` del 5 % al **12 %** del rango (arriba y abajo), para que Mejor no pegue con el borde de arriba ni Peor con el de abajo. Actualiza `ejes.test.mjs`.
+2. **Mismo botón y misma nota que en Resultados** (en el lugar que dice R0.3). La gráfica en vivo tiene «Ver desde 0» y la nota «Eje acercado» (mismo componente, mismo estado `estado.ejeDesdeCero`, así que si el usuario eligió «desde 0» en Resultados, el vivo respeta lo mismo). Por defecto, acercado. «Desde 0» en vivo va de 0 a 0.6 y crece si hace falta, como antes.
+3. **Más margen en el eje acercado:** sube el margen de `rangoEjeY` del 5 % al **12 %** del rango (arriba y abajo; como la gráfica ahora es más baja, la separación sale sobre todo de la escala y de este margen), para que Mejor no pegue con el borde de arriba ni Peor con el de abajo. Actualiza `ejes.test.mjs`.
 4. **Un borde blanco entre líneas.** Dibuja Mejor y Promedio con un contorno blanco de ~1 px por lado (por ejemplo, una serie auxiliar «halo» blanca, 2 px más ancha, justo debajo de cada una, sin entrada en la leyenda, sin cuadro al pasar el cursor y sin entrar en el PNG como leyenda). Así, donde dos líneas van muy cerca se ve el hueco y la de abajo no desaparece. Peor (punteada) no lleva halo. No cambies los grosores de A.
-5. **Aire dentro del lienzo:** `layout.padding` de 8 px arriba y 6 px a la derecha (el punto de la generación actual no se corta), y comprueba que la leyenda, el título y las marcas del eje no se pisan.
+5. **Aire dentro del lienzo, sin agrandar la tarjeta (R0):** `layout.padding` de 8 px arriba y 6 px a la derecha (el punto de la generación actual no se corta), y comprueba que la leyenda, el título y las marcas del eje no se pisan.
 6. **Lo que no se puede arreglar con dibujo.** Si Mejor y Promedio valen casi lo mismo (población convergida), seguirán juntas; es la verdad de los datos. Mide en el reporte, con 900 generaciones en modo real, la separación en píxeles entre Mejor y Promedio y entre Promedio y Peor al final de la corrida, antes y después de esta ronda.
 7. **Comprobación:** vivo y Resultados, acercado y desde 0, con 50, 500 y 900 generaciones; que el eje no brinque en vivo (cuenta cuántas veces cambia el rango en una corrida de 500 y repórtalo); PNG descargado; `prefers-reduced-motion`. Capturas `t05-ronda1-*.png` (no se versionan).
 
-Commit: `fix(interfaz): gráfica de aptitud con eje acercado también en vivo, más margen y bordes entre líneas`.
+Commits: `fix(interfaz): la tarjeta de la gráfica de aptitud vuelve al tamaño de Figma` (R0) y `fix(interfaz): gráfica de aptitud con eje acercado también en vivo, más margen y bordes entre líneas` (R1).
 
 ### Cierre de la ronda
 
 - Con `pytest` y las pruebas de Node en verde. Nunca `git push`. Commits en español, sin mencionar IA ni coautores. Si arrancas la API o Valhalla, apágalos antes de terminar.
-- Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior) con la medición de R1.6 y el conteo de R1.7, y la lista de **diferencias con Figma** de esta ronda (halo, margen, nota y botón también en vivo). Cópialo a `ai/handoff/historial/reporte-05.md`. Deja **Estado** en «hecha».
+- Agrega a `ai/handoff/reporte.md` una sección «Ronda 1» (no reescribas lo anterior) con la medición de R1.6 y el conteo de R1.7, y la lista de **diferencias con Figma** de esta ronda (halo, margen, nota y botón también en vivo, y lo que cambie en los títulos de los ejes por R0.4). Cópialo a `ai/handoff/historial/reporte-05.md`. Deja **Estado** en «hecha».
 - Si te falta algo (por ejemplo, las skills de interfaz de la regla 8), invócalas esta vez; si no existen, dilo.
 
 ---
