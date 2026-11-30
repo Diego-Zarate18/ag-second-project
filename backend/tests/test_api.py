@@ -222,6 +222,25 @@ def test_modo_real_punto_sin_conexion(modo_real, escenario, monkeypatch):
     assert ultimo.data["problemas"][0]["codigo"] == "punto_sin_conexion"
 
 
+def test_modo_real_punto_aislado_solo_se_marca_el(modo_real, escenario, monkeypatch):
+    # Tarea 05, Parte D: un punto en otra ciudad no tiene camino con nadie; solo él es el problema.
+    matrices = cargar("ejemplo_matrices.json")
+    for i in range(len(matrices["ubicaciones"])):
+        if i != 1:
+            matrices["distancia_km"][1][i] = matrices["distancia_km"][i][1] = None
+    monkeypatch.setattr(valhalla, "matrices", lambda d, p: matrices)
+    cliente = TestClient(crear_app("real"))
+    ultimo = leer_eventos(cliente, ejecutar(cliente, escenario))[-1]
+    assert [p["point_id"] for p in ultimo.data["problemas"]] == [matrices["ubicaciones"][1]]
+
+
+def test_escenario_con_id_repetido_se_rechaza(cliente, escenario):
+    escenario["collection_points"][1]["point_id"] = escenario["collection_points"][0]["point_id"]
+    respuesta = cliente.post("/api/validar", json=escenario)
+    assert respuesta.status_code == 422
+    assert "repetidos" in respuesta.text
+
+
 def test_modo_real_valhalla_caido(modo_real, escenario, monkeypatch):
     def caido(d, p):
         raise valhalla.ServicioNoDisponible("Valhalla no responde")
@@ -280,3 +299,4 @@ def test_interfaz_se_sirve_en_la_raiz(cliente):
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200
     assert "text/html" in respuesta.headers["content-type"]
+
