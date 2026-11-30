@@ -11,7 +11,8 @@ from siruga.evaluacion import evaluar, fijar_referencias
 from siruga.genetico import algoritmo
 from siruga.genetico.algoritmo import Archivo, individuo, inicial_azar, inicial_heuristico, metricas
 from siruga.genetico.operadores import MUTACIONES, cruzar, insertar, reparar
-from siruga.genetico.parametros import MOVIMIENTOS_REPARACION_POR_PUNTO
+from siruga.diversidad import puntos_movidos
+from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS, MOVIMIENTOS_REPARACION_POR_PUNTO
 from siruga.simulacion import ErrorConectividad, Instancia
 from siruga.tiempo import minutos
 
@@ -147,14 +148,25 @@ def test_resultado_valida_contra_el_contrato(resultado):
     assert [g["generacion"] for g in resultado["evolucion"]] == list(range(1, 31))
 
 
-def test_tres_soluciones_factibles_distintas_y_ordenadas(resultado):
+def test_hasta_tres_soluciones_con_reparto_distinto_y_ordenadas(resultado):
     soluciones = resultado["soluciones"]
-    assert len(soluciones) == 3
-    assert [s["rango"] for s in soluciones] == [1, 2, 3]
+    assert 1 <= len(soluciones) <= 3
+    assert [s["rango"] for s in soluciones] == list(range(1, len(soluciones) + 1))
     aptitudes = [s["aptitud"] for s in soluciones]
     assert aptitudes == sorted(aptitudes, reverse=True)
-    formas = {tuple(sorted((c["vehicle_id"], tuple(c["puntos"])) for c in s["camiones"])) for s in soluciones}
-    assert len(formas) == 3
+    for a, b in itertools.combinations(soluciones, 2):  # BC-R21
+        assert puntos_movidos(a, b) >= MIN_PUNTOS_MOVIDOS
+
+
+def test_la_primera_es_la_mejor_del_archivo(ejemplo, monkeypatch):
+    esc, m = ejemplo
+    vistas = []
+    original = motor.elegir_mejores
+    monkeypatch.setattr(motor, "elegir_mejores", lambda c, k: vistas.append(c) or original(c, k))
+    r = motor.ejecutar(esc, m, semilla=11)
+    [candidatas] = vistas
+    assert r["soluciones"][0]["aptitud"] == max(c["aptitud"] for c in candidatas)
+    assert all(c["retraso_min"] == 0 for s in candidatas for c in s["camiones"])  # ninguna penalizada
 
 
 def test_soluciones_respetan_capacidad_ventana_y_cierre(resultado, ejemplo):
@@ -325,3 +337,61 @@ def test_insertar_sin_espacio_va_a_la_ruta_con_mas_espacio(inst):
     rutas = {0: [1], 1: [2]}
     assert insertar(i, rutas, 3) is False  # no cabe y no hay camiones libres
     invariantes(i, rutas)
+
+
+# -- BC-R19 revisada y BC-R21: las tres mejores con reparto distinto ---------------------
+def test_camiones_equivalentes_intercambiados_son_la_misma_solucion():
+    esc = escenario([100, 100, 100], camiones=[COMPACTO, MEDIANO, COMPACTO])  # V1 y V3 equivalentes
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3])))
+    fijar_referencias(i)
+    a, b = individuo(i, {0: [1, 2], 1: [3]}), individuo(i, {2: [1, 2], 1: [3]})
+    assert a.canon == b.canon and a.rutas != b.rutas  # cada una conserva su camión real
+    archivo = Archivo()
+    archivo.agregar(a)
+    archivo.agregar(b)
+    assert archivo.mejores == [a]
+    c = individuo(i, {1: [1, 2], 0: [3]})  # el mediano no es equivalente a un compacto
+    assert c.canon != a.canon
+
+
+def test_el_archivo_guarda_la_mejor_de_cada_reparto():
+    esc = escenario([100, 100, 100], camiones=[COMPACTO, COMPACTO])
+    i = Instancia(esc, matrices(matriz_lineal([0, 1, 2, 3])))
+    fijar_referencias(i)
+    buena, peor, otra = (individuo(i, r) for r in ({0: [1, 2, 3]}, {0: [2, 1, 3]}, {0: [1, 2], 1: [3]}))
+    archivo = Archivo()
+    for ind in (peor, otra, buena):
+        archivo.agregar(ind)
+    assert peor.ev.clave > buena.ev.clave
+    assert sorted(archivo.mejores, key=lambda x: x.ev.clave) == archivo.mejores
+    assert set(map(id, archivo.mejores)) == {id(buena), id(otra)}
+
+
+def _sol(aptitud, *rutas):
+    return {"rango": 0, "aptitud": aptitud, "camiones": [{"vehicle_id": f"V{k}", "puntos": r} for k, r in enumerate(rutas, 1)]}
+
+
+A = _sol(0.6, ["P1", "P2", "P3"], ["P4", "P5", "P6"])
+REORDENADA = _sol(0.59, ["P3", "P2", "P1"], ["P4", "P5", "P6"])
+UN_PUNTO = _sol(0.58, ["P1", "P2"], ["P3", "P4", "P5", "P6"])
+DOS_PUNTOS = _sol(0.57, ["P1", "P4", "P5"], ["P2", "P3", "P6"])
+
+
+def test_reordenar_no_cuenta_y_mover_un_punto_si():
+    elegidas = motor.elegir_mejores([A, REORDENADA, UN_PUNTO], 1)
+    assert [s["aptitud"] for s in elegidas] == [0.6, 0.58] and [s["rango"] for s in elegidas] == [1, 2]
+
+
+def test_con_un_minimo_mayor_se_rechazan_las_que_mueven_menos():
+    assert puntos_movidos(A, UN_PUNTO) == 1 and puntos_movidos(A, DOS_PUNTOS) == 2
+    assert [s["aptitud"] for s in motor.elegir_mejores([A, UN_PUNTO, DOS_PUNTOS], 2)] == [0.6, 0.57]
+    assert [s["aptitud"] for s in motor.elegir_mejores([A, UN_PUNTO, DOS_PUNTOS], 1)] == [0.6, 0.58, 0.57]
+    assert motor.elegir_mejores([A, UN_PUNTO, DOS_PUNTOS], 3) == [{**A, "rango": 1}]
+
+
+def test_sin_suficientes_repartos_salen_menos_de_tres():
+    """Un solo camión: todos los puntos van juntos, así que solo existe un reparto."""
+    esc = escenario([100, 100, 100], genetic_algorithm=CHICO_GA)
+    r = motor.ejecutar(esc, matrices(matriz_lineal([0, 1, 3, 6])), semilla=1)
+    Resultado.model_validate(r)
+    assert r["estado"] == "con_solucion" and len(r["soluciones"]) == 1 and r["soluciones"][0]["rango"] == 1

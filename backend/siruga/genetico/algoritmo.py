@@ -10,7 +10,7 @@ from typing import Callable
 
 from siruga.evaluacion import Evaluacion, evaluar, vecino_mas_cercano
 from siruga.genetico.operadores import Rutas, copiar, cruzar, insertar, mutar, reparar
-from siruga.genetico.parametros import PROPORCION_HEURISTICA, TAMANO_ARCHIVO, TAMANO_TORNEO
+from siruga.genetico.parametros import PROPORCION_HEURISTICA, TAMANO_ARCHIVO_CANDIDATAS, TAMANO_TORNEO
 from siruga.simulacion import Instancia
 
 
@@ -18,13 +18,14 @@ from siruga.simulacion import Instancia
 class Individuo:
     rutas: Rutas
     ev: Evaluacion
-    canon: tuple  # BC-R19: mismos camiones con las mismas secuencias, sin importar el orden de los bloques
+    canon: tuple  # BC-R19: mismas secuencias con camiones equivalentes, sin importar el orden de los bloques
 
 
 def individuo(inst: Instancia, rutas: Rutas) -> Individuo:
     """Repara, evalúa (el decodificador fija las salidas) y calcula la forma canónica."""
     reparar(inst, rutas)
-    return Individuo(rutas, evaluar(inst, rutas), tuple(sorted((v, tuple(r)) for v, r in rutas.items())))
+    # El canon usa la clave del camión (no su id): las rutas conservan el camión real para el resultado.
+    return Individuo(rutas, evaluar(inst, rutas), tuple(sorted((inst.claves[v], tuple(r)) for v, r in rutas.items())))
 
 
 def inicial_heuristico(inst: Instancia, rng: random.Random) -> Rutas:
@@ -63,18 +64,40 @@ def torneo(poblacion: list[Individuo], rng: random.Random) -> Individuo:
     return min(rng.sample(poblacion, min(TAMANO_TORNEO, len(poblacion))), key=lambda i: i.ev.clave)
 
 
+def reparto(rutas: Rutas) -> frozenset:
+    """``canonical_form``: las rutas como grupos de puntos, sin orden ni camión."""
+    return frozenset(frozenset(r) for r in rutas.values())
+
+
 class Archivo:
-    """Las mejores soluciones **factibles** y distintas de toda la ejecución (``best_archive``)."""
+    """Las mejores soluciones **factibles** de toda la ejecución (``best_archive``), una por reparto.
+
+    De cada reparto se guarda solo la mejor: los reordenamientos de un mismo reparto llenarían el
+    archivo (en la demo, las 300 mejores formas canónicas eran del mismo reparto) y BC-R21 nunca
+    elegiría a otra. La selección final es la misma que con un archivo sin límite (Tarea 03, Dudas).
+    """
 
     def __init__(self):
         self.mejores: list[Individuo] = []
+        self._por_reparto: dict[frozenset, Individuo] = {}
 
     def agregar(self, ind: Individuo) -> None:
-        if not ind.ev.factible or any(m.canon == ind.canon for m in self.mejores):
+        if not ind.ev.factible:
             return
-        if len(self.mejores) == TAMANO_ARCHIVO and ind.ev.clave >= self.mejores[-1].ev.clave:
+        # Primero lo barato: si el archivo está lleno y no mejora a la última, no entra.
+        if len(self.mejores) == TAMANO_ARCHIVO_CANDIDATAS and ind.ev.clave >= self.mejores[-1].ev.clave:
             return
-        self.mejores = sorted([*self.mejores, ind], key=lambda i: i.ev.clave)[:TAMANO_ARCHIVO]
+        clave = reparto(ind.rutas)
+        previo = self._por_reparto.get(clave)
+        if previo is not None:  # mismo reparto (incluye la misma forma canónica): se queda la mejor
+            if ind.ev.clave >= previo.ev.clave:
+                return
+            self.mejores.remove(previo)
+        self._por_reparto[clave] = ind
+        self.mejores = sorted([*self.mejores, ind], key=lambda i: i.ev.clave)
+        for sobra in self.mejores[TAMANO_ARCHIVO_CANDIDATAS:]:
+            del self._por_reparto[reparto(sobra.rutas)]
+        del self.mejores[TAMANO_ARCHIVO_CANDIDATAS:]
 
 
 def podar(inst: Instancia, juntos: list[Individuo], tamano: int, rng: random.Random) -> list[Individuo]:

@@ -10,8 +10,10 @@ import random
 from collections import Counter
 
 from siruga.decodificador import EPS
+from siruga.diversidad import puntos_movidos
 from siruga.evaluacion import datos_ruta, fijar_referencias
 from siruga.genetico.algoritmo import Individuo, metricas, optimizar
+from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS
 from siruga.simulacion import Instancia, litros_y_costo, regreso
 from siruga.tiempo import hhmm
 from siruga.validacion import validar
@@ -19,7 +21,8 @@ from siruga.validacion import validar
 __all__ = ["validar", "ejecutar", "EscenarioImposible"]
 
 DECIMALES = 2  # contrato §4: cifras con 2 decimales
-DECIMALES_APTITUD = 4  # la aptitud es un índice entre 0 y 1; con 2 decimales las 3 mejores empatarían
+DECIMALES_APTITUD = 4  # contrato v1.1: la aptitud lleva 4 decimales
+MAX_SOLUCIONES = 3  # contrato §4: hasta 3 soluciones
 
 
 class EscenarioImposible(Exception):
@@ -70,6 +73,19 @@ def _solucion(inst: Instancia, ind: Individuo, rango: int) -> dict:
         "camiones": camiones,
         "no_enviados": [c.id for v, c in enumerate(inst.camiones) if v not in ind.rutas],
     }
+
+
+def elegir_mejores(candidatas: list[dict], minimo: int) -> list[dict]:
+    """BC-R21: de las candidatas ya ordenadas por aptitud (mayor primero), la primera y luego cada una
+    que mueva al menos ``minimo`` puntos frente a todas las ya elegidas, hasta ``MAX_SOLUCIONES``.
+    Sin umbral de calidad: pueden salir 1, 2 o 3. Renumera ``rango``."""
+    elegidas: list[dict] = []
+    for c in candidatas:
+        if len(elegidas) == MAX_SOLUCIONES:
+            break
+        if all(puntos_movidos(e, c) >= minimo for e in elegidas):
+            elegidas.append(c)
+    return [{**s, "rango": k} for k, s in enumerate(elegidas, start=1)]
 
 
 def _violaciones(inst: Instancia, solucion: dict) -> list[dict]:
@@ -129,7 +145,7 @@ def ejecutar(escenario: dict, matrices: dict, al_progresar=None, semilla: int | 
                  "evolucion": evolucion}
     if archivo.mejores:
         return {"estado": "con_solucion", **resultado, "mejor_no_valida": None,
-                "soluciones": [_solucion(inst, ind, k) for k, ind in enumerate(archivo.mejores, start=1)]}
+                "soluciones": elegir_mejores([_solucion(inst, ind, 0) for ind in archivo.mejores], MIN_PUNTOS_MOVIDOS)}
     # BC-R20: «no se encontró solución válida», sin afirmar que no exista.
     mejor = _solucion(inst, min(poblacion, key=lambda i: i.ev.clave), 1)
     return {"estado": "sin_solucion_valida", **resultado, "soluciones": [],

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from siruga.diversidad import clave_camion
 from siruga.tiempo import Perfil, minutos
 from siruga.validacion import servicio_min
 
@@ -48,6 +49,7 @@ class Instancia:
         self.servicio = [0.0] + [servicio_min(escenario, p["waste_demand_kg"]) for p in puntos]
         self.camiones = [Camion(v["vehicle_id"], v["capacity_kg"], v["fuel_empty_l_km"], v["fuel_increase_l_km_per_kg"],
                                 v["fixed_dispatch_cost_mxn"], v["crew_cost_per_hour_mxn"]) for v in escenario["vehicles"]]
+        self.claves = [clave_camion(v) for v in escenario["vehicles"]]  # BC-R19: camiones equivalentes
         jornada = escenario["workday"]
         inicio, fin = minutos(jornada["departure_window_start"]), minutos(jornada["departure_window_end"])
         self.salidas = list(range(inicio, fin + 1, jornada["step_minutes"]))  # H (formal_model.sets)
