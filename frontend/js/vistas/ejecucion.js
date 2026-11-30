@@ -5,7 +5,7 @@ import { estado, emitir, irA, marcarHecho } from "../estado.js";
 import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { mostrarEscenarioImposible, mostrarServicioNoDisponible, mostrarSinSolucion } from "./errores.js";
-import { anunciar, fmtDinero, fmtDuracion, fmtKm, fmtNumero, fmtTranscurrido, icono, notificar } from "../util.js";
+import { anunciar, fmtAptitud, fmtDinero, fmtDuracion, fmtKm, fmtNumero, fmtTranscurrido, icono, notificar } from "../util.js";
 
 const FASES = [
   ["validando", "Validar escenario"],
@@ -242,7 +242,7 @@ function pintarFases() {
     const clase = fallida ? "fase--fallida" : i < actual ? "fase--hecha" : i === actual ? "fase--actual" : "";
     const marca = fallida ? icono("circle-x") : i < actual ? icono("check") : i === actual ? icono("loader", "icono icono-gira") : i + 1;
     const p = e.progreso;
-    const enCurso = id === "optimizando" && p ? `gen. ${p.generacion} / ${p.total_generaciones}` : "en curso";
+    const enCurso = id === "optimizando" && p ? `gen. ${fmtNumero(p.generacion)} / ${fmtNumero(p.total_generaciones)}` : "en curso";
     const texto = fallida ? "falló" : i < actual ? "listo" : i === actual ? enCurso : "pendiente";
     return `<li class="fase ${clase}" ${i === actual ? 'aria-current="step"' : ""}>
       <span class="fase__estado" aria-hidden="true">${marca}</span><span class="fase__nombre">${nombre}</span>
@@ -266,9 +266,9 @@ function pintarProgreso() {
     ctx.izq.querySelector("#vivo-tiempo").textContent = p.tiempo_min == null ? "—" : fmtDuracion(p.tiempo_min);
     ctx.izq.querySelector("#vivo-costo").textContent = p.costo_mxn == null ? "—" : fmtDinero(p.costo_mxn);
     ctx.izq.querySelector("#vivo-distancia").textContent = p.distancia_km == null ? "—" : fmtKm(p.distancia_km);
-    ctx.izq.querySelector("#vivo-aptitud").textContent = `aptitud ${p.aptitud_mejor.toFixed(3)}`;
+    ctx.izq.querySelector("#vivo-aptitud").textContent = `aptitud ${fmtAptitud(p.aptitud_mejor)}`;
     ctx.izq.querySelector("#vivo-camiones").textContent = p.camiones_enviados == null ? "—" : `${p.camiones_enviados} de ${estado.escenario.vehicles.length}`;
     const pie = ctx.grafica.querySelector("#grafica-pie-derecha");
-    if (pie) pie.textContent = `gen. ${p.generacion}`;
+    if (pie) pie.textContent = `gen. ${fmtNumero(p.generacion)}`;
   }
 }

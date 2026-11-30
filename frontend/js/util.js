@@ -8,6 +8,13 @@ export function fmtNumero(valor, decimales = 0) {
 export const fmtKg = (kg) => `${numero.format(Math.round(kg))} kg`;
 export const fmtDinero = (mxn) => `$${numero.format(Math.round(mxn))}`;
 export const fmtKm = (km) => `${fmtNumero(km, 1)} km`;
+export const fmtAptitud = (v) => fmtNumero(v, 3); // aptitud: siempre 3 decimales en pantalla
+/** Valor de un campo editable: separador de miles y sin decimales de más (8,000; 0.38); con `decimales`, fijos. */
+export function fmtEditable(valor, decimales) {
+  if (valor === null || valor === undefined) return "";
+  if (decimales !== undefined) return fmtNumero(valor, decimales);
+  return (Math.round(valor * 1e6) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
 export const fmtCoord = (v) => fmtNumero(v, 4).replace(",", "").replace("-", "−");
 
 export function fmtDuracion(minutos) {

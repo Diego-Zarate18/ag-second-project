@@ -3,13 +3,13 @@
 import { estado } from "../estado.js";
 import { crearGraficaBarras, htmlBotonDescargar } from "../graficas.js";
 import { abrirDialogo } from "./errores.js";
-import { esc, fmtDinero, fmtDuracion, fmtKm, fmtNumero, horaDeMinutos, icono, minutosDeHora } from "../util.js";
+import { esc, fmtAptitud, fmtDinero, fmtDuracion, fmtKm, fmtNumero, horaDeMinutos, icono, minutosDeHora } from "../util.js";
 
 const ultimoRegreso = (s) => Math.max(...s.camiones.map((c) => minutosDeHora(c.regreso)));
 
 // [etiqueta, icono, valor, formato, mayorEsMejor]
 const FILAS = [
-  ["Aptitud", "dna", (s) => s.aptitud, (v) => v.toFixed(3), true],
+  ["Aptitud", "dna", (s) => s.aptitud, fmtAptitud, true],
   ["Tiempo total", "clock", (s) => s.totales.tiempo_min, fmtDuracion, false],
   ["Costo", "coins", (s) => s.totales.costo_mxn, fmtDinero, false],
   ["Distancia", "route", (s) => s.totales.distancia_km, fmtKm, false],

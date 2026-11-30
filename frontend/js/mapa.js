@@ -1,7 +1,7 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
 import { CONFIG } from "../config.js";
 import { posicion, prepararRuta, servicioMin } from "./animacion.js";
-import { esc, icono, prefiereSinMovimiento } from "./util.js";
+import { esc, fmtKg, icono, prefiereSinMovimiento } from "./util.js";
 
 let mapa;
 let capaPuntos;
@@ -65,7 +65,7 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
       icon: L.divIcon({ className: "marcador-punto", iconSize: [12, 12] }),
       draggable: editable,
       keyboard: false,
-      title: `${punto.point_id} · ${punto.waste_demand_kg} kg`,
+      title: `${punto.point_id} · ${fmtKg(punto.waste_demand_kg)}`,
     }).addTo(capaPuntos);
     marcador.on("dragend", () => manejadores.moverPunto?.(punto.point_id, marcador.getLatLng()));
     marcador.on("click", (e) => {
@@ -158,7 +158,7 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
       if (!marcador) return;
       marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`);
       marcador.bindTooltip(
-        `${esc(id)} · ${(demandas.get(id) ?? 0).toLocaleString("en-US")} kg<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
+        `${esc(id)} · ${fmtKg(demandas.get(id) ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
         { className: "tooltip-punto", direction: "right", offset: [10, 0] },
       );
     });

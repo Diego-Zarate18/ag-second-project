@@ -5,7 +5,7 @@ import * as mapa from "../mapa.js";
 import { problemasPaso } from "../pasos.js";
 import { coincideTipo, tipoPorCapacidad } from "../tipos.js";
 import {
-  anunciar, campo, esc, fmtKg, fmtNumero, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
+  anunciar, campo, esc, fmtEditable, fmtKg, fmtNumero, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
   minutosDeHora, nombreTipo, siguienteId,
 } from "../util.js";
 
@@ -87,11 +87,6 @@ function htmlElegirTipo(hayCamiones) {
 
 const vehiculos = () => estado.escenario.vehicles;
 const capacidadMaxima = () => Math.max(...vehiculos().map((v) => v.capacity_kg || 0), 1);
-function mostrar(valor, factor) {
-  if (valor === null || valor === undefined) return "";
-  const v = Math.round(valor * factor * 1e6) / 1e6;
-  return Number.isInteger(v) ? v.toLocaleString("en-US") : String(v); // 8,000 como en el diseño
-}
 
 function resumenFlota() {
   const lista = vehiculos();
@@ -150,8 +145,10 @@ function pintarFlota() {
       ${otros.map(({ v, i }) => `
         <li class="fila-camion">
           ${ilustracionCamion(v.capacity_kg, capacidadMaxima(), true)}
-          <span class="fila-camion__nombre"><span class="chip chip--soporte">${esc(v.vehicle_id)}</span>${esc(nombreTipo(v.vehicle_type))}${marcaIncoherente(v)}</span>
-          <span class="mono secundario">${fmtKg(v.capacity_kg)}</span>
+          <span class="fila-camion__textos">
+            <span class="fila-camion__nombre"><span class="chip chip--soporte">${esc(v.vehicle_id)}</span>${esc(nombreTipo(v.vehicle_type))}${marcaIncoherente(v)}</span>
+            <span class="mono secundario">${fmtKg(v.capacity_kg)}</span>
+          </span>
           <button class="boton boton--fantasma boton--icono" type="button" data-accion="duplicar" data-indice="${i}" aria-label="Duplicar ${esc(v.vehicle_id)}">${icono("copy")}</button>
           <button class="boton boton--fantasma boton--icono" type="button" data-accion="editar" data-indice="${i}" aria-label="Editar ${esc(v.vehicle_id)}">${icono("chevron-right")}</button>
         </li>`).join("")}
@@ -178,7 +175,7 @@ function pintarFlota() {
 
 function campoCamion(camion, indice, atributos = "") {
   const [clave, etiqueta, unidad, factor] = CAMPOS_CAMION[indice];
-  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: mostrar(camion[clave], factor), atributos });
+  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: fmtEditable(camion[clave] * factor), atributos });
 }
 
 function editarCampoCamion(clave, factor, texto) {

@@ -6,7 +6,7 @@ import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
 import {
-  anunciar, esc, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
+  anunciar, esc, fmtAptitud, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
   prefiereSinMovimiento,
 } from "../util.js";
 
@@ -100,7 +100,7 @@ function htmlSelector() {
     <div class="segmentado selector-solucion" role="radiogroup" aria-label="Solución">
       ${soluciones.map((s, i) => `
         <button class="segmentado__opcion" type="button" role="radio" data-solucion="${i}" aria-checked="${i === estado.solucion}" tabindex="${i === estado.solucion ? 0 : -1}">
-          <span>Solución ${s.rango}</span><span class="mono">aptitud ${s.aptitud.toFixed(3)}</span>
+          <span>Solución ${s.rango}</span><span class="mono">aptitud ${fmtAptitud(s.aptitud)}</span>
         </button>`).join("")}
     </div>`;
 }
@@ -182,7 +182,7 @@ function pintarGrafica() {
   const total = evolucion.length ? evolucion[evolucion.length - 1].generacion : estado.escenario.genetic_algorithm.generations;
   const mejor = evolucion.length ? evolucion[evolucion.length - 1].mejor : 0;
   ctx.grafica.className = "grafica vidrio capa-flotante";
-  ctx.grafica.innerHTML = htmlPanelGrafica({ enVivo: false, pie: `${total} generaciones`, pieDerecha: `mejor ${mejor.toFixed(3)}` });
+  ctx.grafica.innerHTML = htmlPanelGrafica({ enVivo: false, pie: `${fmtNumero(total)} generaciones`, pieDerecha: `mejor ${fmtAptitud(mejor)}` });
   ctx.grafica.hidden = false;
   grafica = crearGraficaAptitud(ctx.grafica.querySelector("canvas"), { total, enVivo: false });
   grafica.cargar(evolucion);

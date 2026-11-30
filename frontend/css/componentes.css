@@ -94,7 +94,8 @@ h1, h2, h3, p { margin: 0; }
 .campo__candado { color: var(--secundario); margin-right: 6px; }
 .campo__fijo { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--secundario); }
 .filas { display: flex; flex-direction: column; gap: 10px; }
-.fila { display: flex; gap: 10px; align-items: flex-start; }
+.fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.fila > .campo { flex: 1 1 130px; } /* con el panel angosto, un campo por renglón (el valor no se corta) */
 
 /* Paso (barra superior) */
 .pasos { display: flex; gap: 4px; padding: 4px; background: var(--tinta-06); border-radius: var(--r-selector); }
@@ -112,7 +113,8 @@ h1, h2, h3, p { margin: 0; }
 /* Opción segmentada */
 .segmentado { display: flex; gap: 4px; padding: 4px; background: var(--tinta-06); border-radius: var(--r-selector); }
 .segmentado__opcion {
-  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; white-space: nowrap;
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px;
+  min-width: 0; text-align: center; /* si no cabe, el texto baja de renglón (nunca se corta) */
   border: 0; border-radius: var(--r-paso); background: transparent; color: var(--secundario);
   font-size: 13px; line-height: 18px; font-weight: 500; cursor: pointer; min-height: 36px;
 }
@@ -132,7 +134,7 @@ h1, h2, h3, p { margin: 0; }
 .bloque { background: var(--tarjeta-85); border-radius: var(--r-bloque); }
 .dato { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--tarjeta-85); border-radius: var(--r-bloque); }
 .dato__etiqueta { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
-.dato__valor { font-size: 20px; line-height: 26px; font-weight: 600; white-space: nowrap; }
+.dato__valor { font-size: 20px; line-height: 26px; font-weight: 600; }
 .separador { height: 1px; width: 100%; background: var(--tinta-08); flex: none; }
 
 /* Chip de camión / id */

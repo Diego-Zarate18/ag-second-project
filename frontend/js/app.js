@@ -7,7 +7,7 @@ import * as mapa from "./mapa.js";
 import * as paneles from "./paneles.js";
 import { conPalomita, escenarioVacio, esVacio, pasoHabilitado, problemasPaso } from "./pasos.js";
 import { normalizarTipos } from "./tipos.js";
-import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
+import { anunciar, debounce, fmtKg, fmtNumero, fmtTranscurrido, icono, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
 import * as flota from "./vistas/flota.js";
 import * as algoritmo from "./vistas/algoritmo.js";
@@ -85,13 +85,13 @@ function pintarEstado() {
   }
   if (estado.paso === "resultados" && estado.resultado) {
     const g = estado.resultado.evolucion.length;
-    nodo.textContent = `Terminado · ${g} generaciones${estado.duracionMs ? ` · ${fmtTranscurrido(estado.duracionMs)}` : ""}`;
+    nodo.textContent = `Terminado · ${fmtNumero(g)} generaciones${estado.duracionMs ? ` · ${fmtTranscurrido(estado.duracionMs)}` : ""}`;
   } else if (estado.paso === "algoritmo") {
     const v = estado.validacion;
     nodo.textContent = v.pendiente ? "Revisando…" : v.ok ? "Listo para ejecutar" : "Hay datos por corregir";
   } else if (estado.paso === "flota" && e) {
     const capacidad = e.vehicles.reduce((s, v) => s + (v.capacity_kg || 0), 0);
-    nodo.textContent = `${e.vehicles.length} camiones · ${capacidad.toLocaleString("en-US")} kg de capacidad`;
+    nodo.textContent = `${e.vehicles.length} camiones · ${fmtKg(capacidad)} de capacidad`;
   } else {
     nodo.textContent = e ? `${e.collection_points.length} puntos · ${e.vehicles.length} camiones` : "";
   }

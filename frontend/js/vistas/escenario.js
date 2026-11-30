@@ -2,7 +2,7 @@
 import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
 import { esVacio, problemasPaso } from "../pasos.js";
-import { campo, esc, fmtCoord, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
+import { campo, esc, fmtCoord, fmtEditable, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
 
 const MODOS = [
   { id: "deposito", texto: "Depósito", icono: "home", indicacion: "Haz clic en el mapa para colocar el depósito · solo puede haber uno", conDeposito: "Ya hay un depósito · usa «Mover» para cambiarlo" },
@@ -190,7 +190,7 @@ function abrirVentana({ latlng, punto }) {
       <h2 class="t-fuerte" id="titulo-ventana-punto">${nuevo ? "Nuevo punto" : "Editar punto"} · ${esc(id)}</h2>
       <p class="mono secundario">${fmtCoord(lat)}, ${fmtCoord(lng)}</p>
     </div>
-    ${campo({ id: "demanda-punto", etiqueta: "Basura estimada", valor: nuevo ? "" : punto.waste_demand_kg, unidad: "kg", modo: "numeric" })}
+    ${campo({ id: "demanda-punto", etiqueta: "Basura estimada", valor: nuevo ? "" : fmtEditable(punto.waste_demand_kg), unidad: "kg", modo: "numeric" })}
     <div class="ventana-punto__acciones">
       ${nuevo ? "" : `<button class="boton boton--fantasma boton--eliminar" type="button" data-accion="eliminar">${icono("trash")}Eliminar</button>`}
       <button class="boton boton--fantasma" type="button" data-accion="cancelar">Cancelar</button>
@@ -239,8 +239,8 @@ function abrirVentana({ latlng, punto }) {
 }
 
 function colocarVentana(nodo, punto) {
-  const ancho = 276;
-  const alto = nodo.offsetHeight || 190;
+  const ancho = nodo.offsetWidth; // el real (CSS), no un valor supuesto
+  const alto = nodo.offsetHeight;
   let x = punto.x + 32;
   let y = punto.y - 59;
   if (x + ancho > window.innerWidth - 70) x = punto.x - ancho - 32;

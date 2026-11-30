@@ -1,6 +1,6 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
 import { ESCALA_DESCARGA_PNG } from "../config.js";
-import { icono } from "./util.js";
+import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
 const TINTA = "#0f0f0f";
 const TENUE = "#808080";
@@ -73,8 +73,8 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
         tooltip: {
           ...CUADRO,
           callbacks: {
-            title: (items) => `Generación ${items[0].parsed.x}`,
-            label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(3)}`,
+            title: (items) => `Generación ${fmtNumero(items[0].parsed.x)}`,
+            label: (item) => `${item.dataset.label}: ${fmtAptitud(item.parsed.y)}`,
           },
         },
         marcaActual: { activa: enVivo },

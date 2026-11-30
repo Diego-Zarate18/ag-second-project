@@ -29,8 +29,10 @@
 }
 .panel__contenido {
   flex: 0 1 auto; min-height: 0; padding: 24px; display: flex; flex-direction: column; gap: 18px;
-  overflow-y: auto; overscroll-behavior: contain;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
 }
+/* Textos con números largos: bajan de renglón en lugar de salirse del panel */
+.panel__encabezado p, .camion-cabecera__textos p { overflow-wrap: anywhere; }
 .panel--izq { left: 16px; width: var(--ancho-panel-izq, 420px); }
 .panel--der { right: 16px; width: var(--ancho-panel-der, 420px); }
 .panel--der .panel__contenido { gap: 14px; }
@@ -66,7 +68,8 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .panel__encabezado { display: flex; flex-direction: column; gap: 4px; }
 .panel__encabezado--fila { flex-direction: row; align-items: flex-end; justify-content: space-between; }
 .panel__espacio { flex: 1 1 auto; }
-.panel__navegacion { display: flex; justify-content: space-between; align-items: center; }
+.panel__navegacion { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.panel__navegacion > :last-child, .camion-acciones > :last-child { margin-left: auto; } /* si bajan de renglón, a la derecha */
 .seccion { display: flex; flex-direction: column; gap: 2px; }
 .seccion--titulo-fila { flex-direction: row; justify-content: space-between; align-items: flex-end; }
 
@@ -127,7 +130,7 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
   background: rgba(255, 255, 255, 0.96); border-radius: var(--r-barra); box-shadow: var(--sombra-ventana);
   animation: entrar-panel var(--dur-panel) var(--curva-salida);
 }
-.ventana-punto__acciones { display: flex; gap: 8px; justify-content: flex-end; }
+.ventana-punto__acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .ventana-punto__acciones .boton--eliminar { margin-right: auto; }
 
 /* Escenario */
@@ -144,7 +147,7 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .panel__pie {
   position: sticky; bottom: -24px; z-index: 1; display: flex; flex-direction: column; gap: 6px;
   margin: 0 -24px -24px; padding: 12px 24px 24px;
-  background: rgba(255, 255, 255, 0.97); border-top: 1px solid var(--tinta-06);
+  background: var(--blanco); border-top: 1px solid var(--tinta-06); /* opaco: tapa lo que pasa por debajo */
   border-radius: 0 0 var(--r-panel) var(--r-panel);
 }
 .motivo { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--aviso); }
@@ -155,10 +158,12 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .camion-cabecera { display: flex; align-items: center; gap: 12px; }
 .camion-cabecera__textos { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .camion-cabecera__nombre { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; font-weight: 600; }
-.camion-acciones { display: flex; justify-content: space-between; }
+.camion-acciones { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .lista-camiones { display: flex; flex-direction: column; gap: 6px; }
 .fila-camion { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: var(--r-bloque); background: var(--tarjeta-85); }
-.fila-camion__nombre { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 500; min-width: 0; }
+/* Nombre y capacidad: en una línea si caben; si no, la capacidad baja debajo del nombre */
+.fila-camion__textos { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.fila-camion__nombre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 500; min-width: 0; }
 .fila-camion .boton--icono { min-height: 32px; padding: 8px; }
 .marca-incoherente { display: inline-flex; color: var(--aviso); }
 .aviso-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -172,11 +177,12 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 
 /* Jornada y tráfico */
 .salidas-posibles { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
-.trafico { display: flex; gap: 6px; align-items: flex-end; padding: 12px; }
-.franja { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 8px; }
-.franja__valor { padding: 2px 4px; border-radius: 6px; }
+/* Las 8 franjas en una fila si caben; con el panel angosto pasan a dos filas (el valor nunca se sale) */
+.trafico { display: grid; grid-template-columns: repeat(auto-fit, minmax(34px, 1fr)); gap: 10px 6px; align-items: end; padding: 12px; }
+.franja { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 8px; }
+.franja__valor { padding: 2px 3px; border-radius: 6px; font-size: 11px; }
 .franja__barra { width: 26px; border-radius: 7px 7px 3px 3px; background: rgba(46, 46, 46, 0.85); }
-.franja__rango { color: var(--secundario); }
+.franja__rango { color: var(--secundario); font-size: 11px; white-space: nowrap; }
 .franja[aria-pressed="true"] .franja__valor { background: var(--tinta); color: var(--blanco); }
 .franja[aria-pressed="true"] .franja__barra { background: var(--lima); border: 1.5px solid var(--tinta); }
 .editor-franja { display: flex; align-items: flex-end; gap: 10px; }
@@ -241,17 +247,21 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .grafica__pie { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
 
 /* Resultados */
-.selector-solucion .segmentado__opcion { flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; color: var(--tinta); font-weight: 600; }
+/* Si las pestañas no caben en una fila, pasan completas a la siguiente (el valor nunca se corta) */
+.selector-solucion { flex-wrap: wrap; }
+.selector-solucion .segmentado__opcion { flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; color: var(--tinta); font-weight: 600; text-align: left; }
+.selector-solucion .segmentado__opcion > span { white-space: nowrap; }
 .selector-solucion .segmentado__opcion .mono { font-size: 11px; color: var(--secundario); }
 .selector-solucion .segmentado__opcion[aria-checked="true"] .mono { color: var(--lima-texto-tenue); }
 .totales { display: flex; flex-direction: column; gap: 10px; }
 .totales .dato { border-radius: var(--r-camion); }
 .tarjeta-camion { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-camion); background: var(--tarjeta-85); }
 .tarjeta-camion__cuerpo { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.tarjeta-camion__fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.tarjeta-camion__nombre { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.tarjeta-camion__fila { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.tarjeta-camion__nombre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; min-width: 0; }
 .tarjeta-camion__horas { font-family: var(--fuente-mono); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.tarjeta-camion__datos { display: flex; justify-content: space-between; gap: 8px; font-family: var(--fuente-mono); font-size: 11px; color: var(--secundario); white-space: nowrap; }
+.tarjeta-camion__datos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-family: var(--fuente-mono); font-size: 11px; color: var(--secundario); }
+.tarjeta-camion__datos span { white-space: nowrap; }
 .carga { height: 6px; border-radius: 3px; background: #dadad6; overflow: hidden; }
 .carga__relleno { height: 100%; border-radius: 3px; background: var(--tinta); transform-origin: left center; }
 .lista-tarjetas { display: flex; flex-direction: column; gap: 18px; }
