@@ -2,8 +2,9 @@
 import { CONFIG } from "../config.js";
 import * as api from "./api.js";
 import * as archivo from "./archivo.js";
-import { estado, emitir, irA, leerSesion, on } from "./estado.js";
+import { estado, emitir, guardarSesion, irA, leerSesion, on } from "./estado.js";
 import * as mapa from "./mapa.js";
+import { conPalomita, escenarioVacio, esVacio, pasoHabilitado } from "./pasos.js";
 import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
 import * as flota from "./vistas/flota.js";
@@ -40,16 +41,19 @@ function mostrarVista(paso) {
 }
 
 // --- Barra superior ------------------------------------------------------------------
+const habilitado = (id) => pasoHabilitado(id, estado.pasosHechos, estado.escenario, Boolean(estado.resultado));
+
 function pintarPasos() {
   const ejecutando = Boolean(estado.ejecucion);
   const indiceActual = PASOS.findIndex(([id]) => id === estado.paso);
   $("pasos").innerHTML = PASOS.map(([id, nombre], i) => {
     const actual = !ejecutando && i === indiceActual;
-    const hecho = !actual && (ejecutando ? i < 3 : i < indiceActual);
-    const deshabilitado = ejecutando || (id === "resultados" && !estado.resultado);
+    const hecho = !actual && (ejecutando ? i < 3 : conPalomita(id, estado.pasosHechos, estado.escenario));
+    const candado = !ejecutando && !habilitado(id);
+    const motivo = candado ? (id === "resultados" ? "Disponible al terminar una ejecución" : "Completa los pasos anteriores") : "";
     return `<button class="paso${actual ? " paso--actual" : ""}${hecho ? " paso--hecho" : ""}" type="button" data-paso="${id}"
-      ${actual ? 'aria-current="step"' : ""} ${deshabilitado ? "disabled" : ""}>
-      ${hecho ? icono("check") : `<span class="paso__num">${i + 1}</span>`}${nombre}</button>`;
+      ${actual ? 'aria-current="step"' : ""} ${ejecutando || candado ? "disabled" : ""} ${motivo ? `title="${motivo}"` : ""}>
+      ${hecho ? icono("check") : candado ? icono("lock") : `<span class="paso__num">${i + 1}</span>`}${nombre}${hecho ? '<span class="solo-lectores"> (hecho)</span>' : ""}${motivo ? `<span class="solo-lectores"> (${motivo})</span>` : ""}</button>`;
   }).join("");
 }
 
@@ -94,7 +98,7 @@ function pintarBarra() {
   pintarCta();
   pintarEstado();
   const bloqueado = Boolean(estado.ejecucion);
-  $("boton-guardar").disabled = bloqueado || !estado.escenario;
+  $("boton-guardar").disabled = bloqueado || !estado.escenario || esVacio(estado.escenario);
   $("boton-cargar").disabled = bloqueado;
 }
 
@@ -120,13 +124,27 @@ function alCambiarEscenario(origen) {
   emitir("validacion");
   validarPronto();
   vistaActual?.refrescar(origen);
-  pintarEstado();
+  pintarBarra(); // la palomita y el candado de los pasos dependen del escenario
+}
+
+/** Reemplaza el escenario (archivo o ejemplo): reinicia los pasos hechos y vuelve a Escenario. */
+function reemplazarEscenario(nuevo) {
+  estado.escenario = nuevo;
+  estado.resultado = null;
+  estado.solucion = 0;
+  estado.pasosHechos = [];
+  estado.cambiosSinGuardar = false;
+  irA("escenario");
+  alCambiarEscenario("archivo");
+  mapa.encuadrar(nuevo);
+  guardarSesion(); // si ya estaba en Escenario, irA no guarda
 }
 
 // --- Guardar y cargar ----------------------------------------------------------------
 function conectarArchivo() {
   $("boton-guardar").addEventListener("click", () => {
     archivo.guardar(estado.escenario);
+    estado.cambiosSinGuardar = false;
     anunciar("Escenario guardado como archivo JSON.");
   });
   $("boton-cargar").addEventListener("click", () => $("entrada-archivo").click());
@@ -139,14 +157,19 @@ function conectarArchivo() {
       notificar({ titulo: "No se pudo cargar el archivo", mensaje: error });
       return;
     }
-    estado.escenario = cargado;
-    estado.resultado = null;
-    estado.solucion = 0;
-    irA("escenario");
-    alCambiarEscenario("archivo");
-    mapa.encuadrar(cargado);
-    pintarBarra();
+    reemplazarEscenario(cargado);
     notificar({ titulo: "Escenario cargado", mensaje: `${elegido.name} · ${cargado.collection_points.length} puntos`, tipo: "info", ms: 3500 });
+  });
+  // «Cargar ejemplo» del panel Escenario (solo aparece con el escenario vacío).
+  document.addEventListener("siruga:cargar-ejemplo", () => {
+    reemplazarEscenario(structuredClone(estado.ejemplo));
+    notificar({ titulo: "Ejemplo cargado", mensaje: `${estado.escenario.collection_points.length} puntos · ${estado.escenario.vehicles.length} camiones`, tipo: "info", ms: 3500 });
+  });
+  // Recargar no pierde nada (la sesión se guarda); el aviso es para cerrar la pestaña con cambios sin guardar.
+  window.addEventListener("beforeunload", (e) => {
+    if (!estado.cambiosSinGuardar || esVacio(estado.escenario)) return;
+    e.preventDefault();
+    e.returnValue = "";
   });
 }
 
@@ -174,7 +197,9 @@ async function arrancar() {
     return;
   }
   const sesion = leerSesion();
-  estado.escenario = structuredClone(sesion?.escenario || estado.ejemplo);
+  // Sin sesión se empieza de cero: sin depósito, puntos ni camiones (lo demás, del ejemplo).
+  estado.escenario = sesion?.escenario ? structuredClone(sesion.escenario) : escenarioVacio(estado.ejemplo);
+  estado.pasosHechos = sesion?.pasosHechos || [];
   // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria
   // mientras no se reinicie). Si ya no existe, se vuelve a Algoritmo.
   if (sesion?.resultadoId) {
@@ -186,6 +211,7 @@ async function arrancar() {
   }
   let paso = sesion?.paso || "escenario";
   if (paso === "ejecucion" || (paso === "resultados" && !estado.resultado)) paso = "algoritmo";
+  if (!habilitado(paso)) paso = "escenario";
   estado.paso = paso;
   mostrarVista(paso);
   mapa.encuadrar(estado.escenario);

@@ -1,10 +1,11 @@
 // Vista 01 · Escenario: depósito y puntos sobre el mapa, con su basura estimada.
-import { estado, cambiarEscenario, irA } from "../estado.js";
+import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
+import { esVacio, problemasPaso } from "../pasos.js";
 import { campo, esc, fmtCoord, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
 
 const MODOS = [
-  { id: "deposito", texto: "Depósito", icono: "home", indicacion: "Haz clic en el mapa para colocar el depósito · solo puede haber uno" },
+  { id: "deposito", texto: "Depósito", icono: "home", indicacion: "Haz clic en el mapa para colocar el depósito · solo puede haber uno", conDeposito: "Ya hay un depósito · usa «Mover» para cambiarlo" },
   { id: "agregar", texto: "Agregar punto", icono: "plus", indicacion: "Haz clic en el mapa para colocar un punto · arrastra uno existente para moverlo" },
   { id: "mover", texto: "Mover", icono: "move", indicacion: "Arrastra el depósito o un punto para moverlo" },
 ];
@@ -15,17 +16,20 @@ let ventana = null;
 
 export function montar(contexto) {
   ctx = contexto;
+  if (!estado.escenario.depot) modo = "deposito"; // lo primero que falta es el depósito
   ctx.izq.innerHTML = `
     <div class="panel__encabezado">
       <h1 class="t-pantalla" id="titulo-panel">Escenario</h1>
       <p class="t-cuerpo secundario">Marca el depósito y los puntos de recolección en el mapa de Suchiapa.</p>
     </div>
+    <button class="boton boton--secundario boton--ancho" type="button" id="cargar-ejemplo" hidden>${icono("upload")}Cargar ejemplo</button>
     <div class="seccion" style="gap:8px">
       <p class="t-etiqueta" id="etiqueta-modo">Modo del mapa</p>
       <div class="segmentado" role="radiogroup" aria-labelledby="etiqueta-modo">
         ${MODOS.map((m) => `<button class="segmentado__opcion" type="button" role="radio" data-modo="${m.id}" aria-checked="${m.id === modo}" tabindex="${m.id === modo ? 0 : -1}">${icono(m.icono)}${m.texto}</button>`).join("")}
       </div>
     </div>
+    <p class="estado-deposito" id="estado-deposito"></p>
     <div class="fila">
       <div class="dato"><p class="dato__etiqueta">${icono("map-pin")}Puntos</p><p class="dato__valor" id="total-puntos"></p></div>
       <div class="dato"><p class="dato__etiqueta">${icono("weight")}Basura total</p><p class="dato__valor" id="total-basura"></p></div>
@@ -41,14 +45,22 @@ export function montar(contexto) {
         <p class="aviso__mensaje">Todos los camiones salen y regresan aquí. Solo puede haber un depósito.</p>
       </div>
     </div>
-    <button class="boton boton--primario boton--ancho" type="button" id="siguiente-flota">${icono("arrow-right")}Siguiente: Flota y jornada</button>`;
+    <div class="panel__pie">
+      <button class="boton boton--primario boton--ancho" type="button" id="siguiente-flota" aria-describedby="motivo-flota">${icono("arrow-right")}Siguiente: Flota y jornada</button>
+      <p class="motivo" id="motivo-flota"></p>
+    </div>`;
 
   ctx.izq.querySelector(".segmentado").addEventListener("click", (e) => {
     const boton = e.target.closest("[data-modo]");
     if (boton) cambiarModo(boton.dataset.modo);
   });
   ctx.izq.querySelector(".segmentado").addEventListener("keydown", teclasModo);
-  ctx.izq.querySelector("#siguiente-flota").addEventListener("click", () => irA("flota"));
+  ctx.izq.querySelector("#siguiente-flota").addEventListener("click", () => {
+    if (problemasPaso("escenario", estado.escenario).length) return;
+    marcarHecho("escenario");
+    irA("flota");
+  });
+  ctx.izq.querySelector("#cargar-ejemplo").addEventListener("click", () => document.dispatchEvent(new Event("siruga:cargar-ejemplo")));
   ctx.izq.querySelector("#lista-puntos").addEventListener("click", (e) => {
     const boton = e.target.closest("[data-editar]");
     if (boton) editarPunto(boton.dataset.editar);
@@ -66,8 +78,7 @@ export function montar(contexto) {
   mapa.alEvento("clicPunto", (id) => editarPunto(id));
   document.addEventListener("siruga:editar-punto", alPedirEdicion);
 
-  pintarIndicacion();
-  refrescar();
+  refrescar(); // también pinta la indicación
 }
 
 export function desmontar() {
@@ -84,6 +95,14 @@ export function refrescar() {
   const total = escenario.collection_points.reduce((s, p) => s + p.waste_demand_kg, 0);
   ctx.izq.querySelector("#total-puntos").textContent = fmtNumero(escenario.collection_points.length);
   ctx.izq.querySelector("#total-basura").textContent = fmtKg(total);
+  ctx.izq.querySelector("#estado-deposito").innerHTML = escenario.depot
+    ? `${icono("check")}<span>Depósito: colocado</span>`
+    : `${icono("home")}<span>Depósito: sin colocar</span>`;
+  ctx.izq.querySelector("#cargar-ejemplo").hidden = !esVacio(escenario);
+  const problemas = problemasPaso("escenario", escenario);
+  ctx.izq.querySelector("#siguiente-flota").disabled = problemas.length > 0;
+  ctx.izq.querySelector("#motivo-flota").textContent = problemas.join(" · ");
+  pintarIndicacion();
   const puntos = escenario.collection_points;
   ctx.izq.querySelector("#lista-puntos").innerHTML = puntos.length
     ? puntos.map((p) => `
@@ -124,14 +143,17 @@ function teclasModo(evento) {
 function pintarIndicacion() {
   const actual = MODOS.find((m) => m.id === modo);
   ctx.indicacion.className = "indicacion vidrio capa-flotante";
-  ctx.indicacion.innerHTML = `${icono(modo === "deposito" ? "home" : modo === "mover" ? "move" : "map-pin")}<span>${actual.indicacion}</span>`;
+  const texto = actual.conDeposito && estado.escenario.depot ? actual.conDeposito : actual.indicacion;
+  ctx.indicacion.innerHTML = `${icono(modo === "deposito" ? "home" : modo === "mover" ? "move" : "map-pin")}<span>${texto}</span>`;
   ctx.indicacion.hidden = false;
 }
 
 function clicMapa(latlng) {
   if (ventana) return cerrarVentana();
   if (modo === "deposito") {
+    if (estado.escenario.depot) return; // ya hay uno: se cambia con «Mover»
     cambiarEscenario((esc_) => { esc_.depot = { latitude: redondear(latlng.lat), longitude: redondear(latlng.lng) }; }, "escenario");
+    cambiarModo("agregar");
   } else if (modo === "agregar") {
     abrirVentana({ latlng });
   }

@@ -27,7 +27,9 @@ from siruga.contrato import Escenario, RespuestaEjecucion, RespuestaValidar, Sal
 
 RAIZ = Path(__file__).resolve().parents[3]
 FRONTEND = RAIZ / "frontend"
-EJEMPLO = RAIZ / "datos" / "ejemplo_escenario.json"
+# Ejemplo de «Cargar ejemplo»: en modo real, la demo con calles reales; en demo, el del motor de mentira
+# (su resultado fijo usa esos ids).
+EJEMPLOS = {"demo": RAIZ / "datos" / "ejemplo_escenario.json", "real": RAIZ / "datos" / "demo_suchiapa.json"}
 MODOS = ("demo", "real")
 MENSAJE_SIN_MOTOR = (
     "El modo real necesita el motor de optimización (backend/siruga/motor.py, Tarea 02), que todavía "
@@ -85,7 +87,7 @@ def crear_app(modo: str | None = None) -> FastAPI:
 
     @app.get("/api/ejemplo")
     def ejemplo():
-        datos = json.loads(EJEMPLO.read_text(encoding="utf-8"))
+        datos = json.loads(EJEMPLOS[modo].read_text(encoding="utf-8"))
         return Escenario.model_validate(datos).model_dump(mode="json")
 
     @app.post("/api/validar", response_model=RespuestaValidar)

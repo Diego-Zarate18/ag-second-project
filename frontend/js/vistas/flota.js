@@ -1,6 +1,6 @@
 // Vista 02 · Flota y jornada: camiones uno por uno (con duplicar), jornada, tráfico por franja y costos.
 import { CONFIG } from "../../config.js";
-import { estado, cambiarEscenario, irA } from "../estado.js";
+import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
 import {
   campo, esc, fmtKg, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
@@ -267,7 +267,10 @@ function pintarJornada() {
     const accion = e.target.closest("[data-accion]")?.dataset.accion;
     if (accion === "restablecer-trafico") restablecerTrafico();
     if (accion === "ir-escenario") irA("escenario");
-    if (accion === "ir-algoritmo") irA("algoritmo");
+    if (accion === "ir-algoritmo") {
+      marcarHecho("flota");
+      irA("algoritmo");
+    }
   };
   for (const clave of ["departure_window_start", "departure_window_end", "return_deadline"]) {
     ctx.der.querySelector(`#j-${clave}`).addEventListener("input", (e) => editarHora(clave, e.target.value.trim()));

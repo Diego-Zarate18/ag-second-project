@@ -17,6 +17,8 @@ export const estado = {
   duracionMs: null, // duración de la última ejecución (para la barra superior) // ejecución cuyo resultado se muestra (para recuperarlo al recargar)
   solucion: 0,
   recorridoPendiente: false, // la ejecución acaba de terminar: animar los camiones (no se guarda en la sesión)
+  pasosHechos: [], // pasos dados por hechos con su «Siguiente» (la palomita también pide que no tengan problemas)
+  cambiosSinGuardar: false, // hay cambios desde el último «Guardar», «Cargar» o el inicio (aviso al cerrar la pestaña)
 };
 
 export function on(evento, fn) {
@@ -33,6 +35,7 @@ export function emitir(evento, datos) {
 /** Cambia el escenario con una función y avisa a quien escuche "escenario". */
 export function cambiarEscenario(fn, origen) {
   fn(estado.escenario);
+  estado.cambiosSinGuardar = true;
   emitir("escenario", origen);
 }
 
@@ -42,14 +45,21 @@ export function irA(paso) {
   emitir("paso", paso);
 }
 
+/** Marca un paso como hecho (su botón «Siguiente» o, en Algoritmo, iniciar la ejecución). */
+export function marcarHecho(paso) {
+  if (!estado.pasosHechos.includes(paso)) estado.pasosHechos.push(paso);
+  guardarSesion();
+}
+
 // La sesión del navegador guarda el escenario y la ejecución en curso: recargar no pierde nada.
-function guardarSesion() {
+export function guardarSesion() {
   try {
     sessionStorage.setItem(CLAVE_SESION, JSON.stringify({
       escenario: estado.escenario,
       paso: estado.paso,
       ejecucion: estado.ejecucion ? { id: estado.ejecucion.id, inicio: estado.ejecucion.inicio } : null,
       resultadoId: estado.resultado ? estado.resultadoId : null,
+      pasosHechos: estado.pasosHechos,
     }));
   } catch { /* sin almacenamiento: no pasa nada */ }
 }

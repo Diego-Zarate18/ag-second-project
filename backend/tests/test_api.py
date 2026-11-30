@@ -63,6 +63,16 @@ def test_ejemplo_es_un_escenario_valido(cliente, escenario):
     assert cliente.get("/api/ejemplo").json() == json.loads(json.dumps(escenario))
 
 
+def test_ejemplo_del_modo_demo_es_el_del_motor_de_mentira():
+    assert TestClient(crear_app("demo")).get("/api/ejemplo").json() == cargar("ejemplo_escenario.json")
+
+
+def test_ejemplo_del_modo_real_es_la_demo_con_calles(monkeypatch):
+    monkeypatch.setattr("siruga.api.app.cargar_piezas", lambda modo: (None, None))  # no hace falta el motor
+    ejemplo = TestClient(crear_app("real")).get("/api/ejemplo").json()
+    assert ejemplo == json.loads(json.dumps(cargar("demo_suchiapa.json")))
+
+
 def test_validar_escenario_valido(cliente, escenario):
     assert cliente.post("/api/validar", json=escenario).json() == {"ok": True, "problemas": []}
 

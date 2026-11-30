@@ -1,7 +1,7 @@
 // Vista 04 · Ejecución: fases, avance por generación (SSE) y gráfica de aptitud en vivo.
 // También guarda la lógica de una ejecución: crearla, seguir sus eventos y reanudarla al recargar.
 import * as api from "../api.js";
-import { estado, emitir, irA } from "../estado.js";
+import { estado, emitir, irA, marcarHecho } from "../estado.js";
 import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { mostrarEscenarioImposible, mostrarServicioNoDisponible, mostrarSinSolucion } from "./errores.js";
@@ -39,6 +39,7 @@ export async function iniciarEjecucion() {
     mostrarEscenarioImposible(respuesta.problemas);
     return;
   }
+  marcarHecho("algoritmo"); // el paso Algoritmo se palomea al iniciar la ejecución
   seguir({ id: respuesta.id, inicio: Date.now() });
 }
 
