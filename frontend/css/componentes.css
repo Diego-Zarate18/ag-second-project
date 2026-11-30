@@ -55,6 +55,7 @@ h1, h2, h3, p { margin: 0; }
   cursor: pointer; text-decoration: none;
 }
 .boton::after { content: ""; position: absolute; inset: -3px; }
+.boton[hidden] { display: none; }
 .boton--primario { background: var(--tinta); color: var(--blanco); }
 .boton--acento { background: var(--lima); color: var(--tinta); }
 .boton--secundario { background: var(--blanco-70); border-color: var(--tinta-10); }

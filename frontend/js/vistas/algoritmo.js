@@ -145,10 +145,11 @@ function pintarIzquierdo() {
       ${PESOS.map(htmlPeso).join("")}
       <p class="suma-pesos">${icono("check")}<span id="suma-pesos">${textoSuma()}</span></p>
     </div>
-    <div class="panel__espacio"></div>
-    <div class="panel__navegacion">
-      <button class="boton boton--fantasma" type="button" data-accion="ir-flota">${icono("arrow-left")}Flota y jornada</button>
-      <button class="boton boton--fantasma" type="button" data-accion="restablecer">${icono("rotate-ccw")}Restablecer valores</button>
+    <div class="panel__pie">
+      <div class="panel__navegacion">
+        <button class="boton boton--fantasma" type="button" data-accion="ir-flota">${icono("arrow-left")}Flota y jornada</button>
+        <button class="boton boton--fantasma" type="button" data-accion="restablecer">${icono("rotate-ccw")}Restablecer valores</button>
+      </div>
     </div>`;
 
   ctx.izq.onclick = (e) => {
@@ -241,7 +242,9 @@ function pintarRevision() {
     </div>
     <ul class="bloque revision" role="list" aria-live="polite" style="margin:0;list-style:none">${items}</ul>
     <p class="estimado">${icono("clock")}<span>${textoEstimado()}</span></p>
-    <button class="boton boton--primario boton--ancho boton--alto" type="button" data-accion="ejecutar" ${listo ? "" : "disabled"}>${icono("play")}Ejecutar algoritmo</button>`;
+    <div class="panel__pie">
+      <button class="boton boton--primario boton--ancho boton--alto" type="button" data-accion="ejecutar" ${listo ? "" : "disabled"}>${icono("play")}Ejecutar algoritmo</button>
+    </div>`;
   ctx.der.onclick = (e) => {
     const enlace = e.target.closest("[data-problema]");
     if (enlace) irAProblema(problemas[Number(enlace.dataset.problema)]);

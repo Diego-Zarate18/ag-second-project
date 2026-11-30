@@ -112,7 +112,7 @@ function pintar({ animar }) {
     </div>
     <ul class="lista-tarjetas" role="list" style="margin:0;padding:0;list-style:none;gap:8px">${s.camiones.map((c, i) => htmlCamion(c, i, capacidadMaxima)).join("")}</ul>
     ${s.no_enviados.length ? `<p class="t-etiqueta">No enviados: ${s.no_enviados.map((id) => `${esc(id)} ${esc(nombreTipo(estado.escenario.vehicles.find((v) => v.vehicle_id === id)?.vehicle_type).toLowerCase())}`).join(" · ")}</p>` : ""}
-    ${estado.resultado.soluciones.length > 1 ? `<button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar">${icono("table")}Comparar las ${estado.resultado.soluciones.length} soluciones</button>` : ""}`;
+    ${estado.resultado.soluciones.length > 1 ? `<div class="panel__pie"><button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar">${icono("table")}Comparar las ${estado.resultado.soluciones.length} soluciones</button></div>` : ""}`;
 
   const selector = ctx.izq.querySelector(".selector-solucion");
   selector?.addEventListener("click", (e) => {

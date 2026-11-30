@@ -4,6 +4,7 @@ import * as api from "./api.js";
 import * as archivo from "./archivo.js";
 import { estado, emitir, guardarSesion, irA, leerSesion, on } from "./estado.js";
 import * as mapa from "./mapa.js";
+import * as paneles from "./paneles.js";
 import { conPalomita, escenarioVacio, esVacio, pasoHabilitado, problemasPaso } from "./pasos.js";
 import { normalizarTipos } from "./tipos.js";
 import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
@@ -22,7 +23,8 @@ const PASOS = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const ctx = { izq: $("panel-izq"), der: $("panel-der"), indicacion: $("indicacion"), grafica: $("grafica") };
+// Las vistas pintan dentro del contenido de cada panel; el panel guarda el botón de ocultar y el borde.
+const ctx = { izq: $("contenido-izq"), der: $("contenido-der"), indicacion: $("indicacion"), grafica: $("grafica") };
 let vistaActual = null;
 
 // --- Vistas ------------------------------------------------------------------------
@@ -32,11 +34,12 @@ function mostrarVista(paso) {
   ctx.der.onclick = null;
   vistaActual = VISTAS[paso];
   // Reinicia la animación de entrada del panel al cambiar de vista.
-  ctx.izq.style.animation = "none";
-  ctx.izq.getBoundingClientRect();
-  ctx.izq.style.animation = "";
+  const panel = $("panel-izq");
+  panel.style.animation = "none";
+  panel.getBoundingClientRect();
+  panel.style.animation = "";
   vistaActual.montar(ctx);
-  document.body.classList.toggle("con-panel-der", !ctx.der.hidden);
+  paneles.actualizar(); // el panel derecho aparece o no según la vista
   ctx.izq.scrollTop = 0;
   pintarBarra();
 }
@@ -207,6 +210,8 @@ async function arrancar() {
   // Sin sesión se empieza de cero: sin depósito, puntos ni camiones (lo demás, del ejemplo).
   estado.escenario = sesion?.escenario ? structuredClone(sesion.escenario) : escenarioVacio(estado.ejemplo);
   estado.pasosHechos = sesion?.pasosHechos || [];
+  if (sesion?.paneles) estado.paneles = sesion.paneles;
+  paneles.iniciar();
   normalizarTipos(estado.escenario); // una sesión de antes de la Tarea 04 pudo quedar con camiones sin tipo
   // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria
   // mientras no se reinicie). Si ya no existe, se vuelve a Algoritmo.

@@ -31,6 +31,11 @@ export const CONFIG = {
   esperaValidarMs: 300,
 };
 
+// Ancho de los paneles laterales (px): el de hoy al iniciar y los límites al arrastrar su borde.
+export const PANEL_ANCHO_INICIAL = 420;
+export const PANEL_ANCHO_MIN = 320;
+export const PANEL_ANCHO_MAX = 560;
+
 // Duración en pantalla del recorrido animado de los camiones (toda la jornada, de la primera salida
 // al último regreso), en segundos.
 export const DURACION_ANIMACION_S = 20;

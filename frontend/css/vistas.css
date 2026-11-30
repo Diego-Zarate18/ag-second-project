@@ -19,15 +19,50 @@
 .icono-gira { animation: girar 1s linear infinite; }
 
 /* Paneles laterales */
+/* El panel mide lo que su contenido (sin franja vacía) y nunca pasa del alto de la pantalla; abajo
+   quedan 29 px libres para la atribución del mapa. El contenido es lo que se desplaza. */
 .panel {
-  top: 92px; width: 420px; max-height: calc(100vh - 92px - 29px); padding: 24px; border-radius: var(--r-panel);
-  display: flex; flex-direction: column; gap: 18px; overflow-y: auto; overscroll-behavior: contain;
+  top: 92px; max-height: calc(100vh - 92px - 29px); border-radius: var(--r-panel);
+  display: flex; flex-direction: column;
+  animation: entrar-panel var(--dur-panel) var(--curva-salida);
+  transition: transform var(--dur-panel) var(--curva-salida);
+}
+.panel__contenido {
+  flex: 0 1 auto; min-height: 0; padding: 24px; display: flex; flex-direction: column; gap: 18px;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.panel--izq { left: 16px; width: var(--ancho-panel-izq, 420px); }
+.panel--der { right: 16px; width: var(--ancho-panel-der, 420px); }
+.panel--der .panel__contenido { gap: 14px; }
+.panel:has(> .panel__contenido[hidden]) { display: none; }
+.panel--izq.panel--oculto { transform: translateX(calc(-100% - 24px)); }
+.panel--der.panel--oculto { transform: translateX(calc(100% + 24px)); }
+.panel[hidden], .capa-flotante[hidden] { display: none; }
+
+/* Ocultar panel: botón en la esquina del encabezado y pestaña en la orilla para volver a mostrarlo */
+.panel__plegar {
+  position: absolute; top: 14px; z-index: 2; display: flex; padding: 6px; border: 0; border-radius: var(--r-paso);
+  background: transparent; color: var(--secundario); cursor: pointer;
+}
+.panel--izq .panel__plegar { right: 12px; }
+.panel--der .panel__plegar { right: 12px; }
+.panel__plegar:hover { background: var(--blanco-70); color: var(--tinta); }
+.panel__contenido > :first-child { padding-right: 28px; } /* deja lugar al botón de ocultar */
+.pestana-panel {
+  top: 92px; display: flex; align-items: center; justify-content: center; width: 36px; height: 44px; padding: 0;
+  border: 0; border-radius: var(--r-selector); color: var(--tinta); cursor: pointer;
   animation: entrar-panel var(--dur-panel) var(--curva-salida);
 }
-.panel--izq { left: 16px; height: calc(100vh - 92px - 29px); }
-.panel--izq.panel--ajustado { height: auto; }
-.panel--der { right: 16px; gap: 14px; }
-.panel[hidden], .capa-flotante[hidden] { display: none; }
+.pestana-panel--izq { left: 16px; }
+.pestana-panel--der { right: 16px; }
+
+/* Ajustar ancho: borde de arrastre en el lado interior del panel */
+.panel__borde { position: absolute; top: 16px; bottom: 16px; width: 10px; z-index: 2; cursor: col-resize; touch-action: none; }
+.panel--izq .panel__borde { right: -5px; }
+.panel--der .panel__borde { left: -5px; }
+.panel__borde::after { content: ""; position: absolute; top: 50%; left: 4px; width: 2px; height: 36px; margin-top: -18px; border-radius: 1px; background: var(--tinta-14); opacity: 0; transition: opacity 150ms ease; }
+.panel__borde:hover::after, .panel__borde:focus-visible::after, body.ajustando-panel .panel__borde::after { opacity: 1; }
+body.ajustando-panel { cursor: col-resize; user-select: none; }
 .panel__encabezado { display: flex; flex-direction: column; gap: 4px; }
 .panel__encabezado--fila { flex-direction: row; align-items: flex-end; justify-content: space-between; }
 .panel__espacio { flex: 1 1 auto; }
@@ -40,7 +75,7 @@
 .zoom button { display: flex; padding: 10px; border: 0; background: transparent; cursor: pointer; }
 .zoom button:hover { background: var(--blanco-70); }
 .indicacion {
-  top: 92px; left: 452px; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: var(--r-aviso);
+  top: 92px; left: var(--borde-izq); display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: var(--r-aviso);
   font-size: 13px; line-height: 18px; font-weight: 500;
   animation: entrar-panel var(--dur-panel) var(--curva-salida);
 }
@@ -48,7 +83,7 @@
 .en-vivo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tinta); animation: pulso 1.6s ease-in-out infinite; }
 .no-valida { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--error-fondo); color: var(--error); font-size: 12px; font-weight: 600; }
 .no-valida::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--error); }
-.leyenda { top: 92px; left: 452px; display: flex; gap: 14px; align-items: center; padding: 8px 13px; border-radius: var(--r-aviso); font-size: 12px; font-weight: 500; }
+.leyenda { top: 92px; left: var(--borde-izq); display: flex; gap: 14px; align-items: center; padding: 8px 13px; border-radius: var(--r-aviso); font-size: 12px; font-weight: 500; }
 .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .leyenda .m-deposito { width: 10px; height: 10px; border-radius: 3px; background: var(--tinta); }
 .leyenda .m-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
@@ -103,7 +138,13 @@
 .estado-deposito { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
 
 /* Pie del panel: botón de avance y el motivo si está deshabilitado */
-.panel__pie { display: flex; flex-direction: column; gap: 6px; }
+/* Fijo abajo del panel: el botón de avance nunca queda cortado */
+.panel__pie {
+  position: sticky; bottom: -24px; z-index: 1; display: flex; flex-direction: column; gap: 6px;
+  margin: 0 -24px -24px; padding: 12px 24px 24px;
+  background: rgba(255, 255, 255, 0.9); border-top: 1px solid var(--tinta-06);
+  border-radius: 0 0 var(--r-panel) var(--r-panel);
+}
 .motivo { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--aviso); }
 .motivo:empty { display: none; }
 
@@ -249,7 +290,7 @@
 .sugerencia { display: flex; align-items: center; gap: 10px; color: var(--grafito); }
 
 /* Ajustes de la verificación en navegador */
-body.con-panel-der .zoom { right: 452px; }
+.zoom { right: var(--borde-der, 18px); }
 .numero-mono { font-family: var(--fuente-mono); }
 @media (max-width: 1380px) { .barra__estado { display: none; } }
 #boton-ejecutar:not(:disabled) .icono { color: var(--lima); }

@@ -76,12 +76,15 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
   }
 }
 
+/** Lo que ocupa cada lado sobre el mapa (variables CSS que publica paneles.js). */
+export const margenPanel = (lado) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--borde-${lado}`)) || 0;
+
 export function encuadrar(escenario) {
   const puntos = escenario.collection_points.map((p) => [p.latitude, p.longitude]);
   if (escenario.depot) puntos.push([escenario.depot.latitude, escenario.depot.longitude]);
   if (!puntos.length) return;
   mapa.fitBounds(L.latLngBounds(puntos), {
-    paddingTopLeft: [452, 140],
+    paddingTopLeft: [margenPanel("izq"), 140], // sigue al ancho real del panel (y si está oculto)
     paddingBottomRight: [80, 60],
     maxZoom: 16,
     animate: false,

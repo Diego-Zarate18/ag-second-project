@@ -161,7 +161,6 @@ export function montar(contexto) {
   ctx.indicacion.innerHTML = `<span class="en-vivo">En vivo</span><span>Las rutas aparecen en el mapa al terminar</span>`;
   ctx.indicacion.hidden = false;
 
-  ctx.izq.classList.add("panel--ajustado");
   ctx.izq.innerHTML = `
     <div class="panel__encabezado">
       <h1 class="t-pantalla" id="titulo-panel">Optimizando rutas</h1>
@@ -213,7 +212,6 @@ export function desmontar() {
   clearInterval(reloj);
   grafica?.destruir();
   grafica = null;
-  ctx.izq.classList.remove("panel--ajustado");
   ctx.grafica.hidden = true;
   ctx.grafica.innerHTML = "";
   ctx.indicacion.hidden = true;

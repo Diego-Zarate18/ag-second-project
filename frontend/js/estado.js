@@ -3,6 +3,8 @@
 // Eventos: "escenario" (cambió algún dato del escenario), "paso", "validacion", "ejecucion",
 // "resultado", "solucion".
 
+import { PANEL_ANCHO_INICIAL } from "../config.js";
+
 const CLAVE_SESION = "siruga.sesion";
 const oyentes = new Map();
 
@@ -19,6 +21,10 @@ export const estado = {
   recorridoPendiente: false, // la ejecución acaba de terminar: animar los camiones (no se guarda en la sesión)
   pasosHechos: [], // pasos dados por hechos con su «Siguiente» (la palomita también pide que no tengan problemas)
   cambiosSinGuardar: false, // hay cambios desde el último «Guardar», «Cargar» o el inicio (aviso al cerrar la pestaña)
+  paneles: { // se recuerda en la sesión y se mantiene al cambiar de vista
+    izq: { oculto: false, ancho: PANEL_ANCHO_INICIAL },
+    der: { oculto: false, ancho: PANEL_ANCHO_INICIAL },
+  },
 };
 
 export function on(evento, fn) {
@@ -60,6 +66,7 @@ export function guardarSesion() {
       ejecucion: estado.ejecucion ? { id: estado.ejecucion.id, inicio: estado.ejecucion.inicio } : null,
       resultadoId: estado.resultado ? estado.resultadoId : null,
       pasosHechos: estado.pasosHechos,
+      paneles: estado.paneles,
     }));
   } catch { /* sin almacenamiento: no pasa nada */ }
 }

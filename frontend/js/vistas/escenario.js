@@ -244,7 +244,7 @@ function colocarVentana(nodo, punto) {
   let x = punto.x + 32;
   let y = punto.y - 59;
   if (x + ancho > window.innerWidth - 70) x = punto.x - ancho - 32;
-  x = Math.max(452, x);
+  x = Math.max(mapa.margenPanel("izq"), x);
   y = Math.min(Math.max(92, y), window.innerHeight - alto - 16);
   nodo.style.left = `${x}px`;
   nodo.style.top = `${y}px`;

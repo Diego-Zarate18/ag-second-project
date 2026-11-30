@@ -34,8 +34,26 @@
   </header>
 
   <main>
-    <section class="panel panel--izq vidrio capa-flotante" id="panel-izq" aria-labelledby="titulo-panel"></section>
-    <aside class="panel panel--der vidrio capa-flotante" id="panel-der" hidden></aside>
+    <section class="panel panel--izq vidrio capa-flotante" id="panel-izq" aria-labelledby="titulo-panel">
+      <button class="panel__plegar" type="button" id="plegar-izq" aria-controls="panel-izq" aria-expanded="true" aria-label="Ocultar panel" title="Ocultar panel">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-left"></use></svg>
+      </button>
+      <div class="panel__contenido" id="contenido-izq"></div>
+      <div class="panel__borde" id="borde-izq" role="separator" aria-orientation="vertical" aria-controls="panel-izq" aria-label="Ancho del panel izquierdo" tabindex="0" title="Arrastra para cambiar el ancho · doble clic lo restaura"></div>
+    </section>
+    <aside class="panel panel--der vidrio capa-flotante" id="panel-der" aria-label="Panel derecho">
+      <button class="panel__plegar" type="button" id="plegar-der" aria-controls="panel-der" aria-expanded="true" aria-label="Ocultar panel" title="Ocultar panel">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-right"></use></svg>
+      </button>
+      <div class="panel__contenido" id="contenido-der" hidden></div>
+      <div class="panel__borde" id="borde-der" role="separator" aria-orientation="vertical" aria-controls="panel-der" aria-label="Ancho del panel derecho" tabindex="0" title="Arrastra para cambiar el ancho · doble clic lo restaura"></div>
+    </aside>
+    <button class="pestana-panel pestana-panel--izq vidrio capa-flotante" type="button" id="mostrar-izq" aria-controls="panel-izq" aria-expanded="false" aria-label="Mostrar panel" title="Mostrar panel" hidden>
+      <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-right"></use></svg>
+    </button>
+    <button class="pestana-panel pestana-panel--der vidrio capa-flotante" type="button" id="mostrar-der" aria-controls="panel-der" aria-expanded="false" aria-label="Mostrar panel" title="Mostrar panel" hidden>
+      <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-left"></use></svg>
+    </button>
   </main>
 
   <div class="indicacion vidrio capa-flotante" id="indicacion" hidden></div>
