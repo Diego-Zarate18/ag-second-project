@@ -1,5 +1,5 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
-import { ESCALA_DESCARGA_PNG } from "../config.js";
+import { ESCALA_DESCARGA_PNG, PUNTOS_MAX_GRAFICA } from "../config.js";
 import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
 const TINTA = "#0f0f0f";
@@ -48,11 +48,26 @@ const marcaActual = {
   },
 };
 
+// Marcas del eje x en vivo: 100 como en el diseño (500 generaciones); con más, cada 200 o 500; con pocas, 20 o 10.
+const pasoEje = (total) => (total > 1000 ? 500 : total > 500 ? 200 : total > 100 ? 100 : total > 50 ? 20 : 10);
+// En vivo, cada `pasoEje` hasta el total; en Resultados, 0, la mitad y el total (como antes).
+function marcasEje(total, enVivo) {
+  if (!enVivo) return [0, total / 2, total];
+  const marcas = [];
+  for (let v = 0; v <= total; v += pasoEje(total)) marcas.push(v);
+  return marcas;
+}
+
 export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
+  // Sin curvas suavizadas (tension 0): entre dos generaciones no hay ondulaciones inventadas (R11).
   const serie = (label, color, ancho, guiones) => ({
     label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones,
-    pointRadius: 0, pointHoverRadius: 3, tension: 0.2, fill: false,
+    pointRadius: 0, pointHoverRadius: 3, tension: 0, fill: false,
   });
+  // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
+  const completos = [[], [], []];
+  // Líneas más finas con muchas generaciones: el grosor no crece con ellas (R11).
+  const anchos = (n) => (n > PUNTOS_MAX_GRAFICA ? [1.5, 1, 1] : [2, 1.5, 1]);
   const ejeY = enVivo ? { max: 0.6, stepSize: 0.2 } : { max: 0.6, stepSize: 0.3 };
   const grafica = new Chart(lienzo, {
     type: "line",
@@ -69,6 +84,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       // Con el cursor en cualquier lugar: la generación más cercana en x, con sus tres valores.
       interaction: { mode: "index", intersect: false, axis: "x" },
       plugins: {
+        decimation: { enabled: true, algorithm: "lttb", samples: PUNTOS_MAX_GRAFICA, threshold: PUNTOS_MAX_GRAFICA },
         legend: { display: false, labels: { color: SECUNDARIO, font: { family: "Geist", size: 11 }, boxWidth: 16, boxHeight: 2 } },
         tooltip: {
           ...CUADRO,
@@ -81,10 +97,14 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       },
       scales: {
         x: {
-          type: "linear", min: 0, max: total,
+          // R8: un margen de 1 % a la derecha deja la última generación dentro del área (antes caía justo en
+          // su borde: el cuadro solo responde dentro del área y la 500 ocupaba menos de 1 px).
+          type: "linear", min: 0, max: total * 1.01,
           grid: { display: false },
           border: { display: false },
-          ticks: { stepSize: enVivo ? 100 : total / 2, color: SECUNDARIO, font: MONO, maxRotation: 0 },
+          ticks: { color: SECUNDARIO, font: MONO, maxRotation: 0 },
+          // Marcas fijas (el máximo del eje lleva el margen de R8, no debe salir como marca).
+          afterBuildTicks: (eje) => { eje.ticks = marcasEje(total, enVivo).map((value) => ({ value })); },
           title: tituloEje("Generación"),
         },
         y: {
@@ -103,25 +123,27 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     if (valor > grafica.options.scales.y.max) grafica.options.scales.y.max = Math.ceil(valor * 10) / 10;
   }
 
+  // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
+  function dibujar() {
+    const n = completos[0].length;
+    grafica.data.datasets.forEach((d, i) => {
+      d.data = completos[i];
+      d.borderWidth = anchos(n)[i];
+    });
+    grafica.update("none");
+  }
+
   return {
     /** Añade una generación sin animar (contrato: un evento progreso por generación). */
     agregar(generacion, mejor, promedio, peor) {
-      const [m, p, w] = grafica.data.datasets;
-      m.data.push({ x: generacion, y: mejor });
-      p.data.push({ x: generacion, y: promedio });
-      w.data.push({ x: generacion, y: peor });
+      [mejor, promedio, peor].forEach((y, i) => completos[i].push({ x: generacion, y }));
       ajustarMaximo(mejor);
     },
-    dibujar() {
-      grafica.update("none");
-    },
+    dibujar,
     cargar(evolucion) {
-      const [m, p, w] = grafica.data.datasets;
-      m.data = evolucion.map((g) => ({ x: g.generacion, y: g.mejor }));
-      p.data = evolucion.map((g) => ({ x: g.generacion, y: g.promedio }));
-      w.data = evolucion.map((g) => ({ x: g.generacion, y: g.peor }));
+      ["mejor", "promedio", "peor"].forEach((clave, i) => { completos[i] = evolucion.map((g) => ({ x: g.generacion, y: g[clave] })); });
       ajustarMaximo(Math.max(0, ...evolucion.map((g) => g.mejor)));
-      grafica.update("none");
+      dibujar();
     },
     descargar() {
       descargarPng(grafica, "Evolución de aptitud", "siruga-evolucion-aptitud.png");

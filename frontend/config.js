@@ -67,5 +67,9 @@ export const VELOCIDADES_ANIMACION = {
   rapida: { nombre: "Rápida", segundos: 20 },
 };
 export const VELOCIDAD_ANIMACION_INICIAL = "normal";
+// Gráfica de aptitud: como máximo se dibujan estas generaciones (reales, repartidas por igual, siempre
+// con la primera y la última; plugin «decimation» de Chart.js, algoritmo lttb). Valor de presentación:
+// con más, las curvas se amontonan en una banda gruesa (ronda 1, R11). Los datos completos no cambian.
+export const PUNTOS_MAX_GRAFICA = 150;
 // Las gráficas se descargan a 3× su tamaño en pantalla para que el PNG se vea nítido.
 export const ESCALA_DESCARGA_PNG = 3;
