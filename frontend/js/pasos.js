@@ -1,5 +1,6 @@
 // Pasos de la barra superior: escenario vacío, problemas locales de cada paso, palomita y candado
 // (funciones puras, sin DOM).
+import { CONFIG } from "../config.js";
 import { coincideTipo } from "./tipos.js";
 import { horaValida, minutosDeHora } from "./util.js";
 
@@ -24,6 +25,19 @@ export function problemasPaso(paso, escenario) {
     for (const v of escenario.vehicles) if (!coincideTipo(v)) problemas.push(`${v.vehicle_id} no coincide con su tipo`);
     problemas.push(...problemasJornada(escenario.workday));
   }
+  if (paso === "algoritmo") problemas.push(...problemasParametros(escenario.genetic_algorithm));
+  return problemas;
+}
+
+// Límites de la interfaz (config.js) para los parámetros guardados; un archivo puede traer otros.
+function problemasParametros(ag) {
+  const { poblacionMax, generacionesMax } = CONFIG.limitesAlgoritmo;
+  const entre = (v, min, max, entero) => Number.isFinite(v) && v >= min && v <= max && (!entero || Number.isInteger(v));
+  const problemas = [];
+  const poblacionMin = CONFIG.algoritmoFijo.tamanoTorneo;
+  if (!entre(ag.population_size, poblacionMin, poblacionMax, true)) problemas.push(`La población debe estar entre ${poblacionMin} y ${poblacionMax.toLocaleString("en-US")}`);
+  if (!entre(ag.generations, 1, generacionesMax, true)) problemas.push(`Las generaciones deben estar entre 1 y ${generacionesMax.toLocaleString("en-US")}`);
+  if (!entre(ag.crossover_probability, 0, 1) || !entre(ag.mutation_probability, 0, 1)) problemas.push("Las probabilidades deben estar entre 0 y 1");
   return problemas;
 }
 

@@ -25,6 +25,9 @@ export const CONFIG = {
   // Parámetros del algoritmo que el diseño muestra pero que no son parte del escenario (contrato §1):
   // los fija el algoritmo (grafo: genetic_algorithm). Se muestran solo como referencia.
   algoritmoFijo: { tamanoTorneo: 3, penalizacion: 10 },
+  // Límites de la interfaz para evitar ejecuciones absurdas; no vienen del grafo. El mínimo de la
+  // población es el tamaño de torneo: con menos, el torneo de 3 no se puede hacer (Tarea 04, C4).
+  limitesAlgoritmo: { poblacionMax: 1000, generacionesMax: 2000 },
   esperaValidarMs: 300,
 };
 

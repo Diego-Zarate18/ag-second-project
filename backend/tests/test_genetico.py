@@ -12,7 +12,7 @@ from siruga.genetico import algoritmo
 from siruga.genetico.algoritmo import Archivo, individuo, inicial_azar, inicial_heuristico, metricas
 from siruga.genetico.operadores import MUTACIONES, cruzar, insertar, reparar
 from siruga.diversidad import puntos_movidos
-from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS, MOVIMIENTOS_REPARACION_POR_PUNTO
+from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS, MOVIMIENTOS_REPARACION_POR_PUNTO, TAMANO_TORNEO
 from siruga.simulacion import ErrorConectividad, Instancia
 from siruga.tiempo import minutos
 
@@ -430,3 +430,25 @@ def test_aptitud_con_cuatro_decimales(ejemplo, resultado):
     valores += [e[k] for e in eventos for k in ("aptitud_mejor", "aptitud_promedio", "aptitud_peor")]
     assert all(round(v, 4) == v for v in valores)
     assert any(round(v, 3) != v for v in valores)  # de verdad trae el cuarto decimal
+
+
+# -- Tarea 04 · C4: población menor que el torneo -------------------------------------
+@pytest.mark.parametrize("poblacion", [2, 3])
+def test_poblacion_menor_que_el_torneo(ejemplo, monkeypatch, poblacion):
+    """Con población 2 el motor no falla, pero el torneo de 3 se reduce a 2 (toda la población) y el 20 %
+    heurístico redondea a 0. Por eso el mínimo de la interfaz es el tamaño de torneo (3)."""
+    esc, m = ejemplo
+    esc = {**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "population_size": poblacion, "generations": 1}}
+    tamanos = []
+    original = algoritmo.torneo
+
+    def espia(poblacion_, rng):
+        tamanos.append(min(TAMANO_TORNEO, len(poblacion_)))
+        return original(poblacion_, rng)
+
+    monkeypatch.setattr(algoritmo, "torneo", espia)
+    r = motor.ejecutar(esc, m, semilla=1)
+    Resultado.model_validate(r)
+    assert r["estado"] == "con_solucion" and len(r["evolucion"]) == 1
+    assert set(tamanos) == {min(TAMANO_TORNEO, poblacion)}
+    assert (poblacion < TAMANO_TORNEO) == (set(tamanos) != {TAMANO_TORNEO})

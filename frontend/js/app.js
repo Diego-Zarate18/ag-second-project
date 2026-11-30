@@ -4,7 +4,7 @@ import * as api from "./api.js";
 import * as archivo from "./archivo.js";
 import { estado, emitir, guardarSesion, irA, leerSesion, on } from "./estado.js";
 import * as mapa from "./mapa.js";
-import { conPalomita, escenarioVacio, esVacio, pasoHabilitado } from "./pasos.js";
+import { conPalomita, escenarioVacio, esVacio, pasoHabilitado, problemasPaso } from "./pasos.js";
 import { normalizarTipos } from "./tipos.js";
 import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
@@ -67,7 +67,7 @@ function pintarCta() {
     return;
   }
   const listo = estado.paso === "algoritmo" || estado.paso === "resultados";
-  boton.disabled = !(listo && !v.pendiente && v.ok);
+  boton.disabled = !(listo && !v.pendiente && v.ok && !problemasPaso("algoritmo", estado.escenario).length);
   boton.innerHTML = `${icono("play")}${estado.resultado ? "Ejecutar de nuevo" : "Ejecutar"}`;
   boton.title = boton.disabled && !listo ? "Disponible en el paso Algoritmo" : "";
 }

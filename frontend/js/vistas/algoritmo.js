@@ -4,6 +4,7 @@ import { estado, cambiarEscenario, irA, on } from "../estado.js";
 import * as mapa from "../mapa.js";
 import { accionDeProblema, irAProblema } from "./errores.js";
 import { iniciarEjecucion } from "./ejecucion.js";
+import { problemasPaso } from "../pasos.js";
 import { campo, esc, fmtKg, fmtNumero, horariosSalida, icono, leerNumero, marcarError } from "../util.js";
 
 let ctx;
@@ -15,13 +16,38 @@ const PESOS = [
   ["w_distance", "Distancia total", "route"],
 ];
 
-// [clave, etiqueta, ayuda, entero, mínimo, máximo]
+// [clave, etiqueta, ayuda, entero, mínimo, máximo, unidad, nombre en el mensaje]
+const { tamanoTorneo, penalizacion } = CONFIG.algoritmoFijo;
+const { poblacionMax, generacionesMax } = CONFIG.limitesAlgoritmo;
 const PARAMETROS = [
-  ["population_size", "Población", "", true, 2, Infinity, "rutas"],
-  ["generations", "Generaciones", "", true, 1, Infinity, ""],
-  ["crossover_probability", "Cruce", "", false, 0, 1, ""],
-  ["mutation_probability", "Mutación", "", false, 0, 1, ""],
+  ["population_size", "Población", `De ${tamanoTorneo} a ${fmtNumero(poblacionMax)}`, true, tamanoTorneo, poblacionMax, "rutas", "La población debe estar"],
+  ["generations", "Generaciones", `De 1 a ${fmtNumero(generacionesMax)}`, true, 1, generacionesMax, "", "Las generaciones deben estar"],
+  ["crossover_probability", "Cruce", "De 0 a 1", false, 0, 1, "", "Debe estar"],
+  ["mutation_probability", "Mutación", "De 0 a 1", false, 0, 1, "", "Debe estar"],
 ];
+
+/** Mensaje de error de un parámetro, o "" si está bien. */
+function errorParametro([, , , entero, minimo, maximo, , nombre], valor) {
+  if (valor === null) return "Escribe un número.";
+  if (entero && !Number.isInteger(valor)) return "Debe ser un número entero.";
+  if (valor < minimo || valor > maximo) return `${nombre} entre ${fmtNumero(minimo)} y ${fmtNumero(maximo)}.`;
+  return "";
+}
+
+/** Torneo y penalización: de solo lectura, con candado, nota visible y su justificación (grafo). */
+function campoFijo(id, etiqueta, valor, unidad, ayuda) {
+  return `
+    <div class="campo campo--solo-lectura" data-campo="${id}">
+      <label class="campo__etiqueta" for="${id}">${esc(etiqueta)}</label>
+      <div class="campo__caja">
+        ${icono("lock", "icono campo__candado")}
+        <input class="campo__entrada" id="${id}" type="text" value="${esc(valor)}" readonly aria-describedby="${id}-nota ${id}-ayuda">
+        ${unidad ? `<span class="campo__unidad">${esc(unidad)}</span>` : ""}
+      </div>
+      <p class="campo__fijo" id="${id}-nota">Lo fija el algoritmo</p>
+      <p class="campo__ayuda" id="${id}-ayuda">${esc(ayuda)}</p>
+    </div>`;
+}
 
 export function montar(contexto) {
   ctx = contexto;
@@ -104,11 +130,10 @@ function pintarIzquierdo() {
     </div>
     <div class="filas">
       <div class="fila">${campoParametro(0, ag)}${campoParametro(1, ag)}</div>
-      <div class="fila">
-        ${campo({ id: "fijo-torneo", etiqueta: "Tamaño de torneo", valor: CONFIG.algoritmoFijo.tamanoTorneo, soloLectura: true, atributos: 'aria-describedby="nota-fijos"' })}
-        ${campo({ id: "fijo-penalizacion", etiqueta: "Penalización por regla rota", valor: CONFIG.algoritmoFijo.penalizacion, unidad: "λ", soloLectura: true, atributos: 'aria-describedby="nota-fijos"' })}
-      </div>
-      <p class="solo-lectores" id="nota-fijos">Torneo y penalización los fija el algoritmo; no se guardan en el escenario.</p>
+      ${campoFijo("fijo-torneo", "Tamaño de torneo", tamanoTorneo, "",
+        `Se comparan ${tamanoTorneo} soluciones al azar y gana la mejor según la regla de factibilidad.`)}
+      ${campoFijo("fijo-penalizacion", "Penalización por regla rota", penalizacion, "λ",
+        `La calificación F de la solución de referencia vale cerca de 1 por la normalización, así que con λ = ${penalizacion} una solución que rompe una regla queda por debajo de las válidas comparables. Una válida siempre gana a una inválida y las inválidas nunca entran a las mejores, así que λ solo ordena entre inválidas.`)}
     </div>
     <h2 class="t-seccion">Probabilidades</h2>
     <div class="fila">${campoParametro(2, ag)}${campoParametro(3, ag)}</div>
@@ -138,17 +163,18 @@ function pintarIzquierdo() {
       pintarPesos();
     });
   }
-  PARAMETROS.forEach(([clave, , , entero, minimo, maximo]) => {
-    ctx.izq.querySelector(`#ag-${clave}`).addEventListener("input", (e) => {
+  PARAMETROS.forEach((parametro) => {
+    const clave = parametro[0];
+    const entrada = ctx.izq.querySelector(`#ag-${clave}`);
+    entrada.addEventListener("input", (e) => {
       const valor = leerNumero(e.target.value);
-      let error = "";
-      if (valor === null) error = "Escribe un número.";
-      else if (entero && !Number.isInteger(valor)) error = "Debe ser un número entero.";
-      else if (valor < minimo || valor > maximo) error = maximo === 1 ? "Debe estar entre 0 y 1." : `El mínimo es ${minimo}.`;
+      const error = errorParametro(parametro, valor);
       marcarError(ctx.izq, `ag-${clave}`, error);
       if (error) return;
       cambiarEscenario((esc_) => { esc_.genetic_algorithm[clave] = valor; }, "algoritmo");
     });
+    // Un archivo cargado puede traer un valor fuera de los límites: se marca al pintar.
+    marcarError(ctx.izq, `ag-${clave}`, errorParametro(parametro, estado.escenario.genetic_algorithm[clave]));
   });
 }
 
@@ -203,7 +229,11 @@ function pintarRevision() {
     ].join("");
   }
   items += `<li class="revision__item secundario">${circulo("info", "info")}<span>Las distancias por calle se calculan al iniciar</span></li>`;
-  const listo = !pendiente && ok;
+  const fuera = problemasPaso("algoritmo", estado.escenario);
+  if (fuera.length) {
+    items = fuera.map((t) => `<li class="revision__item revision__item--aviso">${circulo("aviso", "alert-triangle")}<span>${esc(t)}</span></li>`).join("") + items;
+  }
+  const listo = !pendiente && ok && !fuera.length;
   ctx.der.innerHTML = `
     <div class="panel__encabezado">
       <h2 class="t-seccion">Antes de ejecutar</h2>

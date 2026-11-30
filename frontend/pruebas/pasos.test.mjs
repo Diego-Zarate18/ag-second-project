@@ -53,3 +53,14 @@ test("orden de las pestañas habilitadas", () => {
   assert.deepEqual(PASOS.filter((p) => pasoHabilitado(p, ["flota"], EJEMPLO, false)), ["escenario"]); // falta el anterior
   assert.ok(pasoHabilitado("resultados", [], EJEMPLO, true) && !pasoHabilitado("resultados", PASOS, EJEMPLO, false));
 });
+
+test("límites del algoritmo (config.js): población desde el tamaño de torneo", () => {
+  const con = (cambio) => problemasPaso("algoritmo", { ...EJEMPLO, genetic_algorithm: { ...EJEMPLO.genetic_algorithm, ...cambio } });
+  assert.deepEqual(con({}), []);
+  assert.deepEqual(con({ population_size: 3, generations: 2000 }), []);
+  assert.deepEqual(con({ population_size: 2 }), ["La población debe estar entre 3 y 1,000"]);
+  assert.deepEqual(con({ population_size: 1001 }), ["La población debe estar entre 3 y 1,000"]);
+  assert.deepEqual(con({ generations: 2001 }), ["Las generaciones deben estar entre 1 y 2,000"]);
+  assert.deepEqual(con({ generations: 2.5 }), ["Las generaciones deben estar entre 1 y 2,000"]);
+  assert.deepEqual(con({ mutation_probability: 1.2 }), ["Las probabilidades deben estar entre 0 y 1"]);
+});

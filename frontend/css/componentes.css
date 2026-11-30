@@ -88,6 +88,10 @@ h1, h2, h3, p { margin: 0; }
 .campo--solo-lectura .campo__caja { background: var(--tinta-06); border-color: transparent; }
 .campo select.campo__entrada { appearance: none; cursor: pointer; font-family: var(--fuente-mono); }
 .campo__flecha { pointer-events: none; }
+/* Campo fijo (torneo y penalización): se lee, no se escribe */
+.campo--solo-lectura .campo__entrada { cursor: default; caret-color: transparent; color: var(--secundario); }
+.campo__candado { color: var(--secundario); margin-right: 6px; }
+.campo__fijo { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--secundario); }
 .filas { display: flex; flex-direction: column; gap: 10px; }
 .fila { display: flex; gap: 10px; align-items: flex-start; }
 
