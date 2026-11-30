@@ -13,7 +13,7 @@
 7. **C · Algoritmo.** Población de 3 a 1,000 y generaciones de 1 a 2,000, con el rango como ayuda. Torneo y penalización se ven como fijos: candado, «Lo fija el algoritmo» y su explicación. Con población 2 el torneo de 3 no se puede hacer, así que el mínimo es 3 (C4). **REQUIERE REVISIÓN HUMANA.**
 8. **D · Paneles.** Cada panel mide lo que su contenido, se puede ocultar (queda una pestaña), se ensancha de 320 a 560 px y recuerda su estado en la sesión. El botón de avance va fijo abajo y la atribución de Esri queda libre. Ya no hay 452 px fijos.
 9. **E · Velocidad.** Lenta 80 s, Normal 40 s y Rápida 20 s. Cambiarla reinicia el recorrido y el reloj sigue igual. Medido: 11, 22 y 45 minutos de reloj por cada 2 s, y Rápida termina a las 13:58 en 20 s.
-10. **Pruebas:** `pytest` da 143 con Valhalla (`-m valhalla`: 4) y 139 + 4 saltadas sin él. Node: 4 archivos y 21 pruebas. La API y Valhalla quedaron apagados. Sin push.
+10. **Pruebas:** `pytest` da 143 con Valhalla (`-m valhalla`: 4) y 139 + 4 saltadas sin él. Node: 4 archivos y 17 pruebas. La API y Valhalla quedaron apagados. Sin push.
 
 ## Commits (rama `development`, sin push)
 
