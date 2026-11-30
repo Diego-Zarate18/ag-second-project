@@ -5,6 +5,7 @@ import * as archivo from "./archivo.js";
 import { estado, emitir, guardarSesion, irA, leerSesion, on } from "./estado.js";
 import * as mapa from "./mapa.js";
 import { conPalomita, escenarioVacio, esVacio, pasoHabilitado } from "./pasos.js";
+import { normalizarTipos } from "./tipos.js";
 import { anunciar, debounce, fmtTranscurrido, icono, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
 import * as flota from "./vistas/flota.js";
@@ -127,8 +128,12 @@ function alCambiarEscenario(origen) {
   pintarBarra(); // la palomita y el candado de los pasos dependen del escenario
 }
 
-/** Reemplaza el escenario (archivo o ejemplo): reinicia los pasos hechos y vuelve a Escenario. */
+/**
+ * Reemplaza el escenario (archivo o ejemplo): pone a cada camión el tipo de su capacidad si no lo tiene
+ * o no coincide, reinicia los pasos hechos y vuelve a Escenario. Devuelve el texto de los tipos cambiados.
+ */
 function reemplazarEscenario(nuevo) {
+  const cambiados = normalizarTipos(nuevo);
   estado.escenario = nuevo;
   estado.resultado = null;
   estado.solucion = 0;
@@ -138,6 +143,8 @@ function reemplazarEscenario(nuevo) {
   alCambiarEscenario("archivo");
   mapa.encuadrar(nuevo);
   guardarSesion(); // si ya estaba en Escenario, irA no guarda
+  if (!cambiados) return "";
+  return cambiados === 1 ? " · 1 camión cambió de tipo según su capacidad" : ` · ${cambiados} camiones cambiaron de tipo según su capacidad`;
 }
 
 // --- Guardar y cargar ----------------------------------------------------------------
@@ -157,13 +164,13 @@ function conectarArchivo() {
       notificar({ titulo: "No se pudo cargar el archivo", mensaje: error });
       return;
     }
-    reemplazarEscenario(cargado);
-    notificar({ titulo: "Escenario cargado", mensaje: `${elegido.name} · ${cargado.collection_points.length} puntos`, tipo: "info", ms: 3500 });
+    const tipos = reemplazarEscenario(cargado);
+    notificar({ titulo: "Escenario cargado", mensaje: `${elegido.name} · ${cargado.collection_points.length} puntos${tipos}`, tipo: "info", ms: tipos ? 6000 : 3500 });
   });
   // «Cargar ejemplo» del panel Escenario (solo aparece con el escenario vacío).
   document.addEventListener("siruga:cargar-ejemplo", () => {
-    reemplazarEscenario(structuredClone(estado.ejemplo));
-    notificar({ titulo: "Ejemplo cargado", mensaje: `${estado.escenario.collection_points.length} puntos · ${estado.escenario.vehicles.length} camiones`, tipo: "info", ms: 3500 });
+    const tipos = reemplazarEscenario(structuredClone(estado.ejemplo));
+    notificar({ titulo: "Ejemplo cargado", mensaje: `${estado.escenario.collection_points.length} puntos · ${estado.escenario.vehicles.length} camiones${tipos}`, tipo: "info", ms: tipos ? 6000 : 3500 });
   });
   // Recargar no pierde nada (la sesión se guarda); el aviso es para cerrar la pestaña con cambios sin guardar.
   window.addEventListener("beforeunload", (e) => {
@@ -200,6 +207,7 @@ async function arrancar() {
   // Sin sesión se empieza de cero: sin depósito, puntos ni camiones (lo demás, del ejemplo).
   estado.escenario = sesion?.escenario ? structuredClone(sesion.escenario) : escenarioVacio(estado.ejemplo);
   estado.pasosHechos = sesion?.pasosHechos || [];
+  normalizarTipos(estado.escenario); // una sesión de antes de la Tarea 04 pudo quedar con camiones sin tipo
   // El resultado no se guarda en la sesión, solo su id: se vuelve a pedir al servidor (sigue en memoria
   // mientras no se reinicie). Si ya no existe, se vuelve a Algoritmo.
   if (sesion?.resultadoId) {

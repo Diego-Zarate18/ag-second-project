@@ -2,14 +2,17 @@
 import { CONFIG } from "../../config.js";
 import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
+import { problemasPaso } from "../pasos.js";
+import { coincideTipo, tipoPorCapacidad } from "../tipos.js";
 import {
-  campo, esc, fmtKg, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
+  anunciar, campo, esc, fmtKg, fmtNumero, horaValida, horariosSalida, icono, ilustracionCamion, leerNumero, marcarError,
   minutosDeHora, nombreTipo, siguienteId,
 } from "../util.js";
 
 let ctx;
 let seleccionado = 0;
 let franja = null;
+let eligiendoTipo = false; // «Agregar» abre la elección del tipo (no hay tipo por defecto)
 
 // Campos editables del camión: [clave del contrato, etiqueta, unidad, factor de pantalla].
 const CAMPOS_CAMION = [
@@ -26,19 +29,60 @@ export function montar(contexto) {
   seleccionado = Math.min(seleccionado, Math.max(estado.escenario.vehicles.length - 1, 0));
   ctx.der.hidden = false;
   mapa.dibujarEscenario(estado.escenario);
+  eligiendoTipo = false;
   pintarFlota();
   pintarJornada();
+  // Después de los manejadores de cada campo: el motivo de «Siguiente» sigue a los campos marcados.
+  ctx.izq.oninput = pintarSiguiente;
+  ctx.der.oninput = pintarSiguiente;
 }
 
 export function desmontar() {
+  ctx.izq.oninput = null;
+  ctx.der.oninput = null;
   ctx.der.hidden = true;
   ctx.der.innerHTML = "";
 }
 
 export function refrescar(origen) {
-  if (origen === "flota") return; // el cambio vino de esta vista y ya está pintado
-  pintarFlota();
-  pintarJornada();
+  if (origen !== "flota") { // si vino de esta vista ya está pintado
+    pintarFlota();
+    pintarJornada();
+  }
+  pintarSiguiente();
+}
+
+/** «Siguiente: Algoritmo» se deshabilita con el motivo debajo mientras haya problemas del paso. */
+function pintarSiguiente() {
+  const boton = ctx.der.querySelector("[data-accion='ir-algoritmo']");
+  if (!boton) return;
+  const problemas = problemasPaso("flota", estado.escenario);
+  // Un campo marcado no se guarda en el escenario: también bloquea.
+  if (ctx.izq.querySelector(".campo--error") || ctx.der.querySelector(".campo--error")) problemas.push("Corrige los campos marcados");
+  boton.disabled = problemas.length > 0;
+  ctx.der.querySelector("#motivo-algoritmo").textContent = problemas.join(" · ");
+}
+
+function htmlAvisoTipo(camion) {
+  if (coincideTipo(camion)) return "";
+  const tipo = tipoPorCapacidad(camion.capacity_kg);
+  return `<p class="aviso-tipo__texto">${icono("alert-triangle")}<span>Con ${fmtNumero(camion.capacity_kg)} kg el camión sería ${esc(nombreTipo(tipo))}.</span></p>
+    <button class="boton boton--secundario boton--chico" type="button" data-accion="cambiar-etiqueta" data-tipo="${esc(tipo)}">Cambiar a ${esc(nombreTipo(tipo))}</button>`;
+}
+
+const marcaIncoherente = (v) => (coincideTipo(v) ? "" : `<span class="marca-incoherente" title="No coincide con su tipo">${icono("alert-triangle")}<span class="solo-lectores">no coincide con su tipo</span></span>`);
+
+function htmlElegirTipo(hayCamiones) {
+  const tipos = Object.keys(CONFIG.tiposCamion);
+  return `
+    <div class="elegir-tipo" role="group" aria-labelledby="titulo-elegir-tipo">
+      <p class="t-fuerte" id="titulo-elegir-tipo">${hayCamiones ? "Elige el tipo del nuevo camión" : "Elige el tipo del primer camión"}</p>
+      <div class="segmentado">
+        ${tipos.map((t) => `<button class="segmentado__opcion elegir-tipo__opcion" type="button" data-accion="agregar-tipo" data-tipo="${esc(t)}">
+          <span>${esc(nombreTipo(t))}</span><span class="mono">${fmtKg(CONFIG.tiposCamion[t].capacity_kg)}</span></button>`).join("")}
+      </div>
+      ${hayCamiones ? `<button class="boton boton--fantasma boton--chico" type="button" data-accion="cancelar-tipo">Cancelar</button>` : ""}
+    </div>`;
 }
 
 const vehiculos = () => estado.escenario.vehicles;
@@ -60,7 +104,6 @@ function pintarFlota() {
   const actual = lista[seleccionado];
   const otros = lista.map((v, i) => ({ v, i })).filter(({ i }) => i !== seleccionado);
   const tipos = Object.keys(CONFIG.tiposCamion);
-  if (actual?.vehicle_type && !tipos.includes(actual.vehicle_type)) tipos.push(actual.vehicle_type);
 
   ctx.izq.innerHTML = `
     <div class="panel__encabezado panel__encabezado--fila">
@@ -68,8 +111,9 @@ function pintarFlota() {
         <h1 class="t-pantalla" id="titulo-panel">Flota</h1>
         <p class="t-cuerpo secundario" id="resumen-flota">${resumenFlota()}</p>
       </div>
-      <button class="boton boton--secundario" type="button" data-accion="agregar">${icono("plus")}Agregar</button>
+      <button class="boton boton--secundario" type="button" data-accion="agregar" ${lista.length ? "" : "hidden"}>${icono("plus")}Agregar</button>
     </div>
+    ${!lista.length || eligiendoTipo ? htmlElegirTipo(lista.length > 0) : ""}
     ${actual ? `
     <section class="camion-editor" aria-labelledby="titulo-camion">
       <div class="camion-cabecera">
@@ -87,13 +131,13 @@ function pintarFlota() {
             <div class="campo__caja">
               <select class="campo__entrada" id="campo-tipo">
                 ${tipos.map((t) => `<option value="${esc(t)}" ${t === actual.vehicle_type ? "selected" : ""}>${esc(nombreTipo(t))}</option>`).join("")}
-                <option value="" ${actual.vehicle_type ? "" : "selected"}>Sin tipo</option>
               </select>
               ${icono("chevron-down", "icono campo__flecha")}
             </div>
           </div>
-          ${campoCamion(actual, 0)}
+          ${campoCamion(actual, 0, 'aria-describedby="aviso-tipo"')}
         </div>
+        <div class="aviso-tipo" id="aviso-tipo" aria-live="polite">${htmlAvisoTipo(actual)}</div>
         <div class="fila">${campoCamion(actual, 1)}${campoCamion(actual, 2)}</div>
         <div class="fila">${campoCamion(actual, 3)}${campoCamion(actual, 4)}</div>
       </div>
@@ -101,12 +145,12 @@ function pintarFlota() {
         <button class="boton boton--fantasma" type="button" data-accion="eliminar">${icono("trash")}Eliminar</button>
         <button class="boton boton--secundario" type="button" data-accion="duplicar" data-indice="${seleccionado}">${icono("copy")}Duplicar camión</button>
       </div>
-    </section>` : `<p class="t-cuerpo secundario">No hay camiones. Usa «Agregar» para crear el primero.</p>`}
+    </section>` : ""}
     <ul class="lista-camiones" role="list" aria-label="Otros camiones" style="margin:0;padding:0;list-style:none">
       ${otros.map(({ v, i }) => `
         <li class="fila-camion">
           ${ilustracionCamion(v.capacity_kg, capacidadMaxima(), true)}
-          <span class="fila-camion__nombre"><span class="chip chip--soporte">${esc(v.vehicle_id)}</span>${esc(nombreTipo(v.vehicle_type))}</span>
+          <span class="fila-camion__nombre"><span class="chip chip--soporte">${esc(v.vehicle_id)}</span>${esc(nombreTipo(v.vehicle_type))}${marcaIncoherente(v)}</span>
           <span class="mono secundario">${fmtKg(v.capacity_kg)}</span>
           <button class="boton boton--fantasma boton--icono" type="button" data-accion="duplicar" data-indice="${i}" aria-label="Duplicar ${esc(v.vehicle_id)}">${icono("copy")}</button>
           <button class="boton boton--fantasma boton--icono" type="button" data-accion="editar" data-indice="${i}" aria-label="Editar ${esc(v.vehicle_id)}">${icono("chevron-right")}</button>
@@ -117,7 +161,10 @@ function pintarFlota() {
     const boton = e.target.closest("[data-accion]");
     if (!boton) return;
     const indice = Number(boton.dataset.indice);
-    if (boton.dataset.accion === "agregar") agregarCamion();
+    if (boton.dataset.accion === "agregar") elegirTipo(true);
+    if (boton.dataset.accion === "cancelar-tipo") elegirTipo(false);
+    if (boton.dataset.accion === "agregar-tipo") agregarCamion(boton.dataset.tipo);
+    if (boton.dataset.accion === "cambiar-etiqueta") cambiarEtiqueta(boton.dataset.tipo);
     if (boton.dataset.accion === "duplicar") duplicarCamion(indice);
     if (boton.dataset.accion === "editar") seleccionar(indice);
     if (boton.dataset.accion === "eliminar") eliminarCamion();
@@ -126,11 +173,12 @@ function pintarFlota() {
   for (const [clave, , , factor] of CAMPOS_CAMION) {
     ctx.izq.querySelector(`#camion-${clave}`)?.addEventListener("input", (e) => editarCampoCamion(clave, factor, e.target.value));
   }
+  pintarSiguiente();
 }
 
-function campoCamion(camion, indice) {
+function campoCamion(camion, indice, atributos = "") {
   const [clave, etiqueta, unidad, factor] = CAMPOS_CAMION[indice];
-  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: mostrar(camion[clave], factor) });
+  return campo({ id: `camion-${clave}`, etiqueta, unidad, valor: mostrar(camion[clave], factor), atributos });
 }
 
 function editarCampoCamion(clave, factor, texto) {
@@ -143,16 +191,31 @@ function editarCampoCamion(clave, factor, texto) {
   if (clave === "capacity_kg") {
     ctx.izq.querySelector("#resumen-flota").textContent = resumenFlota();
     ctx.izq.querySelector("#capacidad-actual").textContent = `${fmtKg(valor)} · editando`;
+    ctx.izq.querySelector("#aviso-tipo").innerHTML = htmlAvisoTipo(vehiculos()[seleccionado]);
   }
 }
 
+/** Elegir un tipo en el selector rellena todos sus valores típicos. */
 function cambiarTipo(tipo) {
-  const tipicos = CONFIG.tiposCamion[tipo] || {};
   cambiarEscenario((esc_) => {
-    Object.assign(esc_.vehicles[seleccionado], tipicos, { vehicle_type: tipo || null });
+    Object.assign(esc_.vehicles[seleccionado], CONFIG.tiposCamion[tipo], { vehicle_type: tipo });
   }, "flota");
   pintarFlota();
   ctx.izq.querySelector("#campo-tipo").focus();
+}
+
+/** «Cambiar a …»: solo la etiqueta; la capacidad y los demás valores se quedan. */
+function cambiarEtiqueta(tipo) {
+  cambiarEscenario((esc_) => { esc_.vehicles[seleccionado].vehicle_type = tipo; }, "flota");
+  pintarFlota();
+  ctx.izq.querySelector("#campo-tipo").focus();
+  anunciar(`${vehiculos()[seleccionado].vehicle_id} ahora es ${nombreTipo(tipo)}.`);
+}
+
+function elegirTipo(abrir) {
+  eligiendoTipo = abrir;
+  pintarFlota();
+  ctx.izq.querySelector(abrir ? "[data-accion='agregar-tipo']" : "[data-accion='agregar']")?.focus();
 }
 
 function seleccionar(indice) {
@@ -161,11 +224,12 @@ function seleccionar(indice) {
   ctx.izq.querySelector("#campo-tipo")?.focus();
 }
 
-function agregarCamion() {
+function agregarCamion(tipo) {
   const id = siguienteId("V", vehiculos().map((v) => v.vehicle_id));
   cambiarEscenario((esc_) => {
-    esc_.vehicles.push({ vehicle_id: id, vehicle_type: "mediano", ...CONFIG.tiposCamion.mediano });
+    esc_.vehicles.push({ vehicle_id: id, vehicle_type: tipo, ...CONFIG.tiposCamion[tipo] });
   }, "flota");
+  eligiendoTipo = false;
   seleccionar(vehiculos().length - 1);
 }
 
@@ -181,7 +245,7 @@ function eliminarCamion() {
   cambiarEscenario((esc_) => { esc_.vehicles.splice(seleccionado, 1); }, "flota");
   seleccionado = Math.max(0, seleccionado - 1);
   pintarFlota();
-  ctx.izq.querySelector("[data-accion='agregar']").focus();
+  ctx.izq.querySelector(vehiculos().length ? "[data-accion='agregar']" : "[data-accion='agregar-tipo']").focus();
   if (id) document.getElementById("anuncios").textContent = `${id} eliminado.`;
 }
 
@@ -250,9 +314,12 @@ function pintarJornada() {
         <p class="nota-costos">El costo de cada camión se calcula con su costo fijo, su consumo según la carga y las horas de tripulación.</p>
       </div>
     </div>
-    <div class="panel__navegacion">
-      <button class="boton boton--fantasma" type="button" data-accion="ir-escenario">${icono("arrow-left")}Escenario</button>
-      <button class="boton boton--primario" type="button" data-accion="ir-algoritmo">${icono("arrow-right")}Siguiente: Algoritmo</button>
+    <div class="panel__pie">
+      <div class="panel__navegacion">
+        <button class="boton boton--fantasma" type="button" data-accion="ir-escenario">${icono("arrow-left")}Escenario</button>
+        <button class="boton boton--primario" type="button" data-accion="ir-algoritmo" aria-describedby="motivo-algoritmo">${icono("arrow-right")}Siguiente: Algoritmo</button>
+      </div>
+      <p class="motivo" id="motivo-algoritmo"></p>
     </div>`;
 
   ctx.der.onclick = (e) => {
@@ -268,6 +335,7 @@ function pintarJornada() {
     if (accion === "restablecer-trafico") restablecerTrafico();
     if (accion === "ir-escenario") irA("escenario");
     if (accion === "ir-algoritmo") {
+      if (problemasPaso("flota", estado.escenario).length) return;
       marcarHecho("flota");
       irA("algoritmo");
     }
@@ -299,6 +367,7 @@ function pintarJornada() {
       if (valido) cambiarEscenario((esc_) => { esc_.cost_parameters[clave] = valor; }, "flota");
     });
   }
+  pintarSiguiente();
 }
 
 function editarHora(clave, texto) {

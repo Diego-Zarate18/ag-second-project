@@ -74,7 +74,7 @@ export function ilustracionCamion(capacidad, capacidadMaxima, chica = false) {
   return `<span class="ilustracion${chica ? " ilustracion--chica" : ""}" aria-hidden="true"><img src="img/camion.svg" alt="" width="${anchoCamion(capacidad, capacidadMaxima, caja)}"></span>`;
 }
 
-export const nombreTipo = (tipo) => (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : "Sin tipo");
+export const nombreTipo = (tipo) => (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : "");
 
 export function anunciar(texto) {
   const region = document.getElementById("anuncios");

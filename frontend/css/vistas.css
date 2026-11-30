@@ -117,6 +117,15 @@
 .fila-camion { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: var(--r-bloque); background: var(--tarjeta-85); }
 .fila-camion__nombre { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 500; min-width: 0; }
 .fila-camion .boton--icono { min-height: 32px; padding: 8px; }
+.marca-incoherente { display: inline-flex; color: var(--aviso); }
+.aviso-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.aviso-tipo:empty { display: none; }
+.aviso-tipo__texto { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--aviso); }
+.elegir-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.elegir-tipo .segmentado { align-self: stretch; }
+.elegir-tipo__opcion { flex: 1 1 0; flex-direction: column; gap: 2px; }
+.elegir-tipo__opcion .mono { font-size: 11px; color: var(--secundario); }
+.elegir-tipo__opcion:hover { background: var(--blanco-70); color: var(--tinta); }
 
 /* Jornada y tráfico */
 .salidas-posibles { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }

@@ -1,5 +1,7 @@
 // Pasos de la barra superior: escenario vacío, problemas locales de cada paso, palomita y candado
 // (funciones puras, sin DOM).
+import { coincideTipo } from "./tipos.js";
+import { horaValida, minutosDeHora } from "./util.js";
 
 export const PASOS = ["escenario", "flota", "algoritmo", "resultados"];
 
@@ -16,6 +18,25 @@ export function problemasPaso(paso, escenario) {
   if (paso === "escenario") {
     if (!escenario.depot) problemas.push("Falta colocar el depósito");
     if (!escenario.collection_points.length) problemas.push("Agrega al menos un punto");
+  }
+  if (paso === "flota") {
+    if (!escenario.vehicles.length) problemas.push("Agrega al menos un camión");
+    for (const v of escenario.vehicles) if (!coincideTipo(v)) problemas.push(`${v.vehicle_id} no coincide con su tipo`);
+    problemas.push(...problemasJornada(escenario.workday));
+  }
+  return problemas;
+}
+
+// Lo que la interfaz ya marca en la jornada (la factibilidad la revisa el servidor en el paso Algoritmo).
+function problemasJornada(jornada) {
+  const horas = [["departure_window_start", "primera salida"], ["departure_window_end", "última salida"], ["return_deadline", "cierre"]];
+  const malas = horas.filter(([clave]) => !horaValida(jornada[clave]));
+  const problemas = malas.map(([, nombre]) => `La hora de ${nombre} no tiene el formato HH:MM`);
+  if (!malas.length && minutosDeHora(jornada.departure_window_end) < minutosDeHora(jornada.departure_window_start)) {
+    problemas.push("La última salida es antes de la primera");
+  }
+  if (!(Number.isInteger(jornada.step_minutes) && jornada.step_minutes > 0)) {
+    problemas.push("El intervalo de salidas debe ser un número entero mayor que 0");
   }
   return problemas;
 }
