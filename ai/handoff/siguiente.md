@@ -1,6 +1,6 @@
 # Tarea 04 · Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación
 
-**Estado:** correcciones pendientes (ronda 1, 2026-11-30)
+**Estado:** hecha (ronda 1 terminada el 2026-11-30; ver la sección «Ronda 1» de `ai/handoff/reporte.md`)
 **Escrita:** 2026-11-29 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
 **Grafo:** 2.4 (sin cambios) · **Contrato:** `ai/contrato.md` v1.2 (la ronda 1 solo agrega `modo` a `GET /api/salud`, ya escrito por el chat de diseño; ver R10)

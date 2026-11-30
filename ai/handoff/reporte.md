@@ -1,6 +1,6 @@
 # Reporte · Tarea 04 · Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación
 
-**Estado:** hecha (las 5 partes, en la copia principal, rama `development`; comprobado en modo demo y en modo real con Valhalla)
+**Estado:** hecha, con la ronda 1 de correcciones (R1 a R11) al final de este archivo (copia principal, rama `development`; comprobado en modo demo y en modo real con Valhalla)
 
 ## Resumen
 
@@ -201,3 +201,231 @@ Capturas en `ai/handoff/capturas/04-*.jpg` (no se versionan).
   - limpiar el repositorio (`.claude/`) y la caché de los archivos estáticos (Dudas 8);
   - experimento de sensibilidad de torneo y λ.
 - Actualizar Figma con la lista de diferencias.
+
+---
+
+# Ronda 1 · Correcciones (2026-11-30)
+
+**Estado:** hecha (R1 a R11 en la copia principal, rama `development`, sin push). Comprobado en modo demo y en modo real con Valhalla.
+
+## Resumen de la ronda
+
+1. **R1 · Desbordes.** Ningún panel tiene desplazamiento horizontal y nada se sale ni se corta en 12 vistas × 3 anchos × 2 pantallas. Los textos y botones bajan de renglón. El pie fijo es opaco y llega al borde.
+2. **R2 · Formatos.** «Editar punto» muestra «1,110». La aptitud lleva 3 decimales en todas partes; kg y generaciones llevan separador de miles.
+3. **R3 · Pausa.** Hay un botón Pausar/Reanudar junto a «Repetir recorrido». El reloj con pausa es la función pura `fraccionRecorrido`, con prueba en Node.
+4. **R4 · Límites del algoritmo.** Población de 3 a 500 y generaciones de 1 a 1,000. En modo real, 500 × 1,000 en la demo de 40 puntos y 10 camiones tardó **57 s**, así que se queda. **REQUIERE REVISIÓN HUMANA.**
+5. **R5 · Bloqueo.** Con un campo marcado, los dos «Ejecutar» se apagan y el panel dice «Corrige los campos marcados».
+6. **R6 · Números.** `leerNumero` solo acepta la coma de miles en grupos de 3. Los 13 campos numéricos tienen rango en `LIMITES_VALORES`, con ayuda y mensaje. **REQUIERE REVISIÓN HUMANA.**
+7. **R7 · Tráfico.** La explicación del factor está a la vista y el rango va de 1.00 a 3.00. Un 100.20 se rechaza con «El factor debe estar entre 1.00 y 3.00.».
+8. **R8 y R11 · Gráfica.** La última generación quedaba justo en el borde del área y no se alcanzaba; ya se alcanza. Como máximo se dibujan 150 generaciones (`lttb`), sin cambiar el tamaño.
+9. **R9 y R10 · Modo.** El motor real respeta las generaciones: 37 en pytest y 900 por la API. `/api/salud` dice el modo, y en modo demo aparecen el distintivo y los avisos. **REQUIERE REVISIÓN HUMANA** (contrato).
+10. **Pruebas:** `pytest`: 145 pasan, con Valhalla encendido. Node: 5 archivos y 23 pruebas. La API, Valhalla y los servidores auxiliares quedaron apagados. Sin push.
+
+## Commits de la ronda
+
+| Commit | Grupo |
+|---|---|
+| `bfe1499` | fix(interfaz): sin desbordes en paneles y ventanas, y números con el mismo formato (R1, R2) |
+| `ffbe25d` | feat(interfaz): pausar y reanudar el recorrido de los camiones (R3) |
+| `08f2712` | feat(interfaz): rangos para todos los campos numéricos y Ejecutar bloqueado con campos marcados (R4 a R7) |
+| `9d5fc0a` | fix(interfaz): la gráfica de aptitud alcanza la última generación y se lee con muchas generaciones (R8, R11) |
+| `73301a3` | feat(api): modo del servidor en /api/salud y aviso de modo demostración (R9, R10) |
+| (este) | docs(handoff): reporte de la ronda 1 de la tarea 04 |
+
+## R1 · Desbordes
+
+**Método.** `frontend/pruebas/recorrido_desbordes.js` es un módulo que se corre en el navegador con un resultado cargado: `const { recorrer } = await import("/pruebas/recorrido_desbordes.js"); await recorrer()`. Para cada ancho de panel (320, 420 y 560) recorre las vistas y abre las ventanas y los diálogos. Revisa tres cosas:
+
+1. `scrollWidth` frente a `clientWidth` de cada panel, ventana, diálogo, gráfica, leyenda y barra.
+2. Que la caja de cada elemento quepa en la de su contenedor (o en la de la raíz si tiene margen negativo) y que el valor de cada `input` no quede cortado.
+3. Que el pie fijo llegue al borde del panel y sea opaco, con el contenido arriba y al final del desplazamiento.
+
+La pantalla se fijó con la emulación del panel del navegador.
+
+**Resultado final** (`ok` = sin problemas):
+
+| Vista | 1280×720 · 320 | 420 | 560 | 1440×900 · 320 | 420 | 560 |
+|---|---|---|---|---|---|---|
+| Escenario | ok | ok | ok | ok | ok | ok |
+| Nuevo punto | ok | ok | ok | ok | ok | ok |
+| Editar punto | ok | ok | ok | ok | ok | ok |
+| Flota y jornada | ok | ok | ok | ok | ok | ok |
+| Flota (editor de franja abierto) | ok | ok | ok | ok | ok | ok |
+| Algoritmo | ok | ok | ok | ok | ok | ok |
+| Ejecución en vivo | ok | ok | ok | ok | ok | ok |
+| Resultados | ok | ok | ok | ok | ok | ok |
+| Comparar | ok | ok | ok | ok | ok | ok |
+| Error: escenario imposible | ok | ok | ok | ok | ok | ok |
+| Error: sin solución válida | ok | ok | ok | ok | ok | ok |
+| Error: servicio no disponible | ok | ok | ok | ok | ok | ok |
+
+**Lo que salió en el primer recorrido y se arregló** (no todo estaba en las capturas):
+
+| Problema | Arreglo |
+|---|---|
+| `.panel__contenido` con `overflow-y: auto` permitía desplazamiento horizontal | `overflow-x: hidden`, además de arreglar el contenido que se salía (el recorrido sigue midiendo `scrollWidth`) |
+| Pestañas de solución cortadas («aptitud 0.52») | Si no caben en una fila, pasan completas a la siguiente (`flex-wrap`); cada texto queda entero |
+| Tarjeta del camión en Resultados (`$4,371`, horas) | La fila y los datos bajan de renglón; cada valor queda entero |
+| Opciones del `segmentado` con `nowrap` y sin `min-width: 0` | `min-width: 0` y el texto baja de renglón |
+| Valores grandes en los datos (`16 h 41 min`) | Sin `nowrap` en `.dato__valor` |
+| Ventana del punto: «Eliminar» se salía por la izquierda | Las acciones bajan de renglón y `colocarVentana` usa el ancho real (`offsetWidth`) en lugar de 276 px |
+| Navegación del pie («Restablecer valores», «Siguiente: Algoritmo») y «Duplicar camión» | `flex-wrap`; el último botón se queda a la derecha |
+| Lista de camiones con el panel angosto (los chips se enciman) | Nombre y capacidad en un bloque que baja de renglón |
+| Barras de tráfico con el panel de 320 px (el valor se salía) | Rejilla `auto-fit` con mínimo de 34 px: las 8 en una fila si caben y, si no, en dos filas; valor y rango en 11 px |
+| Selector «Tipo» cortado («Compact») | Si un campo de la fila queda con menos de 130 px, pasan uno por renglón |
+| El pie fijo dejaba ver el texto de abajo | Fondo blanco opaco (antes era blanco al 97 %) |
+| Números exagerados en «N camiones · … kg» y en «… kg · editando» | `overflow-wrap: anywhere`; además, R6 ya no permite escribirlos |
+
+## R2 · Formatos revisados
+
+| Dónde | Antes | Ahora |
+|---|---|---|
+| «Editar punto» (basura) | `1110` | `1,110` con `fmtValor`, el mismo formato que la lista; se acepta con o sin coma |
+| Barra superior en Flota (capacidad) | `toLocaleString` + « kg» | `fmtKg` |
+| Barra superior en Resultados (generaciones) | sin separador | `fmtNumero` |
+| Tooltip de los puntos del mapa y `title` del marcador | kg sin formato común | `fmtKg` |
+| Aptitud (pestañas, gráfica, pie de la gráfica, en vivo, Comparar) | `toFixed(3)` en cada vista | `fmtAptitud` (3 decimales) en `util.js` |
+| «gen. N / total» y «Generación N» | sin separador | `fmtNumero` |
+| Campos editables (Flota, Jornada, Costos, Algoritmo) | `mostrar()` local de `flota.js` | `fmtValor(clave)` de `valores.js` (diésel y factor, 2 decimales fijos como antes) |
+
+Los km (1 decimal), los MXN (`$` y entero) y los minutos (`fmtDuracion`) ya usaban los formateadores de `util.js` en todas las vistas.
+
+## R3 · Pausa
+
+- **Botón.** Va en la leyenda, entre el reloj y «Repetir recorrido». Muestra el ícono de pausa o el de reproducir (agregué `i-pause` de Lucide al sprite). Su nombre accesible y su `title` cambian entre «Pausar recorrido» y «Reanudar recorrido». Queda deshabilitado si no hay un recorrido en curso.
+- **Pausa y reanudación.** En pausa, `mapa.js` deja de pedir cuadros: los camiones y el reloj se congelan y el mapa se puede mover y acercar. «Reanudar» suma el tiempo pausado y sigue. Medido: tras 1.5 s en pausa, el reloj seguía en 06:46; 1 s después de reanudar marcaba 06:57.
+- **Reinicios.** «Repetir recorrido», cambiar la velocidad o cambiar de solución reinician el recorrido sin pausa. Salir de la vista limpia la pausa. Con `prefers-reduced-motion` el botón no aparece, porque va en el mismo bloque de la leyenda.
+- **Prueba.** `fraccionRecorrido(reloj, ahora, duracionMs)`, con `pausar` y `reanudar`, tiene prueba en Node: el reloj se congela, no salta y termina con el tiempo restante.
+
+## R4 · Límites del algoritmo — **REQUIERE REVISIÓN HUMANA**
+
+| Medición (modo real, Valhalla local, esta computadora) | Tiempo |
+|---|---|
+| 500 × 1,000 = 500,000 evaluaciones · demo de 40 puntos con **10 camiones** (los 5 de la demo, duplicados) | matrices 1.1 s + algoritmo 56.3 s = **57.3 s** |
+| 200 × 900 por la API (R9), mismo escenario | 19.7 s (el usuario midió 42 s; quizá otra computadora o la interfaz abierta) |
+
+57 s es menos de 2 minutos, así que los máximos quedan en **población 500 y generaciones 1,000**. El mínimo de población sigue en 3. La justificación está en el comentario de `CONFIG.limitesAlgoritmo`. No se agregó ningún botón para acelerar.
+
+## R5 · Campos con error y «Ejecutar»
+
+`bloqueoEjecutar(escenario, validacion, camposMarcados)` es una función pura en `pasos.js`, con prueba en Node, que decide el estado de los dos botones «Ejecutar». Hay bloqueo cuando:
+
+- hay un campo marcado;
+- un valor guardado está fuera de rango en cualquier paso;
+- la revisión del servidor está pendiente o no pasa.
+
+Los motivos se listan en «Antes de ejecutar» y en el `title` del botón de la barra.
+
+Comprobado: con 5000 generaciones, los dos botones se apagan con «Corrige los campos marcados» y el escenario conserva 500. Al escribir 1000, se habilitan y se guarda 1000.
+
+| Pantalla | Cómo queda |
+|---|---|
+| Algoritmo (población, generaciones, cruce, mutación) | Marca el campo, no guarda y bloquea los dos «Ejecutar» con el motivo |
+| Flota (5 campos del camión) | Marca el campo, no guarda y bloquea «Siguiente: Algoritmo» con «Corrige los campos marcados» |
+| Jornada (horas e intervalo) | Igual que Flota |
+| Tráfico (factor de la franja) | Igual que Flota |
+| Costos (diésel, servicio fijo y por kg) | Igual que Flota |
+| Escenario (basura del punto) | La ventana no guarda ni se cierra hasta que el valor es válido |
+| Archivo cargado con valores fuera de rango | Los campos salen marcados al pintar; el problema aparece como motivo de «Siguiente» de su paso y en «Antes de ejecutar», y bloquea |
+
+Límite conocido: si se deja un campo de Flota marcado y se cambia de pestaña, al volver el campo muestra el último valor válido, que es el que está guardado. Lo que se ve vuelve a coincidir con lo que se ejecuta.
+
+## R6 · Números y límites finales — **REQUIERE REVISIÓN HUMANA** (lectura de números y carga de archivos)
+
+- **`leerNumero`.** Acepta `12,000`, `1,200,000`, `1110`, `0.38` y `.5`. Rechaza `12,000000000000000`, `1,5`, `1e5`, `Infinity`, `NaN`, `0x10` y `5.` con «Escribe un número válido.». Tiene prueba en Node.
+- **`LIMITES_VALORES`.** Está en `frontend/config.js`, con el comentario obligatorio. Los valores son los de la tarea, sin cambios:
+
+| Campo | Mínimo | Máximo | Ayuda bajo el campo |
+|---|---|---|---|
+| Basura de un punto | 1 | 30,000 kg | De 1 a 30,000 kg |
+| Capacidad del camión | 1,000 | 30,000 kg | De 1,000 a 30,000 kg |
+| Costo fijo por salida | 0 | 20,000 MXN | De 0 a 20,000 MXN |
+| Tripulación | 0 | 2,000 MXN/h | De 0 a 2,000 MXN/h |
+| Consumo en vacío | 0.05 | 2 L/km | De 0.05 a 2 L/km |
+| Consumo extra por tonelada | 0 | 0.5 L/km | De 0 a 0.5 L/km |
+| Intervalo de salidas | 1 | 120 min (entero) | De 1 a 120 min |
+| Factor de tráfico | 1.00 | 3.00 | De 1.00 a 3.00 |
+| Precio del diésel | 1.00 | 100.00 MXN/L | De 1.00 a 100.00 MXN/L |
+| Servicio fijo por punto | 0 | 120 min | De 0 a 120 min |
+| Servicio por kg | 0 | 0.1 min/kg | De 0 a 0.1 min/kg |
+| Población | 3 | 500 (entero) | De 3 a 500 |
+| Generaciones | 1 | 1,000 (entero) | De 1 a 1,000 |
+
+  Población y generaciones toman sus números de `CONFIG.limitesAlgoritmo` y del tamaño de torneo, así que se cambian en un solo lugar. Los dos ejemplos del servidor (`ejemplo_escenario.json` y `demo_suchiapa.json`) están dentro de todos los rangos; una prueba en Node lo revisa.
+- **Formato al salir del campo.** Un solo oyente de `focusout` en `app.js` atiende a todo campo con `data-limite`: «1110» pasa a «1,110», «1000» a «1,000» y «1.5» a «1.50» en el factor. Un valor con error no se toca.
+- **Mensajes.** Siguen la forma «<Campo> debe estar entre <mín> y <máx> <unidad>.». En la lista de motivos llevan delante el punto, camión o franja: «V1: La capacidad debe estar entre 1,000 y 30,000 kg».
+
+## R7 · Factor de tráfico
+
+- **Explicación.** El texto bajo «Tráfico por franja» es el pedido, palabra por palabra. La ayuda del editor dice «De 1.00 a 3.00».
+- **Validación.** 100.20 y 10000.20 se rechazan con «El factor debe estar entre 1.00 y 3.00.» y bloquean «Siguiente». La barra conserva el último valor válido. Un archivo con un factor fuera de rango aparece como motivo («Tráfico 07:00–09:00: El factor…»).
+- **Valor sobre la barra.** Con el factor máximo (3.00), la barra mide 67 px. El valor queda dentro de su columna en todos los anchos, y con el panel angosto las franjas pasan a dos filas (R1).
+
+## R8 · Por qué no llegaba a la última generación
+
+**Causa.** El eje x iba de 0 a `total`, así que el punto de la última generación caía **exactamente en el borde derecho del área de la gráfica** (en Resultados, en x = 388.4 px, donde termina el área). El cuadro de Chart.js solo responde con el cursor dentro del área; fuera de ella conserva la última generación que mostró. Con 500 generaciones en 326 px, cada generación ocupa 0.65 px, así que la franja que elegía la 500 medía menos de medio píxel. Lo reproduje con eventos de ratón: en el último píxel y fuera del área decía «Generación 499». No había desfase en `evolucion`: tanto la demo como el motor real van de 1 a N.
+
+**Arreglo.** El eje x llega a `total × 1.01`, así que la última generación queda unos píxeles dentro del área. Las marcas del eje se fijan con `afterBuildTicks` para que el margen no aparezca como marca. Medido en las orillas del área, en Resultados y en vivo, con 50, 500, 900 y 2,000 generaciones: siempre la generación 1 a la izquierda y la última a la derecha. **Barras de Comparar:** las orillas dan la primera y la tercera solución, sin problema.
+
+## R9 · «Puse 900 generaciones y solo contó hasta 500»
+
+- **Prueba nueva** en `test_genetico.py`: `motor.ejecutar` con 37 generaciones devuelve 37 entradas en `evolucion`, y el último `progreso` dice `total_generaciones = 37`.
+- **Corrida completa por la API con Valhalla** (`crear_app("real")`, demo de 40 puntos y 10 camiones, población 200): `evolucion` trae **900 entradas**, la última es la 900, y tardó 19.7 s.
+- **En modo demo el resultado no cambia con los parámetros.** Siempre devuelve `datos/ejemplo_resultado.json`: 500 generaciones y aptitudes 0.535, 0.531 y 0.528. Para eso es el aviso de R10.
+
+## R10 · Indicador del modo — **REQUIERE REVISIÓN HUMANA** (contrato v1.2)
+
+- **Backend.** `Salud.modo: Literal["demo", "real"]`, y `/api/salud` devuelve `app.state.modo`. `test_api.py` tiene una prueba por modo. Nada más del contrato cambió.
+- **Interfaz.** Al arrancar, la interfaz pide `/api/salud` sin esperar la respuesta, porque esa ruta también pregunta a Valhalla y puede tardar hasta 2 s. Si el modo es `demo`, la clase `body.modo-demo` muestra:
+  - el distintivo «Modo demostración» en la barra, con ícono de información y `title`;
+  - el aviso de Algoritmo;
+  - el aviso de Resultados.
+
+  Todo usa los tokens de aviso (`--aviso`, `--aviso-fondo` y `.aviso--advertencia`).
+- **Modo real.** Comprobado en el puerto 8012: `/api/salud` devuelve `modo: "real"` y no aparece nada.
+
+## R11 · Gráfica con muchas generaciones
+
+- **Diezmado.** `PUNTOS_MAX_GRAFICA = 150` está en `config.js`. Uso el plugin `decimation` de Chart.js (`lttb`, con `samples` y `threshold` en 150): cada punto dibujado es una generación real, y siempre están la primera y la última. El plugin reemplaza `data` por los puntos dibujados, así que `crearGraficaAptitud` guarda los datos completos aparte y se los vuelve a dar en cada dibujo. Así, en vivo se agrega una generación por evento sin perder ninguna.
+- **Líneas.** Sin suavizado (`tension: 0`), para no inventar ondulaciones. Con más de 150 generaciones son más finas: 1.5, 1 y 1 px en lugar de 2, 1.5 y 1.
+- **Tamaño sin cambios.** Lienzo de 400 × 156 px en Resultados (panel de 440) y de 518 × 196 en vivo (panel de 560).
+- **Marcas del eje en vivo.** Cada 100 hasta 500 generaciones (como en el diseño), cada 200 hasta 1,000 y cada 500 con más. Con menos de 100, cada 10 o 20.
+- **Capturas.** Están en `ai/handoff/capturas/` (no se versionan): `ronda1-r11-resultados-{50,500,900,2000}.png` y `ronda1-r11-vivo-{50,500,900,2000}.png`.
+  - La de 500 en Resultados es la evolución real de la demo; las demás usan datos simulados con ruido.
+  - Con 900 y 2,000 ya no se forma la banda gruesa.
+  - El ruido que se ve en «peor» viene de los datos simulados, no del dibujo.
+- **Cuadro al pasar el cursor.** Sigue mostrando la generación y sus tres valores. Con el diezmado elige la generación dibujada más cercana (con 900 generaciones, una de cada 6), y siempre alcanza la primera y la última (R8).
+
+## Diferencias con Figma (ronda 1)
+
+1. Pestañas de solución: con el panel angosto pasan a dos filas.
+2. Botón de pausa de solo ícono (`boton--chico`, 28 px) en la leyenda, antes de «Repetir recorrido».
+3. Distintivo «Modo demostración» (píldora con los colores de aviso) en la barra, antes del estado.
+4. Avisos de modo demo (`aviso--advertencia`) bajo el título de Algoritmo y de Resultados.
+5. Ayuda con el rango bajo cada campo numérico (Flota, Jornada, Costos y ventana del punto).
+6. Explicación larga del factor bajo «Tráfico por franja» y ayuda «De 1.00 a 3.00» en el editor.
+7. Barras de tráfico: valor y rango en 11 px (antes 12); con el panel angosto, en dos filas.
+8. Lista de camiones: la capacidad baja debajo del nombre cuando no cabe.
+9. Campos de una fila: uno por renglón cuando quedan con menos de 130 px.
+10. Ventana del punto: con «Eliminar», los botones ocupan dos renglones.
+11. Pie fijo con fondo blanco opaco.
+12. Gráfica de aptitud con líneas rectas entre puntos y más finas cuando hay muchas generaciones.
+
+## Dudas (ronda 1)
+
+1. **Mensajes con nombre.** En la lista de motivos, los errores de un archivo cargado llevan delante el punto, camión o franja («P03: La basura…»). En el campo mismo no, porque ya se sabe cuál es.
+2. **Población y generaciones** están en `LIMITES_VALORES`, pero sus números salen de `CONFIG.limitesAlgoritmo` (R4) y del tamaño de torneo, para que no haya dos lugares que cambiar.
+3. **«Escribe un número válido.»** también aparece con el campo vacío (antes decía «Escribe un número.»).
+4. **Cruce y mutación** siguen de 0 a 1, fuera de `LIMITES_VALORES`, como pide la tarea.
+5. **Pruebas con la ventana en segundo plano.** El navegador no daba cuadros de animación y frenaba los temporizadores. Para medir, el recorrido emula los cuadros y espera con `MessageChannel`. A veces quedó un diálogo a medio desvanecer después de cerrarlo: es un artefacto de la prueba y desaparece al recargar.
+6. **Capturas.** Las de R11 se guardaron desde el propio `<canvas>` con un receptor local temporal (Python, puerto 8019, ya apagado), porque la herramienta de captura del navegador no escribe archivos. Las de R1 no quedaron como archivo; su evidencia es la tabla.
+7. **Caché del navegador.** Igual que en la Dudas 8 de la Tarea 04: al probar hubo que forzar la recarga de los archivos estáticos.
+8. **Valhalla** ya estaba encendido al empezar. Lo usé para R4 y R9 y lo apagué al terminar (`docker compose stop`).
+
+## Skills (ronda 1)
+
+| Skill | Uso |
+|---|---|
+| `/ponytail` (full) | Toda la ronda. Un módulo puro nuevo (`valores.js`), funciones puras con prueba (`fraccionRecorrido`, `bloqueoEjecutar`, `leerNumero`) y el plugin que ya trae Chart.js en lugar de uno propio. Se borraron `mostrar()` y un `fmtEditable` que quedó sin uso |
+| `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations` | No los invoqué en esta ronda: son correcciones puntuales sobre componentes que ya existían. Apliqué sus criterios a mano: nombre accesible que cambia con el estado, nada de movimiento con `prefers-reduced-motion` y los tokens del diseño |
+| `/figma-design-to-code`, `/figma-code-connect` | No aplican: estos elementos no están en Figma y Code Connect no se intenta. Las diferencias están en su sección |
