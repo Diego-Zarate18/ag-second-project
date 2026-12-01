@@ -238,24 +238,31 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .fase--fallida .fase__estado { background: transparent; }
 
 /* Gráfica de aptitud (abajo a la derecha) */
-.grafica { right: 20px; bottom: 20px; width: 440px; padding: 17px 19px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 12px; animation: entrar-panel var(--dur-panel) var(--curva-salida); }
-.grafica--vivo { width: 560px; bottom: 10px; padding: 18px 20px; }
-.grafica__cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 12px; }
-.grafica__cabecera > h2 { white-space: nowrap; }
+/* Tamaño fijo de Figma (Ronda 1, R0): Resultados 440 × 203 (nodo 5:913), en vivo 560 × 268 (nodo 29:964); el lienzo ocupa lo que sobra. */
+.grafica { right: 20px; bottom: 20px; width: 440px; height: 203px; padding: 16px 18px 14px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 4px; animation: entrar-panel var(--dur-panel) var(--curva-salida); }
+.grafica--vivo { width: 560px; height: 268px; bottom: 10px; padding: 18px 20px; gap: 12px; }
+.grafica__cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.grafica__cabecera > h2 { white-space: nowrap; font-size: 14px; line-height: 18px; }
+.grafica--vivo .grafica__cabecera > h2 { font-size: 15px; line-height: 20px; }
 .grafica__acciones { display: flex; align-items: center; gap: 6px; }
 .grafica__acciones .boton--icono, .comparar-grafica__cabecera .boton--icono { min-height: 30px; padding: 6px; margin: -6px -6px -6px 0; }
 .grafica__leyenda { display: flex; gap: 14px; font-size: 12px; font-weight: 500; color: var(--secundario); }
+.grafica:not(.grafica--vivo) .grafica__leyenda { gap: 10px; font-size: 11px; }
 .grafica__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 /* Muestras de la leyenda: el mismo grosor, color y trazo que su línea (Tarea 05, A3). */
 .muestra { width: 18px; height: 3px; background: var(--tinta); }
 .muestra--promedio { height: 2.25px; background: var(--secundario); }
 .muestra--peor { height: 1.5px; background: repeating-linear-gradient(90deg, var(--tenue) 0 2px, transparent 2px 5px); }
-.grafica__lienzo { position: relative; height: 230px; }
-.grafica--vivo .grafica__lienzo { height: 260px; }
+.grafica__lienzo { position: relative; flex: 1; min-height: 0; }
 .boton--chico { min-height: 30px; padding: 5px 10px; font-size: 12px; line-height: 16px; margin: -6px 0; }
 .boton--chico[aria-pressed="true"] { background: var(--lima); border-color: var(--tinta); }
+/* «Ver desde 0»: botón de texto de 12 px que no agranda la cabecera ni el pie (R0.3); área táctil ampliada con ::after. */
+.boton--texto { min-height: 0; padding: 0 2px; margin: 0 -2px; font-size: 12px; line-height: 16px; font-weight: 600; border: 0; text-decoration: underline; text-underline-offset: 2px; }
+.boton--texto::after { inset: -8px -4px; }
+.boton--texto:hover { color: var(--grafito); }
 .grafica__nota[hidden] { display: none; }
-.grafica__pie { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
+.grafica__pie { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); white-space: nowrap; }
+.grafica__pie-derecha { display: inline-flex; gap: 12px; }
 
 /* Resultados */
 /* Si las pestañas no caben en una fila, pasan completas a la siguiente (el valor nunca se corta) */
