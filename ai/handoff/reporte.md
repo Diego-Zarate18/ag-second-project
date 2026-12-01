@@ -255,3 +255,82 @@ Con el eje acercado, Promedio y Peor se separan **unas 4 veces más** que antes,
 - `/animate`: sí. La conclusión fue no animar el cambio de eje: es una gráfica de datos que se está leyendo.
 - `/improve-animations`: sí. La entrada de la tarjeta (200 ms, curva de salida, solo `transform`/`opacity`, con `prefers-reduced-motion`) ya está bien. Sin hallazgos.
 - `/figma-code-connect`: no se intentó (la tarea lo excluye).
+
+---
+
+## Ronda 2 (2026-11-30) · Trazos iguales a Figma
+
+**Estado:** hecha (copia principal, rama `development`). Sin push. **REQUIERE REVISIÓN HUMANA** (corridas con Docker/Valhalla).
+
+### Resumen
+
+1. **R2.1 · Trazos.** Mejor 2.5 px `#0f0f0f`, unión y extremos redondeados. Promedio 1.5 px `#6b6b6b` (token `--ruta-gris`). Peor 1.5 px `#808080` `[3, 2]` en vivo y en Resultados. La leyenda (HTML y PNG) usa lo mismo.
+2. **R2.2 · Quiebre.** La hipótesis se cumple: la Mejor sube a saltos (primeros valores abajo). Con unión redondeada y curva monótona ya no sobresalen puntas.
+3. **R2.3 · Curvas.** `cubicInterpolationMode: "monotone"` en las tres. No vi artefactos con `lttb`, ni picos inventados.
+4. **Fallo corregido.** Con más de 150 generaciones, el cuadro del cursor mezclaba generaciones: `lttb` elige puntos distintos en cada línea y el cuadro los juntaba por posición. Ahora los tres valores salen de `evolucion` en la generación del título. Comprobado en los 150 puntos de una corrida de 300: 0 diferencias.
+5. **R2.4 · Textura gris.** Con solo el halo de la Mejor, el Promedio seguía saliendo cortado. **Quité los dos halos.** A 100 % y 200 % no se ve gris dentro ni encima del trazo negro.
+6. **R2.5 · Datos.** Todas las corridas cumplen `peor ≤ promedio ≤ mejor` y `mejor` nunca baja. Prueba nueva en `test_genetico.py`.
+7. **Pruebas:** `pytest` **150 en verde** (con Valhalla); Node 34 en verde. API y Valhalla apagados.
+
+### R2.2 · Primeros 15 valores de `mejor` (real, demo de 46 puntos, 200 × 300)
+
+| Semilla | Generaciones 1 a 15 |
+|---|---|
+| 1 | 0.5109, 0.5109, 0.5151, 0.5181, 0.5214, 0.523, 0.523, 0.523, 0.5231, 0.5231, 0.5231, 0.5231, 0.5231, 0.5231, 0.5231 |
+| 2 | 0.5115, 0.5149, 0.5191, 0.5193, 0.5204, 0.5204, 0.5204, 0.5204, 0.5205, 0.5205, 0.5206, 0.5206, 0.5206, 0.5206, 0.5206 |
+| 3 | 0.5049, 0.5077, 0.5141, 0.5141, 0.5173, 0.5184, 0.5189, 0.5204, 0.5204, 0.5212, 0.5212, 0.5219, 0.5229, 0.5231, 0.5231 |
+
+### R2.5 · Datos comprobados (cada generación)
+
+| Fuente | Orden roto | `mejor` baja |
+|---|---|---|
+| Real 200 × 300, semillas 1, 2, 3 | 0 | 0 |
+| Real 200 × 900, semillas 1, 2, 3 | 0 | 0 |
+| Real 100 × 150 con cierre de 14:00 a 09:00 (8 horarios, semilla 1) | 0 | 0 |
+| `datos/ejemplo_resultado.json` (500) | 0 | 0 |
+
+### R2.6 · Separación entre líneas al final (900 generaciones reales)
+
+Distancia entre centros, en px. Con los grosores nuevos, el hueco visible entre Mejor y Promedio es la distancia menos 2 px.
+
+| Gráfica | Eje | Área de curvas | Mejor ↔ Promedio | Promedio ↔ Peor |
+|---|---|---|---|---|
+| En vivo, acercado | 0.43–0.54 | 145 px | 2.4 | 77.5 |
+| En vivo, desde 0 | 0–0.6 | 145 px | 0.4 | 14.2 |
+| Resultados, acercado | 0.42–0.54 | 104 px | 2.4 | 55.6 |
+| Resultados, desde 0 | 0–0.6 | 104 px | 0.5 | 11.1 |
+
+Las dos tablas «en vivo» y «Resultados» son de corridas distintas (la interfaz no fija semilla). La tarjeta no cambió: 440 × 203 y 560 × 268.
+
+### Cómo se comprobó
+
+- Resultados con corridas reales de 50, 300 y 900 generaciones.
+- En vivo: vi una corrida real de 900 mientras llegaba. Para medir 50, 300 y 900 acercado y desde 0, volví a pasar datos reales generación por generación a la gráfica en vivo.
+- PNG de 1327 × 592 con la leyenda nueva. Lo leí del lienzo que genera el botón; no guardé el archivo descargado.
+- No agregué movimiento; `prefers-reduced-motion` no cambia.
+- Capturas (no versionadas): `t05-ronda2-antes-zoom.jpg`, `t05-ronda2-despues-zoom.jpg`, `t05-ronda2-despues-zoom-con-halo-mejor.jpg`, `t05-ronda2-despues-vivo-900.jpg`, `t05-ronda2-despues-png-900.jpg`. Las de zoom son el lienzo dibujado a escala 1 y 2.
+
+### Commits
+
+| Commit | Qué |
+|---|---|
+| `c1b2453` | fix(interfaz): trazos de la gráfica de aptitud iguales a Figma |
+| `b1efe3e` | test(motor): la evolución cumple peor ≤ promedio ≤ mejor |
+| (este) | docs(handoff): reporte de la ronda 2 de la tarea 05 |
+
+### Diferencias con Figma
+
+1. **Peor en Resultados:** `#808080` `[3, 2]`. Figma usa `#9a9a9a` `[4, 4]`, que no llega a 3:1 de contraste.
+2. **Halos:** se quitaron; ya no hay diferencia en eso.
+3. **Muestras de la leyenda:** miden 18 px de ancho; en Figma, 16 px (venía de antes, no lo cambié).
+4. Siguen las de la Ronda 1 sobre eje acercado, marcas, botón, nota, pie y huecos.
+
+### Dudas
+
+1. **Las dos reglas no están garantizadas por el motor.** `mejor` es la mejor según la regla de factibilidad y `promedio` incluye las inválidas con su aptitud penalizada. En teoría, una inválida puede tener más aptitud que la mejor válida, y `mejor` podría bajar cuando aparece la primera válida. No pasó en ninguna corrida. La prueba solo cubre el escenario de ejemplo.
+2. **Puntos del cursor.** Con más de 150 generaciones, el cuadro ya muestra los datos correctos, pero el puntito sobre Promedio y Peor puede quedar unas generaciones al lado. Solo se pueden consultar las generaciones dibujadas (como antes).
+
+### Skills de la ronda
+
+- `/ponytail` (full), `/figma-design-to-code` (leí `29:964`; no modifiqué Figma), `/ui-ux-pro-max` (guía de líneas múltiples: distinguir por trazo y no solo por tono), `/impeccable`, `/animate` y `/improve-animations`: sin cambios extra; no hay movimiento nuevo. Las invoqué después de cambiar el código, antes de los commits.
+- `/figma-code-connect`: no se intentó (la tarea lo excluye).

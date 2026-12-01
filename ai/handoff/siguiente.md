@@ -1,6 +1,6 @@
 # Tarea 05 · Cierre: gráfica legible, demo calibrada, casos límite, limpieza y experimento de sensibilidad
 
-**Estado:** hecha; ronda 2 de correcciones pendiente (2026-11-30)
+**Estado:** hecha
 **Escrita:** 2026-11-30 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
 **Grafo:** 2.4 (sin cambios; **no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (sin cambios; **no lo edites**)
