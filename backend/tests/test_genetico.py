@@ -208,6 +208,12 @@ def test_metricas_despues_de_mutacion_y_antes_de_poda(ejemplo, monkeypatch):
         tuple(round(x, 4) for x in v) for v in vistas]
 
 
+def test_la_evolucion_cumple_peor_promedio_mejor_y_la_mejor_nunca_baja(resultado):
+    e = resultado["evolucion"]
+    assert all(g["peor"] <= g["promedio"] <= g["mejor"] for g in e)
+    assert all(a["mejor"] <= b["mejor"] for a, b in zip(e, e[1:]))  # elitismo
+
+
 def test_progreso_por_generacion(ejemplo):
     esc, m = ejemplo
     esc = {**esc, "genetic_algorithm": {**esc["genetic_algorithm"], "generations": 4}}
