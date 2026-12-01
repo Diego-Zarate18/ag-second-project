@@ -8,6 +8,7 @@ const TINTA = "#0f0f0f";
 const TENUE = "#808080";
 const LIMA = "#c7ff2e";
 const SECUNDARIO = "#4d4d4d";
+const GRIS_PROMEDIO = "#6b6b6b"; // --ruta-gris: 5.3:1 sobre blanco
 const SOPORTE = "#e8e8e3";
 const BLANCO = "#ffffff";
 const MONO = { family: "Geist Mono", size: 10 };
@@ -68,14 +69,13 @@ const centesimas = (x) => Math.round(x * 100) / 100;
 const marcasY = (min, max, desdeCero) => [min, desdeCero ? decimas((min + max) / 2) : centesimas((min + max) / 2), max];
 
 export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
-  // Sin curvas suavizadas (tension 0): entre dos generaciones no hay ondulaciones inventadas (R11).
+  // Curva "monotone": pasa por cada generación dibujada y entre dos no sube ni baja más allá de ellas.
   // Se distinguen por grosor y trazo, no solo por tono (Tarea 05, A2); `order` menor se dibuja encima.
-  const serie = (label, color, ancho, guiones, order, indice) => ({
-    label, indice, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
-    pointRadius: 0, pointHoverRadius: 3, tension: 0, fill: false,
+  const serie = (label, color, ancho, guiones, order) => ({
+    label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
+    borderJoinStyle: "round", borderCapStyle: "round", cubicInterpolationMode: "monotone",
+    pointRadius: 0, pointHoverRadius: 3, fill: false,
   });
-  // Borde blanco de 1 px por lado bajo Mejor y Promedio (R1.4): donde van juntas se ve el hueco. Sin leyenda ni cuadro.
-  const halo = (ancho, order, indice) => ({ ...serie("", BLANCO, ancho + 2, [], order, indice), halo: true, pointHoverRadius: 0 });
   // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
   const completos = [[], [], []];
   let evolucion = [];
@@ -86,10 +86,11 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     type: "line",
     data: {
       labels: [],
-      // Mejor queda en el índice 0 (marcaActual lo usa); los halos van al final, cada uno justo debajo de su línea.
+      // Mejor queda en el índice 0 (marcaActual lo usa).
       datasets: [
-        serie("Mejor", TINTA, 3, [], 0, 0), serie("Promedio", SECUNDARIO, 2.25, [], 2, 1), serie("Peor", TENUE, 1.5, [2, 3], 4, 2),
-        halo(3, 1, 0), halo(2.25, 3, 1),
+        // Peor sin extremos redondeados: alargarían cada guion y taparían los huecos de [3, 2].
+        serie("Mejor", TINTA, 2.5, [], 0), serie("Promedio", GRIS_PROMEDIO, 1.5, [], 1),
+        { ...serie("Peor", TENUE, 1.5, [3, 2], 2), borderCapStyle: "butt" },
       ],
     },
     options: {
@@ -103,20 +104,22 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       interaction: { mode: "index", intersect: false, axis: "x" },
       plugins: {
         decimation: { enabled: true, algorithm: "lttb", samples: PUNTOS_MAX_GRAFICA, threshold: PUNTOS_MAX_GRAFICA },
-        // Solo para el PNG: cada muestra es un trazo con el grosor y el trazo de su línea (A3); sin los halos.
+        // Solo para el PNG: cada muestra es un trazo con el grosor y el trazo de su línea (A3).
         legend: {
           display: false,
           labels: {
             color: SECUNDARIO, font: { family: "Geist", size: 11 }, usePointStyle: true, pointStyle: "line", pointStyleWidth: 24,
-            filter: (item, datos) => !datos.datasets[item.datasetIndex].halo,
           },
         },
         tooltip: {
           ...CUADRO,
-          filter: (item) => !item.dataset.halo,
           callbacks: {
             title: (items) => `Generación ${fmtNumero(items[0].parsed.x)}`,
-            label: (item) => `${item.dataset.label}: ${fmtAptitud(item.parsed.y)}`,
+            // lttb elige generaciones distintas en cada serie: el valor se lee de la generación del título, no del punto.
+            label: (item) => {
+              const generacion = item.chart.data.datasets[0].data[item.dataIndex].x; // la del título (Mejor)
+              return `${item.dataset.label}: ${fmtAptitud(evolucion.find((g) => g.generacion === generacion)[item.dataset.label.toLowerCase()])}`;
+            },
           },
         },
         marcaActual: { activa: enVivo },
@@ -156,7 +159,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
 
   // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
   function dibujar() {
-    grafica.data.datasets.forEach((d) => { d.data = completos[d.indice]; });
+    grafica.data.datasets.forEach((d, i) => { d.data = completos[i]; });
     grafica.update("none");
   }
 

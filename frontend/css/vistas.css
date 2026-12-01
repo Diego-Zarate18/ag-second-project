@@ -250,9 +250,9 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .grafica:not(.grafica--vivo) .grafica__leyenda { gap: 10px; font-size: 11px; }
 .grafica__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 /* Muestras de la leyenda: el mismo grosor, color y trazo que su línea (Tarea 05, A3). */
-.muestra { width: 18px; height: 3px; background: var(--tinta); }
-.muestra--promedio { height: 2.25px; background: var(--secundario); }
-.muestra--peor { height: 1.5px; background: repeating-linear-gradient(90deg, var(--tenue) 0 2px, transparent 2px 5px); }
+.muestra { width: 18px; height: 2.5px; background: var(--tinta); }
+.muestra--promedio { height: 1.5px; background: var(--ruta-gris); }
+.muestra--peor { height: 1.5px; background: repeating-linear-gradient(90deg, var(--tenue) 0 3px, transparent 3px 5px); }
 .grafica__lienzo { position: relative; flex: 1; min-height: 0; }
 .boton--chico { min-height: 30px; padding: 5px 10px; font-size: 12px; line-height: 16px; margin: -6px 0; }
 .boton--chico[aria-pressed="true"] { background: var(--lima); border-color: var(--tinta); }
