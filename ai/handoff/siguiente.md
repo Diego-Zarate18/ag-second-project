@@ -1,6 +1,6 @@
 # Tarea 05 · Cierre: gráfica legible, demo calibrada, casos límite, limpieza y experimento de sensibilidad
 
-**Estado:** hecha
+**Estado:** hecha; ronda 2 de correcciones pendiente (2026-11-30)
 **Escrita:** 2026-11-30 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree (si tu sesión empieza en un worktree y no puedes escribir en la copia principal, dilo al inicio del reporte).
 **Grafo:** 2.4 (sin cambios; **no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (sin cambios; **no lo edites**)
@@ -8,6 +8,48 @@
 **Dispositivo:** las Partes A, C, E, F y H se hacen con Node/pytest y `SIRUGA_MODO=demo`. Las Partes B, D y G necesitan Valhalla (Windows con Docker Desktop: `docker compose -f valhalla/docker-compose.yml up -d`, comprobar con `curl http://localhost:8002/status`). Si no puedes encenderlo, haz lo que sí se pueda, dilo en el reporte y no inventes resultados.
 
 Es **una sola tarea**: hazla en el orden A → H. Haz solo lo que pide; sin ampliar el alcance. Si algo no cuadra, decide lo más simple y anótalo en «Dudas» del reporte.
+
+## Correcciones · Ronda 2 (2026-11-30)
+
+El usuario comparó la gráfica con Figma. Haz solo esto. Lo que diga esta ronda reemplaza lo anterior sobre grosores, colores y trazos (Parte A2 y R1.4). Capturas en `ai/handoff/capturas/t05-ronda2-*.png` (no se versionan): `resultados-tarjeta` (la gráfica actual), `escalon` (flecha roja: el quiebre de la Mejor al inicio) y `figma-vivo` (el diseño).
+
+### R2.1 · Trazos iguales a Figma
+
+Medido por el chat de diseño en Figma (nodos `5:938`–`5:940` y `29:997`–`29:999`):
+
+| Serie | Figma | Código hoy | Debe quedar |
+|---|---|---|---|
+| Mejor | **2.5 px**, `#0f0f0f`, unión **redondeada** | 3 px, unión en ángulo (por defecto de Chart.js) | 2.5 px, `#0f0f0f`, `borderJoinStyle: "round"`, `borderCapStyle: "round"` |
+| Promedio | **1.5 px**, `#6b6b6b` | 2.25 px, `#4d4d4d` | 1.5 px, `#6b6b6b` (contraste 5.3:1 sobre blanco; si existe un token igual, úsalo) |
+| Peor | 1.5 px punteada, `#808080` `[3, 2]` (vivo) y `#9a9a9a` `[4, 4]` (Resultados) | 1.5 px `#808080` `[2, 3]` | 1.5 px `#808080` `[3, 2]` en las dos (`#9a9a9a` no llega a 3:1; anótalo en las diferencias con Figma) |
+
+La leyenda (HTML y PNG) usa los mismos grosores y trazos. Esto reemplaza el «conservar grosor» anterior: el usuario pidió que coincida con Figma.
+
+### R2.2 · El quiebre de la Mejor (flecha roja)
+
+Hipótesis del chat de diseño, **compruébala antes de cambiar**: la Mejor sube a saltos en las primeras generaciones (entra la solución heurística y el elitismo la conserva). Con unión en ángulo (`miter`), cada salto casi vertical seguido de un tramo horizontal dibuja una punta que sobresale del trazo. La unión redondeada de R2.1 debería quitarla. Anota en el reporte los primeros 15 valores de `mejor` de una corrida real.
+
+### R2.3 · Curvas sin esquinas, pero sin inventar datos
+
+Figma dibuja curvas suaves. Hoy hay `tension: 0` (R11) para no inventar ondulaciones. Cambia a `cubicInterpolationMode: "monotone"` en las tres series: la curva pasa **exactamente** por cada generación dibujada y, entre dos puntos, nunca sube ni baja más allá de ellos (no inventa máximos ni mínimos). Comprueba que el cuadro del cursor muestra el dato real de `evolucion` en cada generación. Si con `lttb` la combinación da algún artefacto, descríbelo y deja `tension: 0`.
+
+### R2.4 · La textura gris sobre la Mejor («pequeña desigualdad»)
+
+En `t05-ronda2-resultados-tarjeta.png` se ve una franja gris irregular pegada a la Mejor en la parte de arriba: es el Promedio (casi igual a la Mejor cuando la población convergió) que asoma alrededor del halo blanco. Con los grosores de R2.1:
+- Prueba dejar solo el halo de la Mejor (1 px por lado) y quitar el del Promedio. Si la textura sigue, quita los dos halos.
+- Criterio: a 100 % y 200 % de zoom no se ve gris dentro ni encima del trazo negro de la Mejor. Captura antes y después.
+
+### R2.5 · Comprobar los datos, no solo el dibujo
+
+En una corrida real (200 × 300 y 200 × 900) y en `datos/ejemplo_resultado.json`, comprueba en **cada** generación de `evolucion`: `peor ≤ promedio ≤ mejor`, y que `mejor` nunca baja (elitismo). Agrega una prueba de `pytest` con `motor.ejecutar` (ejemplo y matrices de ejemplo, pocas generaciones) que lo verifique. Si alguna regla no se cumple, **no la escondas en la gráfica**: repórtala en «Dudas» con la generación y los valores (por ejemplo, si `promedio` incluye soluciones inválidas y `mejor` solo válidas, dilo tal cual). El chat de diseño ya comprobó que `ejemplo_resultado.json` cumple las dos reglas.
+
+### R2.6 · Comprobación
+
+Vivo y Resultados, acercado y desde 0, con 50, 300 y 900 generaciones, y el PNG descargado. El tamaño de la tarjeta de R0 no cambia. Mide otra vez la separación de R1.6 con los grosores nuevos. Capturas `t05-ronda2-despues-*.png`.
+
+Commits: `fix(interfaz): trazos de la gráfica de aptitud iguales a Figma` y, si hace falta, `test(motor): la evolución cumple peor ≤ promedio ≤ mejor`. Agrega una sección «Ronda 2» al reporte (sin reescribir lo anterior), cópialo a `historial/reporte-05.md` y deja **Estado** en «hecha». `pytest` y Node en verde, sin push, sin coautores, API y Valhalla apagados al final.
+
+---
 
 ## Correcciones · Ronda 1 (2026-11-30)
 
