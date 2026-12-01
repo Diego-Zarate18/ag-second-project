@@ -176,3 +176,82 @@ La aptitud es la de la **mejor solución válida** de cada corrida: solo se comp
 - **Recorrido en modo demo:** cargar ejemplo → ejecutar → Resultados con la gráfica nueva → «Ver desde 0» → PNG (1321 × 894). Todo bien.
 - **Recorrido en modo real**, con Valhalla, desde una sesión limpia: «Cargar ejemplo» (46 puntos) → ejecutar 200 × 500 → `con_solucion` (2 de 5 camiones). En Resultados, el eje queda acercado de 0.42 a 0.53, con la nota. «Ver desde 0» pone `aria-pressed="true"`, oculta la nota, cambia el eje a 0–0.6 y queda en la sesión. PNG de 1321 × 894. Captura: `t05-grafica-modo-real.jpg`.
 - Al terminar apagué la API (puertos 8011 y 8012) y Valhalla (`docker compose … down`). No queda ningún contenedor ni servidor.
+
+---
+
+## Ronda 1 (2026-11-30) · La gráfica vuelve al tamaño de Figma y respira
+
+**Estado:** hecha (copia principal, rama `development`). Sin push. Medido en modo demo y en modo real con Valhalla.
+
+### Resumen
+
+1. **R0 · Tamaño.** La tarjeta mide lo mismo que en Figma: **440 × 203** en Resultados (nodo `5:913`) y **560 × 268** en vivo (nodo `29:964`). Leí las medidas con el MCP de Figma. El lienzo ocupa lo que sobra (`flex: 1`); ya no tiene un alto fijo de 230/260 px.
+2. **R0 · Posición.** A 1440×900 queda en x 980 (Resultados) y x 860 (vivo), igual que en Figma. A 20 px del borde derecho; abajo, a 20 px en Resultados y a 10 px en vivo.
+3. **R0 · Botón.** «Ver desde 0» / «Ver acercado» es un botón de texto de 12 px. En Resultados va en el pie, a la derecha («500 generaciones · Eje acercado … mejor 0.521 | Ver desde 0»). En vivo va en la cabecera, entre el título y la leyenda. No agranda ni la cabecera (18 / 20 px) ni el pie (16 px).
+4. **R0 · Ejes.** Quité el título «Generación». «Aptitud» queda en una línea; «más alto es mejor» pasa al `aria-label` y al `title` del lienzo. El eje y tiene **3 marcas** (abajo, en medio y arriba).
+5. **R0 · Área de curvas:** **104 px** en Resultados (meta ≥ 100) y **145 px** en vivo (meta ≥ 140), medida con `chart.chartArea`.
+6. **R1 · Eje en vivo.** En vivo también va acercado. El rango solo se amplía y no cambia si la generación nueva cabe en él. Al llegar al 10 % de `total` se recalcula **una vez** sin las primeras generaciones. Es la función pura `ampliarRango` en `ejes.js`, con 3 pruebas nuevas.
+7. **R1 · Conteo.** En una corrida real de 500 generaciones, el rango cambió **3 veces**: en la generación 1, en la 51 (el cruce del 10 %) y en la 54. En la de 900 también fueron 3 (generaciones 1, 91 y 92).
+8. **R1 · Margen y halo.** El margen de `rangoEjeY` sube del 5 % al **12 %**. Mejor y Promedio llevan un **halo blanco** 2 px más ancho debajo, sin leyenda, sin cuadro y sin entrar en el PNG. `layout.padding` es de 8 px arriba y 6 px a la derecha.
+9. **Mismo estado:** `estado.ejeDesdeCero` vale para las dos gráficas (función `enlazarBotonEje`). Por defecto, acercado.
+10. **Pruebas:** `pytest` **149 en verde** (con Valhalla); Node 7 archivos, **34 en verde** (`ejes` pasó de 5 a 9). Apagué la API.
+
+### R1.6 · Separación entre líneas al final de una corrida real de 900 generaciones
+
+Modo real, población 200, 900 generaciones, demo de 46 puntos. La última generación es mejor 0.5232, promedio 0.5207 y peor 0.4603. Medí la diferencia en y de los últimos puntos dibujados, en px de pantalla.
+
+| Gráfica | Eje | Área de curvas | Mejor ↔ Promedio | Promedio ↔ Peor |
+|---|---|---|---|---|
+| En vivo, **antes** de la ronda (lienzo 260 px, eje 0–0.6) | 0–0.6 | 208 px | **0.9 px** | **20.9 px** |
+| En vivo, **después**, acercado (rango con el que terminó la corrida) | 0.43–0.54 | 145 px | **3.3 px** | **79.6 px** |
+| En vivo, después, «desde 0» | 0–0.6 | 145 px | 0.6 px | 14.6 px |
+| Resultados, después, acercado | 0.42–0.54 | 104 px | 2.2 px | 52.5 px |
+| Resultados, después, «desde 0» | 0–0.6 | 104 px | 0.4 px | 10.5 px |
+
+Con el eje acercado, Promedio y Peor se separan **unas 4 veces más** que antes, aunque el área de curvas es más baja. Mejor y Promedio siguen casi encimadas (3 px): la población convergió y valen casi lo mismo (0.0025 de diferencia). Es la verdad de los datos (R1.6). El halo blanco deja ver un hueco entre las dos. El «antes» lo medí con el código de `4906b57` y la misma evolución. El «después en vivo» lo calculé con el rango que registró la corrida (0.43–0.54) y el área medida (145 px). Al volver a montar la vista con todos los datos, el rango sale 0.42–0.54 y da 3.0 / 73.2 px.
+
+### R1.7 · Comprobación
+
+- **50 / 500 / 900 generaciones**, en vivo y en Resultados, acercado y desde 0: el eje acercado da 0.39–0.54 con 50 generaciones y 0.42–0.54 con 500 y con 900. Desde 0 siempre da 0–0.6, con marcas 0.0 / 0.3 / 0.6. El botón cambia su texto y la nota aparece y desaparece. El área de curvas no cambia (104 / 145 px).
+- **Solapamientos.** A 1280×720 y 1440×900, con los paneles en 320 y en 560 px, la tarjeta no choca con los paneles, el zoom, la leyenda del mapa, la atribución de Esri, la barra ni la indicación. Lo comprobé con la intersección de rectángulos, en vivo y en Resultados.
+- **PNG descargado:** 1326 × 591 px. El título dice «Evolución de aptitud · Eje acercado». La leyenda tiene solo Mejor, Promedio y Peor, con trazos y sin halos. Se ve el hueco blanco entre Mejor y Promedio.
+- **`prefers-reduced-motion`:** no agregué movimiento. La gráfica sigue con `animation: false`. La entrada de la tarjeta usa `entrar-panel`, que `componentes.css` ya apaga. No lo emulé en el navegador: lo revisé en el código.
+- **El eje no brinca:** ver el conteo del punto 7. Fuera de esos 3 cambios, las marcas no se mueven mientras llegan los eventos.
+- Capturas (no versionadas) en `ai/handoff/capturas/`: `t05-ronda1-vivo-900-real.jpg`, `t05-ronda1-vivo-900-real-grafica.png`, `t05-ronda1-resultados-demo-500.png`, `t05-ronda1-resultados-1440-desde0-real.jpg`, `t05-ronda1-png-descargado.jpg`. Salen a la escala del panel del navegador (800 px de ancho).
+
+### Commits de la ronda
+
+| Commit | Qué |
+|---|---|
+| `304aedd` | fix(interfaz): la tarjeta de la gráfica de aptitud vuelve al tamaño de Figma |
+| `565310d` | fix(interfaz): gráfica de aptitud con eje acercado también en vivo, más margen y bordes entre líneas |
+| (este) | docs(handoff): reporte de la ronda 1 de la tarea 05 |
+
+### Diferencias con Figma de esta ronda (para el chat de diseño)
+
+1. **Halo:** Mejor y Promedio llevan un borde blanco de 1 px por lado (una línea blanca 2 px más ancha debajo de cada una). Peor no lleva halo.
+2. **Margen del eje:** el eje acercado deja un 12 % del rango arriba y abajo. Figma no tiene eje acercado: sus marcas son 0.0 / 0.3 / 0.6 en Resultados y 0.0 / 0.2 / 0.4 / 0.6 en vivo.
+3. **Marcas del eje y:** 3 en las dos gráficas (en vivo, Figma tiene 4). Acercado van con 2 decimales (por ejemplo 0.42 / 0.48 / 0.54); desde 0, con 1 (0.0 / 0.3 / 0.6).
+4. **Botón y nota también en vivo:** «Ver desde 0» / «Ver acercado» (botón de texto de 12 px, subrayado) va en la cabecera en vivo y en el pie de Resultados. La nota «· Eje acercado» va en el pie de las dos.
+5. **Títulos de los ejes:** no hay título en el eje x. El eje y dice «Aptitud» en una línea (Figma no tiene títulos de ejes).
+6. **Pie en Resultados:** Figma pone «500 generaciones» como última marca del eje x y no tiene pie. Aquí hay un pie de 16 px: «500 generaciones · Eje acercado» a la izquierda y «mejor 0.521» y el botón «Ver desde 0» a la derecha. Las marcas del eje x son 0 / 250 / 500.
+7. **Huecos en Resultados:** 4 px entre la cabecera, el lienzo y el pie (Figma: 12 px). Sin ese ajuste el área de curvas no llegaba a 100 px.
+8. **Grosores:** los de la Parte A (3 / 2.25 / 1.5 px; Figma tiene líneas más finas).
+
+### Dudas de la ronda
+
+1. **Un solo «salto» al 10 %.** Antes del 10 % de `total`, el eje usa todo lo visto, incluidas las primeras generaciones, que son muy malas. Al cruzar el 10 % se recalcula una vez sin ellas, y el eje se encoge. Es la única vez que se encoge: si nunca se encogiera, las primeras generaciones fijarían el mínimo para siempre y el eje acercado no serviría. Cuenta como 1 de los 3 cambios.
+2. **Sin `aria-pressed`.** Como el texto del botón cambia («Ver desde 0» ↔ «Ver acercado»), el texto ya dice el estado. Dejar `aria-pressed` haría que un lector de pantalla anunciara el estado dos veces. Por eso quité también el fondo lima de «presionado» en este botón. El área táctil es de unos 32 px de alto (WCAG 2.2 pide 24 px en web).
+3. **El reparto de los dos commits no es limpio.** Los cambios de R0.3 y R0.4 en `graficas.js` (botón, títulos de ejes y 3 marcas) entraron en el commit de R1, porque comparten código con el eje en vivo y separarlos dejaba un commit que no funcionaba. El commit de R0 tiene solo el CSS.
+4. **`.boton--chico`:** la Parte A había redefinido esta clase en `vistas.css`, y eso también cambió los botones chicos de Flota y Resultados. La dejé igual para no cambiar esos botones en esta ronda.
+5. **Valhalla ya estaba encendido** cuando empecé (yo no lo arranqué), así que lo dejé como estaba. Si no lo necesitas: `docker compose -f valhalla/docker-compose.yml down`.
+
+### Skills de la ronda
+
+- `/ponytail` (full): en toda la ronda.
+- `/figma-design-to-code`: sí, con el MCP de Figma (`get_design_context` de `5:913` y `29:964`), solo para leer medidas. No modifiqué el archivo de Figma.
+- `/ui-ux-pro-max`: sí. Consulté el área táctil de un botón de texto (en web, 24 px).
+- `/impeccable`: sí (`context` y la revisión de la tarjeta). Modo «Operate». Contraste, foco y subrayado están bien, y la nota «Eje acercado» cumple el principio de honestidad con los datos. Sin cambios extra.
+- `/animate`: sí. La conclusión fue no animar el cambio de eje: es una gráfica de datos que se está leyendo.
+- `/improve-animations`: sí. La entrada de la tarjeta (200 ms, curva de salida, solo `transform`/`opacity`, con `prefers-reduced-motion`) ya está bien. Sin hallazgos.
+- `/figma-code-connect`: no se intentó (la tarea lo excluye).
