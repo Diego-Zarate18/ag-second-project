@@ -1,6 +1,7 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
 import { ESCALA_DESCARGA_PNG, PUNTOS_MAX_GRAFICA } from "../config.js";
-import { rangoEjeY } from "./ejes.js";
+import { ampliarRango, rangoEjeY } from "./ejes.js";
+import { estado, guardarSesion } from "./estado.js";
 import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
 const TINTA = "#0f0f0f";
@@ -61,24 +62,35 @@ function marcasEje(total, enVivo) {
 
 // Eje vertical «desde 0»: de 0 a 0.6; crece si la mejor pasa de 0.6.
 const EJE_DESDE_CERO = 0.6;
+const decimas = (x) => Math.round(x * 10) / 10;
+const centesimas = (x) => Math.round(x * 100) / 100;
+// 3 marcas en el eje y, como Figma (R0.4): abajo, en medio y arriba. Acercado con 2 decimales, desde 0 con 1.
+const marcasY = (min, max, desdeCero) => [min, desdeCero ? decimas((min + max) / 2) : centesimas((min + max) / 2), max];
 
 export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
   // Sin curvas suavizadas (tension 0): entre dos generaciones no hay ondulaciones inventadas (R11).
   // Se distinguen por grosor y trazo, no solo por tono (Tarea 05, A2); `order` menor se dibuja encima.
-  const serie = (label, color, ancho, guiones, order) => ({
-    label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
+  const serie = (label, color, ancho, guiones, order, indice) => ({
+    label, indice, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
     pointRadius: 0, pointHoverRadius: 3, tension: 0, fill: false,
   });
+  // Borde blanco de 1 px por lado bajo Mejor y Promedio (R1.4): donde van juntas se ve el hueco. Sin leyenda ni cuadro.
+  const halo = (ancho, order, indice) => ({ ...serie("", BLANCO, ancho + 2, [], order, indice), halo: true, pointHoverRadius: 0 });
   // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
   const completos = [[], [], []];
   let evolucion = [];
-  let desdeCero = enVivo; // en vivo el eje siempre va de 0 a 0.6 (A6)
-  const ejeY = enVivo ? { max: EJE_DESDE_CERO, stepSize: 0.2 } : { max: EJE_DESDE_CERO, stepSize: 0.3 };
+  let desdeCero = false;
+  let rangoVivo = null; // eje acercado en vivo: solo se amplía (R1.1)
+  let cambiosEje = 0; // cuántas veces cambió el rango en vivo (R1.7)
   const grafica = new Chart(lienzo, {
     type: "line",
     data: {
       labels: [],
-      datasets: [serie("Mejor", TINTA, 3, [], 0), serie("Promedio", SECUNDARIO, 2.25, [], 1), serie("Peor", TENUE, 1.5, [2, 3], 2)],
+      // Mejor queda en el índice 0 (marcaActual lo usa); los halos van al final, cada uno justo debajo de su línea.
+      datasets: [
+        serie("Mejor", TINTA, 3, [], 0, 0), serie("Promedio", SECUNDARIO, 2.25, [], 2, 1), serie("Peor", TENUE, 1.5, [2, 3], 4, 2),
+        halo(3, 1, 0), halo(2.25, 3, 1),
+      ],
     },
     options: {
       animation: false,
@@ -86,14 +98,22 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       maintainAspectRatio: false,
       parsing: false,
       normalized: true,
+      layout: { padding: { top: 8, right: 6 } }, // el punto de la generación actual no se corta (R1.5)
       // Con el cursor en cualquier lugar: la generación más cercana en x, con sus tres valores.
       interaction: { mode: "index", intersect: false, axis: "x" },
       plugins: {
         decimation: { enabled: true, algorithm: "lttb", samples: PUNTOS_MAX_GRAFICA, threshold: PUNTOS_MAX_GRAFICA },
-        // Solo para el PNG: cada muestra es un trazo con el grosor y el trazo de su línea (A3).
-        legend: { display: false, labels: { color: SECUNDARIO, font: { family: "Geist", size: 11 }, usePointStyle: true, pointStyle: "line", pointStyleWidth: 24 } },
+        // Solo para el PNG: cada muestra es un trazo con el grosor y el trazo de su línea (A3); sin los halos.
+        legend: {
+          display: false,
+          labels: {
+            color: SECUNDARIO, font: { family: "Geist", size: 11 }, usePointStyle: true, pointStyle: "line", pointStyleWidth: 24,
+            filter: (item, datos) => !datos.datasets[item.datasetIndex].halo,
+          },
+        },
         tooltip: {
           ...CUADRO,
+          filter: (item) => !item.dataset.halo,
           callbacks: {
             title: (items) => `Generación ${fmtNumero(items[0].parsed.x)}`,
             label: (item) => `${item.dataset.label}: ${fmtAptitud(item.parsed.y)}`,
@@ -106,45 +126,37 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           // R8: un margen de 1 % a la derecha deja la última generación dentro del área (antes caía justo en
           // su borde: el cuadro solo responde dentro del área y la 500 ocupaba menos de 1 px).
           type: "linear", min: 0, max: total * 1.01,
-          grid: { display: false },
+          grid: { display: false, drawTicks: false }, // sin la marca de 8 px bajo el área: más alto para las curvas (R0.4)
           border: { display: false },
-          ticks: { color: SECUNDARIO, font: MONO, maxRotation: 0 },
+          ticks: { color: SECUNDARIO, font: MONO, maxRotation: 0, padding: 2 },
           // Marcas fijas (el máximo del eje lleva el margen de R8, no debe salir como marca).
           afterBuildTicks: (eje) => { eje.ticks = marcasEje(total, enVivo).map((value) => ({ value })); },
-          title: tituloEje("Generación"),
+          // Sin título: el pie ya dice «500 generaciones» o «gen. 548» (R0.4).
         },
         y: {
-          min: 0, max: ejeY.max,
+          min: 0, max: EJE_DESDE_CERO,
           grid: { color: "rgba(15, 15, 15, 0.08)" },
           border: { display: false },
-          ticks: { stepSize: ejeY.stepSize, color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(1) },
-          title: tituloEje(["Aptitud", "(más alto es mejor)"]), // en dos líneas para que quepa en la altura
+          ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(desdeCero ? 1 : 2) },
+          afterBuildTicks: (eje) => { eje.ticks = marcasY(eje.min, eje.max, desdeCero).map((value) => ({ value })); },
+          title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en aria-label y title del lienzo (R0.4)
         },
       },
     },
     plugins: [marcaActual],
   });
 
-  function ajustarMaximo(valor) {
-    if (valor > grafica.options.scales.y.max) grafica.options.scales.y.max = Math.ceil(valor * 10) / 10;
-  }
-
-  // Resultados: eje acercado (rangoEjeY) o de 0 a 0.6 («Ver desde 0»).
+  // Acercado (Resultados: rangoEjeY; en vivo: el rango que solo se amplía) o de 0 a 0.6, que crece si la mejor pasa de 0.6.
   function aplicarEje() {
     const y = grafica.options.scales.y;
-    if (desdeCero) {
-      Object.assign(y, { min: 0, max: EJE_DESDE_CERO });
-      Object.assign(y.ticks, { stepSize: ejeY.stepSize, maxTicksLimit: undefined, callback: (v) => v.toFixed(1) });
-      ajustarMaximo(Math.max(0, ...evolucion.map((g) => g.mejor)));
-    } else {
-      Object.assign(y, rangoEjeY(evolucion));
-      Object.assign(y.ticks, { stepSize: undefined, maxTicksLimit: 5, callback: (v) => v.toFixed(2) });
-    }
+    const mejor = Math.max(0, ...evolucion.map((g) => g.mejor));
+    if (desdeCero) Object.assign(y, { min: 0, max: Math.max(EJE_DESDE_CERO, Math.ceil(mejor * 10) / 10) });
+    else Object.assign(y, enVivo ? (rangoVivo ?? { min: 0, max: EJE_DESDE_CERO }) : rangoEjeY(evolucion));
   }
 
   // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
   function dibujar() {
-    grafica.data.datasets.forEach((d, i) => { d.data = completos[i]; });
+    grafica.data.datasets.forEach((d) => { d.data = completos[d.indice]; });
     grafica.update("none");
   }
 
@@ -152,21 +164,29 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     /** Añade una generación sin animar (contrato: un evento progreso por generación). */
     agregar(generacion, mejor, promedio, peor) {
       [mejor, promedio, peor].forEach((y, i) => completos[i].push({ x: generacion, y }));
-      ajustarMaximo(mejor);
+      evolucion.push({ generacion, mejor, promedio, peor });
+      const nuevo = ampliarRango(rangoVivo, evolucion, total);
+      const cambio = nuevo !== rangoVivo;
+      if (cambio) cambiosEje++;
+      rangoVivo = nuevo;
+      if (desdeCero ? mejor > grafica.options.scales.y.max : cambio) aplicarEje();
     },
     dibujar,
     cargar(datos) {
-      evolucion = datos;
+      evolucion = [...datos]; // copia: en vivo, la vista también agrega a su propio arreglo
       ["mejor", "promedio", "peor"].forEach((clave, i) => { completos[i] = evolucion.map((g) => ({ x: g.generacion, y: g[clave] })); });
+      if (enVivo) rangoVivo = ampliarRango(null, evolucion, total);
       aplicarEje();
       dibujar();
     },
-    /** Resultados: alterna entre el eje acercado y el de 0 a 0.6. */
+    /** Alterna entre el eje acercado y el de 0 a 0.6 (mismo estado en vivo y en Resultados). */
     verDesdeCero(valor) {
       desdeCero = valor;
       aplicarEje();
       dibujar();
     },
+    /** Para medir (R1.7): cuántas veces cambió el rango del eje en vivo y cuál es. */
+    ejeVivo: () => ({ cambios: cambiosEje, ...rangoVivo }),
     descargar() {
       // El PNG sale como se ve, con la nota si el eje está acercado (A5).
       descargarPng(grafica, desdeCero ? "Evolución de aptitud" : "Evolución de aptitud · Eje acercado", "siruga-evolucion-aptitud.png");
@@ -284,21 +304,41 @@ function descargarPng(grafica, titulo, archivo) {
 export const htmlBotonDescargar = (nombre, atributos = "") =>
   `<button class="boton boton--fantasma boton--icono" type="button" ${atributos} aria-label="Descargar ${nombre} como imagen PNG" title="Descargar PNG">${icono("download")}</button>`;
 
-/** Panel de la gráfica: cabecera con leyenda, lienzo y pie. El botón de descarga solo aparece al terminar. */
+/** «Ver desde 0» / «Ver acercado» y la nota «Eje acercado» (R0.3, R1.2): el mismo estado en vivo y en Resultados. */
+export function enlazarBotonEje(raiz, grafica) {
+  const boton = raiz.querySelector("#eje-desde-cero");
+  const aplicar = () => {
+    boton.textContent = estado.ejeDesdeCero ? "Ver acercado" : "Ver desde 0";
+    raiz.querySelector("#nota-eje").hidden = estado.ejeDesdeCero;
+    grafica.verDesdeCero(estado.ejeDesdeCero);
+  };
+  boton.addEventListener("click", () => {
+    estado.ejeDesdeCero = !estado.ejeDesdeCero;
+    guardarSesion();
+    aplicar();
+  });
+  aplicar();
+}
+
+/**
+ * Panel de la gráfica: cabecera con leyenda, lienzo y pie. «Ver desde 0» va en la cabecera en vivo y en el
+ * pie en Resultados, donde no cabe junto a la descarga (R0.3). El botón de descarga solo aparece al terminar.
+ */
 export function htmlPanelGrafica({ enVivo, pie, pieDerecha = "" }) {
+  const botonEje = '<button class="boton boton--texto" type="button" id="eje-desde-cero">Ver desde 0</button>';
   return `
     <div class="grafica__cabecera">
       <h2 class="t-seccion" id="titulo-grafica">Evolución de aptitud</h2>
+      ${enVivo ? botonEje : ""}
       <div class="grafica__acciones">
         <div class="grafica__leyenda" aria-hidden="true">
           <span><i class="muestra"></i>Mejor</span>
           <span><i class="muestra muestra--promedio"></i>Promedio</span>
           <span><i class="muestra muestra--peor"></i>Peor</span>
         </div>
-        ${enVivo ? "" : `<button class="boton boton--secundario boton--chico" type="button" id="eje-desde-cero" aria-pressed="false">Ver desde 0</button>
-        ${htmlBotonDescargar("la gráfica de evolución de aptitud", 'id="descargar-aptitud"')}`}
+        ${enVivo ? "" : htmlBotonDescargar("la gráfica de evolución de aptitud", 'id="descargar-aptitud"')}
       </div>
     </div>
-    <div class="grafica__lienzo"><canvas role="img" aria-label="Aptitud mejor, promedio y peor por generación${enVivo ? ", en vivo" : ""}"></canvas></div>
-    <div class="grafica__pie"><span>${pie}${enVivo ? "" : '<span class="grafica__nota" id="nota-eje"> · Eje acercado</span>'}</span><span class="mono" id="grafica-pie-derecha">${pieDerecha}</span></div>`;
+    <div class="grafica__lienzo"><canvas role="img" aria-label="Aptitud mejor, promedio y peor por generación${enVivo ? ", en vivo" : ""}; más alto es mejor" title="Aptitud por generación: más alto es mejor"></canvas></div>
+    <div class="grafica__pie"><span>${pie}<span class="grafica__nota" id="nota-eje"> · Eje acercado</span></span><span class="grafica__pie-derecha"><span class="mono" id="grafica-pie-derecha">${pieDerecha}</span>${enVivo ? "" : botonEje}</span></div>`;
 }

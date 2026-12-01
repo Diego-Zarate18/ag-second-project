@@ -2,7 +2,7 @@
 // También guarda la lógica de una ejecución: crearla, seguir sus eventos y reanudarla al recargar.
 import * as api from "../api.js";
 import { estado, emitir, irA, marcarHecho } from "../estado.js";
-import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
+import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { mostrarEscenarioImposible, mostrarServicioNoDisponible, mostrarSinSolucion } from "./errores.js";
 import { anunciar, fmtAptitud, fmtDinero, fmtDuracion, fmtKm, fmtNumero, fmtTranscurrido, icono, notificar } from "../util.js";
@@ -202,6 +202,7 @@ export function montar(contexto) {
   if (e?.evolucion.length) {
     grafica.cargar(e.evolucion);
   }
+  enlazarBotonEje(ctx.grafica, grafica);
   pintarFases();
   pintarProgreso();
   reloj = setInterval(pintarReloj, 1000);

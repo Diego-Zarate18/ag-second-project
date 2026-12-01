@@ -2,7 +2,7 @@
 // Al terminar la ejecución (no al recargar) los camiones recorren sus rutas con el reloj de la jornada.
 import { VELOCIDADES_ANIMACION } from "../../config.js";
 import { estado, emitir, guardarSesion } from "../estado.js";
-import { crearGraficaAptitud, htmlPanelGrafica } from "../graficas.js";
+import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
 import {
@@ -208,17 +208,5 @@ function pintarGrafica() {
   grafica = crearGraficaAptitud(ctx.grafica.querySelector("canvas"), { total, enVivo: false });
   grafica.cargar(evolucion);
   ctx.grafica.querySelector("#descargar-aptitud").addEventListener("click", () => grafica.descargar());
-  // «Ver desde 0»: alterna con el eje acercado; la nota avisa que la escala no empieza en 0 (Tarea 05, A5).
-  const boton = ctx.grafica.querySelector("#eje-desde-cero");
-  const aplicar = () => {
-    boton.setAttribute("aria-pressed", String(estado.ejeDesdeCero));
-    ctx.grafica.querySelector("#nota-eje").hidden = estado.ejeDesdeCero;
-    grafica.verDesdeCero(estado.ejeDesdeCero);
-  };
-  boton.addEventListener("click", () => {
-    estado.ejeDesdeCero = !estado.ejeDesdeCero;
-    guardarSesion();
-    aplicar();
-  });
-  aplicar();
+  enlazarBotonEje(ctx.grafica, grafica);
 }

@@ -22,7 +22,7 @@ export const estado = {
   pasosHechos: [], // pasos dados por hechos con su «Siguiente» (la palomita también pide que no tengan problemas)
   cambiosSinGuardar: false, // hay cambios desde el último «Guardar», «Cargar» o el inicio (aviso al cerrar la pestaña)
   velocidadAnimacion: VELOCIDAD_ANIMACION_INICIAL, // clave de VELOCIDADES_ANIMACION; se recuerda en la sesión
-  ejeDesdeCero: false, // gráfica de aptitud en Resultados: eje de 0 a 0.6 en vez de acercado; se recuerda en la sesión
+  ejeDesdeCero: false, // gráfica de aptitud (en vivo y en Resultados): eje de 0 a 0.6 en vez de acercado; se recuerda en la sesión
   paneles: { // se recuerda en la sesión y se mantiene al cambiar de vista
     izq: { oculto: false, ancho: PANEL_ANCHO_INICIAL },
     der: { oculto: false, ancho: PANEL_ANCHO_INICIAL },
