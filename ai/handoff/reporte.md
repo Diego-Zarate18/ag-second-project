@@ -70,3 +70,4 @@ Con la corrida sintética (600 gen., ruido blanco) `lttb` dibuja 150 puntos del 
 - **Discrepancia con lo pedido:** con Peor 0.002–0.028 la regla literal da 0.00 a **0.04** (0.028 + 12 % de 0.026 = 0.0311 → 0.04), no 0.03. Con máximo 0.026 sí sale 0.00–0.03. No cambié el redondeo; hay que decidir si se quiere. La serie sintética (máx. 0.0279) también da 0.04.
 - Con la Peor real de la demo (0.25–0.48) y Mejor/Promedio en 0.51–0.53 ya no se parte: queda un solo eje.
 - Pruebas: Node 52 en verde, `pytest` 152; `git diff --stat -- backend datos` vacío.
+- **Banda de la Peor con sus dos marcas:** con la banda de ~18–21 px Chart.js ocultaba una de las dos etiquetas por `autoSkip` (comprobado: `ticks` quedaba en 1 a 440 × 130–160). `yPeor.ticks.autoSkip: false` lo corrige sin tocar bandas, hueco ni fuente; se ven «0.00» y el máximo, junto a «0.47»/«0.48» de la banda de arriba sin taparse. Prueba: `banda_peor.test.mjs` (revisa el código, no el lienzo). Capturas `t06c-*.png`.

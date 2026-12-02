@@ -144,7 +144,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
         yPeor: {
           stack: "aptitud", stackWeight: 0, min: 0, max: 0.02,
           grid: { color: "rgba(15, 15, 15, 0.08)" }, border: { display: false },
-          ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(2) },
+          ticks: { color: SECUNDARIO, font: MONO, autoSkip: false, callback: (v) => v.toFixed(2) }, // sin autoSkip: la banda es baja y Chart.js ocultaría una de las dos marcas
           afterBuildTicks: (eje) => { eje.ticks = [eje.min, eje.max].map((value) => ({ value })); },
           afterFit: (eje) => { if (partido) eje.width = 52; },
         },
