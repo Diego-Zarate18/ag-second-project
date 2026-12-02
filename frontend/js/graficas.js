@@ -51,25 +51,6 @@ const marcaActual = {
   },
 };
 
-// Símbolo de corte «≈» en el hueco entre las dos bandas del eje partido: dos trazos diagonales cortos a la izquierda.
-// Se dibuja en el lienzo (sale en el PNG).
-const corteEje = {
-  id: "corteEje",
-  afterDraw(grafica, _args, opciones) {
-    if (!opciones.activo) return;
-    const { ctx, scales: { y, yHueco } } = grafica;
-    const x = y.right - 42; // a la izquierda de las etiquetas (24 px) sin tocarlas
-    const centro = (yHueco.top + yHueco.bottom) / 2;
-    ctx.save();
-    ctx.strokeStyle = SECUNDARIO; // 8.1:1 sobre blanco
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (const dy of [-3, 3]) { ctx.moveTo(x, centro + dy + 2); ctx.lineTo(x + 6, centro + dy - 2); }
-    ctx.stroke();
-    ctx.restore();
-  },
-};
-
 // Proporciones del eje (con el hueco entre las bandas): 64 % / 10 % / 16 % del área (Figma 67:649).
 const PESOS_PARTIDO = { y: 64, yHueco: 10, yPeor: 16 };
 
@@ -147,7 +128,6 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           },
         },
         marcaActual: { activa: enVivo },
-        corteEje: { activo: false },
       },
       scales: {
         x: {
@@ -184,7 +164,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
         },
       },
     },
-    plugins: [marcaActual, corteEje],
+    plugins: [marcaActual],
   });
 
   // Acercado (Resultados: rangoEjeY; en vivo: el rango que solo se amplía) o de 0 a 0.6, que crece si la mejor pasa de 0.6.
@@ -205,7 +185,6 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     y.stackWeight = pesos.y; yHueco.stackWeight = pesos.yHueco; yPeor.stackWeight = pesos.yPeor;
     yHueco.display = yPeor.display = partido;
     grafica.data.datasets[2].yAxisID = partido ? "yPeor" : "y";
-    grafica.options.plugins.corteEje.activo = partido;
     lienzo.setAttribute("aria-label", partido ? `${etiquetaBase}; la peor aptitud se muestra en una banda aparte con otra escala` : etiquetaBase);
   }
 
