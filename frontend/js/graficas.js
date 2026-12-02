@@ -1,6 +1,6 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
 import { ESCALA_DESCARGA_PNG, PUNTOS_MAX_GRAFICA } from "../config.js";
-import { ampliarRango, rangoEjeY } from "./ejes.js";
+import { IGNORAR, ampliarRango, puntosDe, rangoEjeY, rangoPeor, textoPeorFuera, valorEnGeneracion } from "./ejes.js";
 import { estado, guardarSesion } from "./estado.js";
 import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
@@ -51,6 +51,27 @@ const marcaActual = {
   },
 };
 
+// «Peor ↓ 0.00–0.03» pegado al borde inferior, a la derecha, cuando la peor queda bajo el eje acercado. Se dibuja
+// en el lienzo (sale en el PNG). Si la marca de la generación actual cae en su lugar, se corre a su izquierda.
+const marcaPeorFuera = {
+  id: "marcaPeorFuera",
+  afterDatasetsDraw(grafica, _args, opciones) {
+    if (!opciones.texto) return;
+    const { ctx, chartArea } = grafica;
+    ctx.save();
+    ctx.font = "500 11px 'Geist Mono'";
+    ctx.fillStyle = TENUE; // 3.95:1 sobre blanco, más de 3:1
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const ancho = ctx.measureText(opciones.texto).width;
+    const ultimo = opciones.enVivo ? grafica.getDatasetMeta(0).data.at(-1) : null;
+    const derecha = chartArea.right - 4;
+    const x = ultimo && ultimo.x > derecha - ancho - 10 ? Math.max(chartArea.left + ancho, ultimo.x - 8) : derecha;
+    ctx.fillText(opciones.texto, x, chartArea.bottom - 4);
+    ctx.restore();
+  },
+};
+
 // Marcas del eje x en vivo: 100 como en el diseño (500 generaciones); con más, cada 200 o 500; con pocas, 20 o 10.
 const pasoEje = (total) => (total > 1000 ? 500 : total > 500 ? 200 : total > 100 ? 100 : total > 50 ? 20 : 10);
 // En vivo, cada `pasoEje` hasta el total; en Resultados, 0, la mitad y el total (como antes).
@@ -77,9 +98,11 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     pointRadius: 0, pointHoverRadius: 3, fill: false,
   });
   // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
-  const completos = [[], [], []];
+  let completos = [[], [], []];
   let evolucion = [];
   let desdeCero = false;
+  const etiquetaBase = lienzo.getAttribute("aria-label");
+  let peorFuera = false; // la peor queda bajo el eje acercado (se marca y se avisa)
   let rangoVivo = null; // eje acercado en vivo: solo se amplía (R1.1)
   let cambiosEje = 0; // cuántas veces cambió el rango en vivo (R1.7)
   const grafica = new Chart(lienzo, {
@@ -118,11 +141,12 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
             // lttb elige generaciones distintas en cada serie: el valor se lee de la generación del título, no del punto.
             label: (item) => {
               const generacion = item.chart.data.datasets[0].data[item.dataIndex].x; // la del título (Mejor)
-              return `${item.dataset.label}: ${fmtAptitud(evolucion.find((g) => g.generacion === generacion)[item.dataset.label.toLowerCase()])}`;
+              return `${item.dataset.label}: ${fmtAptitud(valorEnGeneracion(evolucion, generacion, item.dataset.label.toLowerCase()))}`;
             },
           },
         },
         marcaActual: { activa: enVivo },
+        marcaPeorFuera: { texto: "", enVivo },
       },
       scales: {
         x: {
@@ -146,7 +170,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
         },
       },
     },
-    plugins: [marcaActual],
+    plugins: [marcaActual, marcaPeorFuera],
   });
 
   // Acercado (Resultados: rangoEjeY; en vivo: el rango que solo se amplía) o de 0 a 0.6, que crece si la mejor pasa de 0.6.
@@ -154,11 +178,19 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     const y = grafica.options.scales.y;
     const mejor = Math.max(0, ...evolucion.map((g) => g.mejor));
     if (desdeCero) Object.assign(y, { min: 0, max: Math.max(EJE_DESDE_CERO, Math.ceil(mejor * 10) / 10) });
-    else Object.assign(y, enVivo ? (rangoVivo ?? { min: 0, max: EJE_DESDE_CERO }) : rangoEjeY(evolucion));
+    else {
+      const { min, max, peorFuera: fuera } = enVivo ? (rangoVivo ?? { min: 0, max: EJE_DESDE_CERO }) : rangoEjeY(evolucion);
+      Object.assign(y, { min, max });
+      peorFuera = Boolean(fuera);
+    }
+    if (desdeCero) peorFuera = false;
+    lienzo.setAttribute("aria-label", peorFuera ? `${etiquetaBase}; la peor aptitud queda fuera de escala` : etiquetaBase);
   }
 
   // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
   function dibujar() {
+    const ignorar = Math.floor((enVivo ? total : evolucion.length) * IGNORAR);
+    grafica.options.plugins.marcaPeorFuera.texto = peorFuera && evolucion.length ? textoPeorFuera(rangoPeor(evolucion, ignorar)) : "";
     grafica.data.datasets.forEach((d, i) => { d.data = completos[i]; });
     grafica.update("none");
   }
@@ -177,7 +209,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     dibujar,
     cargar(datos) {
       evolucion = [...datos]; // copia: en vivo, la vista también agrega a su propio arreglo
-      ["mejor", "promedio", "peor"].forEach((clave, i) => { completos[i] = evolucion.map((g) => ({ x: g.generacion, y: g[clave] })); });
+      completos = puntosDe(evolucion);
       if (enVivo) rangoVivo = ampliarRango(null, evolucion, total);
       aplicarEje();
       dibujar();
@@ -192,7 +224,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     ejeVivo: () => ({ cambios: cambiosEje, ...rangoVivo }),
     descargar() {
       // El PNG sale como se ve, con la nota si el eje está acercado (A5).
-      descargarPng(grafica, desdeCero ? "Evolución de aptitud" : "Evolución de aptitud · Eje acercado", "siruga-evolucion-aptitud.png");
+      descargarPng(grafica, desdeCero ? "Evolución de aptitud" : `Evolución de aptitud · Eje acercado${peorFuera ? " · Peor fuera de escala" : ""}`, "siruga-evolucion-aptitud.png");
     },
     destruir() {
       grafica.destroy();
