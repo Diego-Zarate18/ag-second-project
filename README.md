@@ -42,6 +42,9 @@ backend/tests/         pruebas
 frontend/              interfaz con Leaflet (F6)
 valhalla/              configuración de Valhalla en Docker (F4)
 datos/                 escenarios de prueba y de demostración
+scripts/               utilidades (generar el escenario de demostración)
+docs/diseno/           capturas del diseño aprobado (Figma)
+ai/                    método de trabajo, contrato de datos y tareas para Claude Code
 ```
 
 ## Fases

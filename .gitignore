@@ -15,3 +15,16 @@ valhalla/custom_files/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Capturas de validación visual (se regeneran)
+ai/handoff/capturas/
+
+# Valhalla: extracto completo de México (fuente del recorte)
+valhalla/fuente/
+
+# Salidas de los scripts de medición (matrices de Valhalla guardadas)
+scripts/salida/
+
+# Herramientas locales del asistente y de diseño
+.claude/
+.impeccable/

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIRUGA · Rutas de recolección en Suchiapa</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Geist-Medium.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/vistas.css">
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="vendor/chartjs/chart.umd.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="mapa" role="application" aria-label="Mapa de Suchiapa"></div>
+
+  <header class="barra vidrio capa-flotante">
+    <div class="marca"><img src="img/logo.svg" alt="" width="26" height="26"><span>SIRUGA</span></div>
+    <nav aria-label="Pasos"><div class="pasos" id="pasos"></div></nav>
+    <div class="barra__acciones">
+      <span class="distintivo-modo solo-demo" title="El servidor usa el motor de demostración: el resultado es siempre el mismo ejemplo y no cambia con tus datos ni con los parámetros.">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-info"></use></svg>Modo demostración
+      </span>
+      <p class="barra__estado" id="barra-estado"></p>
+      <button class="boton boton--archivo" id="boton-guardar" type="button">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-download"></use></svg>Guardar
+      </button>
+      <button class="boton boton--archivo" id="boton-cargar" type="button">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-upload"></use></svg>Cargar
+      </button>
+      <input type="file" id="entrada-archivo" accept="application/json,.json" hidden>
+      <button class="boton boton--primario" id="boton-ejecutar" type="button"></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel panel--izq vidrio capa-flotante" id="panel-izq" aria-labelledby="titulo-panel">
+      <button class="panel__plegar" type="button" id="plegar-izq" aria-controls="panel-izq" aria-expanded="true" aria-label="Ocultar panel" title="Ocultar panel">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-left"></use></svg>
+      </button>
+      <div class="panel__contenido" id="contenido-izq"></div>
+      <div class="panel__borde" id="borde-izq" role="separator" aria-orientation="vertical" aria-controls="panel-izq" aria-label="Ancho del panel izquierdo" tabindex="0" title="Arrastra para cambiar el ancho · doble clic lo restaura"></div>
+    </section>
+    <aside class="panel panel--der vidrio capa-flotante" id="panel-der" aria-label="Panel derecho">
+      <button class="panel__plegar" type="button" id="plegar-der" aria-controls="panel-der" aria-expanded="true" aria-label="Ocultar panel" title="Ocultar panel">
+        <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-right"></use></svg>
+      </button>
+      <div class="panel__contenido" id="contenido-der" hidden></div>
+      <div class="panel__borde" id="borde-der" role="separator" aria-orientation="vertical" aria-controls="panel-der" aria-label="Ancho del panel derecho" tabindex="0" title="Arrastra para cambiar el ancho · doble clic lo restaura"></div>
+    </aside>
+    <button class="pestana-panel pestana-panel--izq vidrio capa-flotante" type="button" id="mostrar-izq" aria-controls="panel-izq" aria-expanded="false" aria-label="Mostrar panel" title="Mostrar panel" hidden>
+      <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-right"></use></svg>
+    </button>
+    <button class="pestana-panel pestana-panel--der vidrio capa-flotante" type="button" id="mostrar-der" aria-controls="panel-der" aria-expanded="false" aria-label="Mostrar panel" title="Mostrar panel" hidden>
+      <svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-chevron-left"></use></svg>
+    </button>
+  </main>
+
+  <div class="indicacion vidrio capa-flotante" id="indicacion" hidden></div>
+  <div class="zoom vidrio capa-flotante" role="group" aria-label="Zoom del mapa">
+    <button type="button" id="zoom-mas" aria-label="Acercar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-plus"></use></svg></button>
+    <button type="button" id="zoom-menos" aria-label="Alejar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-minus"></use></svg></button>
+  </div>
+  <section class="grafica vidrio capa-flotante" id="grafica" hidden aria-labelledby="titulo-grafica"></section>
+
+  <div id="capa-dialogos"></div>
+  <div class="notificaciones" id="notificaciones" role="status" aria-live="polite"></div>
+  <p class="solo-lectores" id="anuncios" aria-live="polite"></p>
+</body>
+</html>

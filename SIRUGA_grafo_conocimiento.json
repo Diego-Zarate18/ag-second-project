@@ -5,7 +5,7 @@
   "metadata": {
     "project_id": "SIRUGA",
     "project_title": "Sistema inteligente basado en algoritmos genéticos para la optimización de rutas de recolección de residuos urbanos mediante una flota heterogénea de vehículos y una red vial geográfica",
-    "generated_date": "2026-11-25",
+    "generated_date": "2026-11-26",
     "purpose": "Grafo de conocimiento para documentar el contexto, formulación, alcance, supuestos, restricciones, base de conocimiento, tecnologías, entradas, salidas, algoritmo genético, validaciones, decisiones y revisión adversaria del proyecto.",
     "status_legend": {
       "acordado": "Decisión tomada durante el diseño de la propuesta.",
@@ -17,10 +17,27 @@
       "corregido_v2": "Elemento modificado o agregado en la revisión adversaria de la versión 2.0.",
       "decision_propuesta": "Decisión de diseño propuesta en la versión 2.0 que debe confirmarse con el equipo o el profesor.",
       "valor_de_ejemplo": "Valor ilustrativo que debe sustituirse por datos calibrados de la zona.",
-      "valor_generado": "Valor de referencia generado para el proyecto, acordado con el profesor; se puede cambiar en la interfaz."
+      "valor_generado": "Valor de referencia generado para el proyecto, acordado con el profesor; se puede cambiar en la interfaz.",
+      "corregido_v2_3": "Elemento modificado o agregado en la actualización 2.3 (decisiones del 26 de noviembre de 2026)."
     },
-    "graph_version": "2.2",
-    "previous_version": "1.0 (2026-11-15): monoobjetivo, minimizar solo la distancia total, sin tráfico ni hora de salida."
+    "graph_version": "2.4",
+    "previous_version": "1.0 (2026-11-15): monoobjetivo, minimizar solo la distancia total, sin tráfico ni hora de salida.",
+    "changelog_v2_3": [
+      "La hora de salida deja de ser un gen: la calcula un decodificador que prueba todas las salidas permitidas para cada ruta. Se elimina la mutación de cambio de hora.",
+      "Las referencias de normalización salen de una sola solución determinista del vecino más cercano.",
+      "Se quita el peso en vacío del contrato de datos y de la interfaz (el consumo usa consumo en vacío y aumento por kg).",
+      "Interfaz: HTML y JavaScript simple servido por FastAPI, con Leaflet y Chart.js. Progreso en vivo mediante SSE, sin botón de cancelar.",
+      "Guardar y cargar solo la configuración del escenario (archivo JSON). Flota capturada camión por camión con opción de duplicar.",
+      "Zona: Suchiapa, Chiapas, con margen alrededor; escenario de demostración con más puntos y más basura para que el cierre apriete.",
+      "Parches para huecos de operadores, reparación, perfil de tráfico, mapa contra cálculo, carga por tramo, soluciones repetidas y mejor caso de validación.",
+      "Corrección de contradicciones: orden de los tres mejores, campo dias_aplicables, estados desactualizados y valores fijos que son configurables."
+    ],
+    "changelog_v2_4": [
+      "Camiones equivalentes: dos camiones con la misma capacidad, consumo y costos son intercambiables; cambiar uno por otro no genera otra solución (BC-R19 revisada).",
+      "Las tres mejores soluciones deben tener un reparto de puntos distinto entre sí, no solo otro orden de paradas ni otro camión idéntico (BC-R21, nueva). Se eligen bajando por la lista ordenada por aptitud, sin umbral de calidad; si no hay tres, se muestran las que haya.",
+      "Salidas: gráficas de barras que comparan las soluciones en tiempo, costo y distancia; descarga de las gráficas como imagen; animación de los camiones al terminar el algoritmo; hora de llegada a cada punto en el resultado.",
+      "La aptitud se informa con 4 decimales; la interfaz la muestra con 3."
+    ]
   },
   "project": {
     "id": "siruga",
@@ -28,10 +45,10 @@
     "name": "Sistema Inteligente de Rutas Urbanas mediante Algoritmos Genéticos",
     "problem_model": "CVRP dependiente del tiempo (TD-CVRP) con un depósito, flota heterogénea, decisión de qué camiones se envían y a qué hora salen, tráfico por franja horaria y demandas no divisibles",
     "optimization_type": "multiobjetivo (tres objetivos) resuelto mediante suma ponderada normalizada",
-    "scope_version": "2.0",
+    "scope_version": "2.3",
     "scope_status": "Alcance ampliado con tiempo, costo, tráfico por franja horaria y hora de salida. La implementación, integración y pruebas todavía están pendientes.",
-    "nodes_count": 160,
-    "edges_count": 329,
+    "nodes_count": 179,
+    "edges_count": 376,
     "objectives": [
       "Minimizar el tiempo de recorrido total de la flota, en minutos.",
       "Minimizar el costo total de operación, en pesos mexicanos (MXN).",
@@ -40,7 +57,7 @@
     "decision_variables_summary": [
       "La ruta de cada camión: qué puntos visita y en qué orden.",
       "Los camiones que serán enviados.",
-      "La hora de salida de cada camión enviado."
+      "La hora de salida de cada camión enviado (la decide el sistema: para cada ruta elige entre las salidas permitidas la más rápida que regrese a tiempo)."
     ]
   },
   "graph": {
@@ -52,7 +69,7 @@
         "description": "Sistema inteligente basado en algoritmos genéticos que decide qué camiones de recolección se envían, a qué hora sale cada uno y qué ruta sigue, minimizando tiempo de recorrido, costo y distancia sobre una red vial geográfica con tráfico variable por horario.",
         "status": "propuesta_formal_delimitada",
         "attributes": {
-          "version_alcance": "2.0",
+          "version_alcance": "2.3",
           "tipo_optimizacion": "multiobjetivo escalarizado (suma ponderada normalizada)",
           "objetivos": [
             "tiempo de recorrido",
@@ -80,7 +97,7 @@
         "id": "solucion",
         "type": "solution",
         "name": "Optimización mediante algoritmo genético",
-        "description": "Sistema configurable que obtiene distancias y tiempos viales, aplica un perfil de tráfico por franja horaria y utiliza un algoritmo genético propio para buscar combinaciones factibles de camiones enviados, horas de salida y rutas con el mejor equilibrio entre tiempo, costo y distancia.",
+        "description": "Sistema configurable que obtiene distancias y tiempos viales, aplica un perfil de tráfico por franja horaria y utiliza un algoritmo genético propio para buscar combinaciones factibles de camiones enviados y rutas con el mejor equilibrio entre tiempo, costo y distancia; para cada ruta calcula la mejor hora de salida dentro de la jornada.",
         "status": "acordado"
       },
       {
@@ -101,14 +118,14 @@
         "id": "entorno",
         "type": "environment",
         "name": "Entorno geográfico urbano configurable",
-        "description": "Una zona urbana elegida por el usuario dentro de la cobertura de los datos disponibles en la instancia de Valhalla, con un perfil de tráfico por franja horaria definido para esa zona. El escenario se construye en tiempo de ejecución; no depende de escenarios fijos en código o base de datos.",
+        "description": "Una zona urbana dentro de la cobertura de los datos disponibles en la instancia de Valhalla; en la versión 2.3 es Suchiapa, Chiapas, con un margen alrededor. Tiene un perfil de tráfico por franja horaria. El escenario se construye en tiempo de ejecución; no depende de escenarios fijos en código o base de datos.",
         "status": "acordado"
       },
       {
         "id": "zona_urbana",
         "type": "environment_scope",
         "name": "Una zona urbana por escenario",
-        "description": "El usuario define una sola zona urbana por ejecución. No se modela una ciudad completa por defecto ni múltiples zonas desconectadas.",
+        "description": "La instalación carga una sola zona (Suchiapa, con margen); el usuario elige el depósito y los puntos dentro de ella. No se modelan múltiples zonas desconectadas.",
         "status": "acordado"
       },
       {
@@ -152,13 +169,12 @@
         "id": "vehiculo",
         "type": "environment_entity",
         "name": "Vehículo de recolección",
-        "description": "Unidad que, si es enviada, realiza un solo recorrido en la jornada. Tiene capacidad máxima de carga, peso en vacío, consumo de combustible y costos propios.",
+        "description": "Unidad que, si es enviada, realiza un solo recorrido en la jornada. Tiene capacidad máxima de carga, consumo de combustible y costos propios.",
         "status": "acordado",
         "attributes": {
           "campos": [
             "identificador",
             "capacidad_maxima_kg",
-            "peso_vacio_kg",
             "consumo_vacio_l_km",
             "incremento_consumo_l_km_por_kg",
             "costo_fijo_envio_mxn",
@@ -295,7 +311,7 @@
         "attributes": {
           "formula": "A(S) = 1 / (1 + F(S));  F(S) = w_t*T_total/T_ref + w_c*C_total/C_ref + w_d*D_total/D_ref",
           "pesos": "w_t = w_c = w_d = 1/3 por defecto; capturados como entrada",
-          "valores_de_referencia": "T_ref, C_ref y D_ref se calculan una sola vez al inicio de la ejecución con una solución heurística (p. ej., vecino más cercano) y no cambian entre generaciones",
+          "valores_de_referencia": "T_ref, C_ref y D_ref se calculan una sola vez al inicio de la ejecución con una solución determinista del vecino más cercano y no cambian entre generaciones",
           "dominio": "todas las soluciones; las inválidas con F penalizada",
           "nota": "V(S) mide la violación: exceso de carga dividido entre la capacidad del camión más los minutos de retraso divididos entre 60. Como F de una solución heurística vale cerca de 1 por la normalización, λ = 10 asegura que una inválida quede por debajo de las válidas comparables.",
           "formula_penalizada": "A(S) = 1 / (1 + F(S) + λ * V(S)); λ = 10"
@@ -381,7 +397,8 @@
           "rol": "motor de rutas y matrices de distancia y tiempo base",
           "perfil_previsto": "truck con parámetros comunes a toda la flota",
           "criterio": "shortest=true y disable_hierarchy_pruning=true cuando el límite operativo de Valhalla lo permita",
-          "trafico": "La instancia no incluye datos de tráfico: OpenStreetMap no contiene velocidades históricas. El tráfico se aplica después mediante el perfil de tráfico por franja."
+          "trafico": "La instancia no incluye datos de tráfico: OpenStreetMap no contiene velocidades históricas. El tráfico se aplica después mediante el perfil de tráfico por franja.",
+          "mismas_opciones": "La matriz y la geometría de las rutas se piden con las mismas opciones, para que el mapa dibuje el camino evaluado."
         }
       },
       {
@@ -400,7 +417,7 @@
         "id": "valhalla_route",
         "type": "technology_component",
         "name": "Valhalla Route",
-        "description": "Servicio utilizado para recuperar geometría de los recorridos que se mostrarán en el mapa para los individuos seleccionados.",
+        "description": "Servicio utilizado para recuperar geometría de los recorridos que se mostrarán en el mapa para los individuos seleccionados, con las mismas opciones que la matriz.",
         "status": "seleccionado"
       },
       {
@@ -452,17 +469,16 @@
         "id": "representacion_individuo",
         "type": "genetic_encoding",
         "name": "Representación del individuo",
-        "description": "Cada individuo indica qué camiones se envían, la hora de salida de cada uno y su secuencia de puntos. Cada punto aparece exactamente una vez; los camiones no enviados no tienen ruta ni hora.",
-        "status": "propuesta_de_diseno_pendiente_de_pruebas",
+        "description": "Cada individuo indica qué camiones se envían y la secuencia de puntos de cada uno. Cada punto aparece exactamente una vez; los camiones no enviados no tienen ruta. La hora de salida no es un gen: la calcula el decodificador al evaluar.",
+        "status": "corregido_v2_3",
         "attributes": {
-          "ejemplo": "V2@06:30:[P03, P01] | V5@07:15:[P02, P05, P04]",
-          "significado": "cada bloque es un camión enviado, su hora de salida y el orden de visita",
+          "ejemplo": "V2:[P03, P01] | V5:[P02, P05, P04]",
+          "significado": "cada bloque es un camión enviado y el orden de visita; la hora de salida se deriva al evaluar",
           "genes": [
             "identificador del camión",
-            "hora de salida discretizada",
             "secuencia de puntos"
           ],
-          "restricciones": "sin puntos duplicados ni omitidos; respetar capacidades; hora dentro de la ventana de salida; regreso antes del cierre de la jornada; un bloque por camión como máximo"
+          "restricciones": "sin puntos duplicados ni omitidos; respetar capacidades; regreso a más tardar al cierre de la jornada; un bloque por camión como máximo"
         }
       },
       {
@@ -488,19 +504,19 @@
         "id": "cruza",
         "type": "genetic_operator",
         "name": "Cruza",
-        "description": "Cruza por rutas: el hijo copia al padre A y recibe una ruta completa del padre B con su camión y su hora de salida. Los puntos de esa ruta se quitan de donde estaban en el hijo; si el camión ya tenía otra ruta en el hijo, esa ruta se reemplaza y sus puntos sobrantes se reinsertan. Cada punto pendiente se reinserta donde menos aumente la distancia, en una ruta con capacidad libre. Se generan dos hijos intercambiando el papel de los padres.",
-        "status": "acordado",
+        "description": "Cruza por rutas: el hijo copia al padre A y recibe una ruta completa del padre B con su camión. Los puntos de esa ruta se quitan de donde estaban en el hijo; si el camión ya tenía otra ruta en el hijo, esa ruta se reemplaza y sus puntos sobrantes se reinsertan. Cada punto pendiente se reinserta donde menos aumente la distancia, en una ruta con capacidad libre; si no cabe en ninguna, se envía el camión libre más grande y, si no queda ninguno, va a la ruta con más espacio libre. Se generan dos hijos intercambiando el papel de los padres.",
+        "status": "corregido_v2_3",
         "attributes": {
           "probabilidad": 0.85,
           "pasos": [
             "Copiar al padre A.",
-            "Elegir al azar una ruta del padre B con su camión y su hora.",
+            "Elegir al azar una ruta del padre B con su camión.",
             "Quitar del hijo los puntos de esa ruta.",
             "Si el camión ya tiene ruta en el hijo, reemplazarla y mandar sus puntos restantes a la lista de pendientes.",
             "Insertar la ruta de B.",
-            "Reinsertar cada punto pendiente en la posición de menor aumento de distancia (matriz estática) en una ruta con capacidad libre; si no cabe en ninguna, enviar un camión disponible con hora al azar dentro de la ventana.",
+            "Reinsertar cada punto pendiente en la posición de menor aumento de distancia (matriz estática) en una ruta con capacidad libre; si no cabe en ninguna, enviar el camión libre más grande; si no queda ninguno, ponerlo en la ruta con más espacio libre.",
             "Quitar rutas vacías: su camión pasa a no enviado.",
-            "Reparar y evaluar."
+            "Reparar y evaluar (el decodificador calcula las horas de salida)."
           ],
           "nota": "La reinserción usa la distancia de la matriz y no la simulación con tráfico, para que sea rápida; la evaluación completa se hace una vez al final."
         }
@@ -509,8 +525,8 @@
         "id": "mutacion",
         "type": "genetic_operator",
         "name": "Mutación",
-        "description": "Con probabilidad 0.20 por solución se aplica uno de cinco tipos elegido al azar con igual probabilidad. El intercambio es el operador del material de clase; los demás permiten cambiar la hora de salida y los camiones enviados.",
-        "status": "acordado",
+        "description": "Con probabilidad 0.20 por solución se aplica uno de cuatro tipos elegido al azar con igual probabilidad. El intercambio es el operador del material de clase; los demás reordenan, mueven puntos y cambian los camiones enviados. La hora de salida no se muta: la calcula el decodificador.",
+        "status": "corregido_v2_3",
         "attributes": {
           "probabilidad_por_solucion": 0.2,
           "tipos": [
@@ -531,16 +547,11 @@
             },
             {
               "id": "M4",
-              "nombre": "Cambio de hora",
-              "detalle": "Adelanta o atrasa 15 minutos la hora de salida de un camión, sin salir de la ventana 6:00-9:00."
-            },
-            {
-              "id": "M5",
               "nombre": "Enviar o retirar camión",
-              "detalle": "Retirar: un camión deja de salir y sus puntos se reinsertan en otras rutas. Enviar: un camión no enviado toma la segunda mitad de la ruta más larga, con hora al azar dentro de la ventana."
+              "detalle": "Se elige al azar entre retirar y enviar, entre las opciones que apliquen. Retirar: un camión deja de salir y sus puntos se reinsertan en otras rutas con la regla de la cruza; no aplica si solo hay un camión enviado. Enviar: un camión no enviado toma la segunda mitad de la ruta con más kilómetros; no aplica si no hay camiones libres o esa ruta tiene un solo punto."
             }
           ],
-          "seleccion_del_tipo": "uniforme, 1/5 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro"
+          "seleccion_del_tipo": "Uniforme, 1/4 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro."
         }
       },
       {
@@ -548,10 +559,10 @@
         "type": "algorithm_mechanism",
         "name": "Reparación o preservación de factibilidad",
         "description": "Después de cruza y mutación se intenta reparar cada solución inválida en dos pasos: primero la capacidad y después la jornada. Si después de reparar sigue sin cumplir, se le aplica una penalización.",
-        "status": "acordado",
+        "status": "corregido_v2_3",
         "attributes": {
-          "paso_1_capacidad": "Mientras un camión exceda su capacidad, se saca el punto que menos distancia ahorra al quitarlo y se reinserta en otra ruta con capacidad libre; si no hay, se envía el camión disponible más grande.",
-          "paso_2_jornada": "Si un camión regresa después de las 14:00, se adelanta su salida en pasos de 15 minutos hasta las 6:00; si aún no alcanza, se mueve su último punto a otra ruta y se repite.",
+          "paso_1_capacidad": "Mientras un camión exceda su capacidad, se saca el punto que menos distancia ahorra al quitarlo y se reinserta en otra ruta con capacidad libre; si no hay, se envía el camión libre más grande; si no queda ninguno, el punto va a la ruta con más espacio libre y se deja a la penalización.",
+          "paso_2_jornada": "Con las horas del decodificador, si aun con la salida más temprana un camión regresa después del cierre, se mueve su último punto a la ruta con capacidad libre donde menos aumente la distancia (si ninguna tiene espacio, se envía el camión libre más grande; si no queda ninguno, el punto se queda y se aplica la penalización) y se repite.",
           "limite": "Máximo 2 veces el número de puntos en movimientos por solución, para evitar ciclos.",
           "si_falla": "Se aplica la penalización."
         }
@@ -574,14 +585,14 @@
         "id": "tres_mejores",
         "type": "output",
         "name": "Tres mejores individuos factibles",
-        "description": "Tres soluciones factibles y distintas con mejor aptitud combinada, tomadas del archivo de mejores soluciones. Se presentan con su tiempo, costo y distancia por separado.",
+        "description": "Tres soluciones factibles con rutas diferentes y mejor aptitud combinada, tomadas del archivo de mejores soluciones y ordenadas por aptitud. Se presentan con su tiempo, costo y distancia por separado.",
         "status": "salida_obligatoria"
       },
       {
         "id": "grafica_aptitud",
         "type": "output",
         "name": "Gráfica de evolución de aptitud",
-        "description": "Gráfica con tres curvas: mejor, peor y promedio de la aptitud combinada por generación, registradas después de mutación y antes de poda. Opcionalmente se grafican el tiempo, el costo y la distancia del mejor individuo por generación.",
+        "description": "Gráfica con tres curvas: mejor, peor y promedio de la aptitud combinada por generación, registradas después de mutación y antes de poda. Se actualiza en vivo con el progreso enviado por SSE. Opcionalmente se grafican el tiempo, el costo y la distancia del mejor individuo por generación.",
         "status": "salida_obligatoria"
       },
       {
@@ -615,17 +626,22 @@
         "id": "entrada_vehiculos",
         "type": "input",
         "name": "Entrada: flota de vehículos",
-        "description": "Lista de vehículos disponibles con capacidad, peso en vacío, consumo de combustible y costos.",
+        "description": "Lista de vehículos disponibles con capacidad, consumo de combustible y costos. Se captura camión por camión; la interfaz permite agregar, editar, duplicar y eliminar antes de ejecutar.",
         "status": "acordado",
         "attributes": {
           "campos": [
             "identificador",
             "capacidad_maxima_kg",
-            "peso_vacio_kg",
             "consumo_vacio_l_km",
             "incremento_consumo_l_km_por_kg",
             "costo_fijo_envio_mxn",
             "costo_hora_tripulacion_mxn"
+          ],
+          "acciones": [
+            "agregar",
+            "editar",
+            "duplicar",
+            "eliminar"
           ]
         }
       },
@@ -670,21 +686,21 @@
         "id": "flujo_interfaz",
         "type": "workflow",
         "name": "Configuración del escenario",
-        "description": "El usuario selecciona el depósito, agrega puntos en el mapa con su demanda, registra los vehículos con sus costos, define la jornada y el perfil de tráfico, captura los costos generales y configura el algoritmo.",
+        "description": "El usuario selecciona el depósito, agrega puntos en el mapa con su demanda, registra los vehículos camión por camión (con opción de duplicar), define la jornada, los factores del perfil de tráfico, los costos generales y los pesos, configura el algoritmo y, si quiere, guarda o carga la configuración como archivo JSON.",
         "status": "acordado"
       },
       {
         "id": "flujo_matriz",
         "type": "workflow",
         "name": "Preparación de distancias",
-        "description": "El sistema solicita a Valhalla las matrices de distancia y tiempo base, comprueba que las conexiones sean válidas y normaliza unidades a kilómetros y minutos antes de optimizar.",
+        "description": "El sistema valida el escenario (si falla informa «escenario imposible»), solicita a Valhalla las matrices de distancia y tiempo base, comprueba que las conexiones sean válidas y normaliza unidades a kilómetros y minutos antes de optimizar.",
         "status": "acordado"
       },
       {
         "id": "flujo_optimizacion",
         "type": "workflow",
         "name": "Ejecución de optimización",
-        "description": "El algoritmo calcula las referencias de normalización, genera la población, evalúa factibilidad y aptitud simulando cada recorrido hora por hora con el perfil de tráfico, aplica selección, cruza, mutación y poda, conserva el mejor individuo, actualiza el archivo de mejores y registra las métricas.",
+        "description": "El algoritmo calcula las referencias de normalización, genera la población, evalúa factibilidad y aptitud decodificando la hora de salida y simulando cada recorrido con el perfil de tráfico, aplica selección, cruza, mutación y poda, conserva el mejor individuo, actualiza el archivo de mejores y registra las métricas, enviando el progreso por SSE en cada generación.",
         "status": "acordado_en_alto_nivel"
       },
       {
@@ -803,8 +819,8 @@
         "id": "validacion_factibilidad",
         "type": "validation_rule",
         "name": "Factibilidad de capacidad y jornada",
-        "description": "Las soluciones presentadas como mejores deben respetar la capacidad de cada camión, la ventana de salida y el cierre de la jornada. La estrategia para construir, reparar o penalizar individuos infactibles aún debe diseñarse y probarse.",
-        "status": "requisito_obligatorio; mecanismo_pendiente"
+        "description": "Las soluciones presentadas como mejores deben respetar la capacidad de cada camión, la ventana de salida y el cierre de la jornada. La estrategia está definida: reparar capacidad, luego jornada, y penalizar lo que no se pueda reparar.",
+        "status": "requisito_obligatorio"
       },
       {
         "id": "limite_valhalla",
@@ -824,7 +840,7 @@
         "id": "limite_cobertura",
         "type": "technical_limit",
         "name": "Cobertura de datos geográficos",
-        "description": "Solo se podrán construir escenarios en zonas cubiertas por los datos viales cargados en la instancia de Valhalla utilizada. La disponibilidad de tiles y la cobertura de rutas son dependencias distintas.",
+        "description": "Solo se podrán construir escenarios en zonas cubiertas por los datos viales cargados en la instancia de Valhalla utilizada: en la versión 2.3, Suchiapa con margen. La disponibilidad de tiles y la cobertura de rutas son dependencias distintas.",
         "status": "limitacion_delimitada"
       },
       {
@@ -887,7 +903,7 @@
         "id": "prueba_tres_mejores",
         "type": "test",
         "name": "Prueba de los tres mejores individuos",
-        "description": "Comprobar que las tres soluciones presentadas sean factibles, distintas cuando existan alternativas y ordenadas por aptitud combinada, mostrando tiempo, costo y distancia de cada una.",
+        "description": "Comprobar que las tres soluciones presentadas sean factibles, con rutas diferentes cuando existan alternativas y ordenadas por aptitud combinada, mostrando tiempo, costo y distancia de cada una.",
         "status": "pendiente_de_ejecucion"
       },
       {
@@ -901,8 +917,8 @@
         "id": "riesgo_no_factible",
         "type": "risk",
         "name": "El algoritmo no encuentra una solución factible",
-        "description": "La ausencia de una solución factible en la población no demuestra que no exista. Con la jornada limitada aparece una segunda causa: puede que los puntos quepan en los camiones pero no alcance el tiempo. Hay que distinguir escenario imposible de fallo heurístico.",
-        "status": "riesgo_identificado; protocolo_pendiente"
+        "description": "La ausencia de una solución factible en la población no demuestra que no exista. Con la jornada limitada puede que los puntos quepan en los camiones pero no alcance el tiempo. Protocolo: si fallan las validaciones previas se informa «escenario imposible»; si el algoritmo termina sin solución válida se informa «no se encontró solución válida» sin afirmar que no exista.",
+        "status": "riesgo_identificado; protocolo_definido"
       },
       {
         "id": "sin_optimo_global",
@@ -992,10 +1008,10 @@
         "id": "dv_hora_salida",
         "type": "decision_variable",
         "name": "Variable de decisión 3: la hora de salida h_i",
-        "description": "Hora a la que el camión enviado i sale del depósito. Se elige dentro de la ventana de salida permitida y en pasos fijos (por ejemplo, cada 15 minutos) para reducir el espacio de búsqueda.",
-        "status": "corregido_v2",
+        "description": "Hora a la que el camión enviado i sale del depósito. La elige el decodificador de hora de salida: para la ruta ya definida, la salida de menor duración entre las permitidas que regrese a tiempo. No es un gen del individuo.",
+        "status": "corregido_v2_3",
         "attributes": {
-          "dominio": "06:00 a 09:00 en pasos de 15 minutos (13 opciones)",
+          "dominio": "ventana de salida en pasos configurables (por defecto 06:00 a 09:00 cada 15 minutos: 13 opciones)",
           "solo_si": "u_i = 1"
         }
       },
@@ -1088,10 +1104,10 @@
         "id": "costo_combustible",
         "type": "optimization_component",
         "name": "Costo de combustible según distancia y peso",
-        "description": "Combustible consumido en cada tramo según los kilómetros y el peso del camión en ese tramo (peso en vacío más la basura acumulada). Por eso recoger primero los puntos pesados cuesta más.",
+        "description": "Combustible consumido en cada tramo según los kilómetros y la carga que lleva el camión en ese tramo (consumo en vacío más aumento por kg de carga). Por eso recoger primero los puntos pesados cuesta más.",
         "status": "corregido_v2",
         "attributes": {
-          "formula": "C_combustible = precio_l * suma_i suma_tramos d_ab * (c0_i + k_i * carga_acumulada)",
+          "formula": "C_combustible = precio_l * suma_i suma_tramos d_ab * (c0_i + k_i * carga_tramo)",
           "nota": "modelo lineal de consumo propuesto; validar con datos del fabricante o de la operación"
         }
       },
@@ -1115,12 +1131,12 @@
           "campos": [
             "hora_inicio",
             "hora_fin",
-            "factor",
-            "dias_aplicables"
+            "factor"
           ],
           "alcance": "un solo perfil para toda la zona, igual para todas las calles, solo días hábiles",
           "fuente": "valores generados y acordados con el profesor (ver reference_values)",
-          "franjas": 8
+          "franjas": 8,
+          "editable": "solo el factor; las franjas son fijas y cubren 00:00 a 24:00"
         }
       },
       {
@@ -1134,7 +1150,7 @@
         "id": "jornada",
         "type": "data_concept",
         "name": "Jornada de trabajo",
-        "description": "Turno matutino: los camiones pueden salir entre las 6:00 y las 9:00, en pasos de 15 minutos, y deben regresar antes de las 14:00. Evita que el agente elija horas fuera del horario laboral.",
+        "description": "Turno matutino: por defecto los camiones pueden salir entre las 6:00 y las 9:00, en pasos de 15 minutos, y deben regresar a más tardar a las 14:00. Los valores son configurables. Evita que el agente elija horas fuera del horario laboral.",
         "status": "acordado",
         "attributes": {
           "campos": [
@@ -1181,7 +1197,7 @@
         "id": "restriccion_ventana_salida",
         "type": "constraint",
         "name": "Hora de salida dentro de la ventana",
-        "description": "Cada camión enviado sale dentro de la ventana de salida permitida y en uno de los pasos definidos.",
+        "description": "Cada camión enviado sale dentro de la ventana de salida permitida y en uno de los pasos definidos. Se cumple por construcción porque la hora la elige el decodificador entre las salidas permitidas.",
         "status": "obligatoria",
         "attributes": {
           "formula": "para cada i con u_i = 1: H_inicio <= h_i <= H_fin_salida"
@@ -1191,7 +1207,7 @@
         "id": "restriccion_cierre_jornada",
         "type": "constraint",
         "name": "Regreso antes del cierre de la jornada",
-        "description": "Cada camión enviado debe volver al depósito antes de la hora de cierre, considerando tráfico y tiempo de servicio.",
+        "description": "Cada camión enviado debe volver al depósito a más tardar a la hora de cierre, considerando tráfico y tiempo de servicio.",
         "status": "obligatoria",
         "attributes": {
           "formula": "para cada i con u_i = 1: h_i + tiempo_i <= H_cierre"
@@ -1285,10 +1301,10 @@
         "type": "algorithm_mechanism",
         "name": "Poda o reemplazo de la población",
         "description": "Se juntan padres e hijos, se eliminan las soluciones repetidas y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
-        "status": "acordado",
+        "status": "corregido_v2_3",
         "attributes": {
           "metodo": "(mu + lambda): mejores de padres e hijos",
-          "duplicados": "Dos soluciones son iguales si tienen los mismos camiones, horas y secuencias.",
+          "duplicados": "Dos soluciones son iguales si tienen los mismos camiones con las mismas secuencias de puntos, sin importar el orden de los bloques (forma canónica).",
           "relleno": "soluciones nuevas al azar (inmigrantes)",
           "elitismo": "incluido: la mejor solución nunca se pierde"
         }
@@ -1297,15 +1313,15 @@
         "id": "archivo_mejores",
         "type": "algorithm_mechanism",
         "name": "Archivo de mejores soluciones factibles",
-        "description": "Registro de las mejores soluciones factibles y distintas encontradas en toda la ejecución, del que se toman las tres mejores.",
-        "status": "corregido_v2"
+        "description": "Registro de las mejores soluciones factibles y distintas (forma canónica distinta) encontradas en toda la ejecución, del que se toman las tres mejores con rutas diferentes.",
+        "status": "corregido_v2_3"
       },
       {
         "id": "simulacion_recorrido",
         "type": "algorithm_mechanism",
         "name": "Simulación del recorrido en el tiempo",
         "description": "Para evaluar un individuo se recorre cada ruta en orden desde la hora de salida, sumando tiempo de conducción con el factor de la franja vigente y tiempo de servicio. El resultado son la hora de llegada a cada punto, la hora de regreso, el tiempo, el costo y la distancia.",
-        "status": "decision_propuesta",
+        "status": "acordado",
         "attributes": {
           "regla_fifo": "Si un tramo cruza el cambio de franja, se avanza por partes con el factor de cada franja, en lugar de usar solo el factor de la hora de inicio. Así salir más tarde nunca hace llegar antes."
         }
@@ -1314,14 +1330,14 @@
         "id": "normalizacion_objetivos",
         "type": "algorithm_mechanism",
         "name": "Normalización de objetivos",
-        "description": "Cálculo de T_ref, C_ref y D_ref con una solución heurística al inicio de la ejecución. Permite sumar minutos, pesos y kilómetros sin que la unidad más grande domine.",
-        "status": "decision_propuesta"
+        "description": "Cálculo de T_ref, C_ref y D_ref con una sola solución determinista del vecino más cercano (camiones de mayor a menor capacidad, hora de salida por el decodificador), una vez por ejecución. Puede ser infactible porque solo normaliza. Permite sumar minutos, pesos y kilómetros sin que la unidad más grande domine.",
+        "status": "acordado"
       },
       {
         "id": "entrada_jornada",
         "type": "input",
         "name": "Entrada: jornada de trabajo",
-        "description": "Hora de inicio y fin de salida, hora de cierre de regreso y paso de discretización de la hora de salida.",
+        "description": "Hora de inicio y fin de salida, hora de cierre de regreso y paso de discretización de la hora de salida; todos configurables.",
         "status": "corregido_v2",
         "attributes": {
           "campos": [
@@ -1336,14 +1352,13 @@
         "id": "entrada_trafico",
         "type": "input",
         "name": "Entrada: perfil de tráfico",
-        "description": "Lista de franjas horarias con su factor de lentitud.",
+        "description": "Lista de franjas horarias con su factor de lentitud. En la interfaz solo se editan los factores.",
         "status": "corregido_v2",
         "attributes": {
           "campos": [
             "hora_inicio",
             "hora_fin",
-            "factor",
-            "dias_aplicables"
+            "factor"
           ]
         }
       },
@@ -1380,14 +1395,14 @@
         "id": "validacion_jornada",
         "type": "validation_rule",
         "name": "Validación de la jornada",
-        "description": "Antes de optimizar se comprueba que la ventana de salida sea válida, que el cierre sea posterior a la última salida y que cada punto pueda visitarse saliendo y regresando al depósito dentro de la jornada en el mejor caso.",
+        "description": "Antes de optimizar se comprueba que la ventana de salida sea válida, que el cierre sea posterior a la última salida y que cada punto pueda visitarse saliendo y regresando al depósito, con su servicio incluido, con alguna salida permitida y a más tardar al cierre (por FIFO basta probar la salida más temprana).",
         "status": "requisito_obligatorio"
       },
       {
         "id": "validacion_trafico",
         "type": "validation_rule",
         "name": "Validación del perfil de tráfico",
-        "description": "Las franjas deben cubrir toda la jornada sin huecos ni traslapes y cada factor debe ser mayor o igual a 1.",
+        "description": "Las franjas deben cubrir de 00:00 a 24:00 sin huecos ni traslapes y cada factor debe ser mayor o igual a 1. Así la simulación puede calcular el retraso de soluciones que regresan después del cierre.",
         "status": "requisito_obligatorio"
       },
       {
@@ -1408,14 +1423,14 @@
         "id": "limite_tamano_matriz",
         "type": "technical_limit",
         "name": "Límite de tamaño de la matriz",
-        "description": "Las instancias de Valhalla limitan cuántas ubicaciones admite una matriz. Escenarios con muchos puntos pueden requerir dividir la solicitud o una instancia propia.",
+        "description": "Las instancias de Valhalla limitan cuántas ubicaciones admite una matriz. Con unos 40 puntos la matriz es de unos 41 x 41; el límite se confirma en F4 y se puede ajustar en el Valhalla propio.",
         "status": "limitacion_delimitada; limite_de_instancia_por_definir"
       },
       {
         "id": "riesgo_correlacion_objetivos",
         "type": "risk",
         "name": "Objetivos correlacionados",
-        "description": "Distancia, combustible y tiempo crecen juntos. Con pesos iguales, la distancia influye casi dos veces y el tiempo puede quedar opacado. Requiere prueba de sensibilidad de pesos. Con pesos iguales, decisión del equipo, el efecto se documenta como supuesto.",
+        "description": "Distancia, combustible y tiempo crecen juntos. Con pesos iguales, la distancia influye casi dos veces y el tiempo puede quedar opacado. Requiere prueba de sensibilidad de pesos. Con pesos iguales, decisión del equipo, el efecto se documenta como supuesto. Además, el tiempo de servicio total es el mismo en cualquier solución, lo que reduce el efecto real del peso del tiempo.",
         "status": "riesgo_identificado"
       },
       {
@@ -1429,14 +1444,14 @@
         "id": "riesgo_hora_trivial",
         "type": "risk",
         "name": "Hora de salida trivial",
-        "description": "Con una ventana de 5:00 a 8:00, salir lo más temprano siempre ganaba. Con la ventana de 6:00 a 9:00 tiende a ganar la salida de las 9:00, después de la hora pico, salvo cuando la ruta es larga y no alcanza a regresar antes de las 14:00. La variable aporta en la medida en que el cierre de jornada sea exigente; la prueba de tráfico debe incluir rutas largas.",
-        "status": "riesgo_mitigado"
+        "description": "Si las rutas son cortas, salir a las 9:00 (después de la hora pico) casi siempre gana y la hora de salida deja de importar. La variable aporta en la medida en que el cierre de jornada sea exigente. Con Suchiapa, una zona pequeña, se compensa con un escenario de demostración con más puntos y más basura; la prueba de tráfico debe incluir rutas largas.",
+        "status": "riesgo_mitigado; riesgo abierto hasta calibrar el escenario (F7)"
       },
       {
         "id": "riesgo_espacio_busqueda",
         "type": "risk",
         "name": "Crecimiento del espacio de búsqueda",
-        "description": "Agregar hora de salida y camiones enviados multiplica las combinaciones posibles. Puede requerir más generaciones o una población inicial construida con heurísticas.",
+        "description": "Agregar camiones enviados multiplica las combinaciones posibles. La hora de salida ya no forma parte del espacio de búsqueda porque la calcula el decodificador. Puede requerir más generaciones o una población inicial construida con heurísticas.",
         "status": "riesgo_identificado"
       },
       {
@@ -1534,7 +1549,7 @@
         "id": "penalizacion",
         "type": "algorithm_mechanism",
         "name": "Penalización de soluciones inválidas",
-        "description": "Castigo que se suma a la calificación de una solución que no se pudo reparar, proporcional a cuánto excede la capacidad y cuánto se pasa del cierre.",
+        "description": "Castigo que se suma a la calificación de una solución que no se pudo reparar, proporcional a cuánto excede la capacidad y cuánto se pasa del cierre. Las soluciones penalizadas hacen irregular la curva de peor aptitud; es esperado.",
         "status": "acordado",
         "attributes": {
           "formula": "F_pen = F + λ * V; V = suma(exceso_kg_i / C_i) + suma(retraso_min_i) / 60; λ = 10"
@@ -1557,14 +1572,214 @@
         "id": "poblacion_inicial",
         "type": "algorithm_mechanism",
         "name": "Población inicial",
-        "description": "200 soluciones: el 20 % (40) se construye con la heurística del vecino más cercano, variando el orden de los camiones, el primer punto y la hora de salida para que no salgan iguales; el 80 % (160) se genera al azar: se revuelven los puntos, se reparten llenando camiones elegidos al azar sin pasar su capacidad y se asigna una hora al azar dentro de la ventana.",
-        "status": "acordado",
+        "description": "200 soluciones (tamaño configurable): el 20 % se construye con la heurística del vecino más cercano, variando el orden de los camiones y el primer punto; el 80 % se genera al azar: se revuelven los puntos y se reparten llenando camiones elegidos al azar sin pasar su capacidad. Los puntos que no caben van a la ruta con más espacio libre y se dejan a la reparación. La hora de salida no se asigna: la calcula el decodificador.",
+        "status": "corregido_v2_3",
         "attributes": {
           "heuristica": 0.2,
           "azar": 0.8,
-          "tamano": 200,
-          "referencias": "La mejor solución heurística define T_ref, C_ref y D_ref para la normalización."
+          "referencias": "Las referencias de normalización no salen de la población: se calculan aparte con una solución determinista del vecino más cercano.",
+          "tamano": 200
         }
+      },
+      {
+        "id": "decodificador_hora_salida",
+        "type": "algorithm_mechanism",
+        "name": "Decodificador de hora de salida",
+        "description": "Para cada ruta definida, prueba todas las salidas permitidas, descarta las que regresan después del cierre y elige la de menor duración (en empate, la más temprana). Si ninguna regresa a tiempo usa la más temprana y deja la ruta con retraso. Es exacto porque los camiones no interactúan entre sí.",
+        "status": "acordado",
+        "attributes": {
+          "role": "Elegir la hora de salida de cada camión enviado una vez definida su ruta.",
+          "why_exact": "Los camiones no interactúan entre sí. La hora de salida de un camión solo cambia su propio tiempo, su pago de tripulación y su cierre; el combustible y la distancia no dependen de la hora. Menor duración significa a la vez menor tiempo y menor costo de tripulación.",
+          "steps": [
+            "Para una ruta fija, simular el recorrido con cada salida permitida en H (13 con los valores por defecto).",
+            "Descartar las salidas cuyo regreso supera la hora de cierre.",
+            "Elegir la de menor duración (hora de regreso menos hora de salida); en empate, la más temprana.",
+            "Si ninguna regresa a tiempo, usar la salida más temprana (por FIFO es la que regresa antes), calcular el retraso con ella y dejar la ruta marcada para la reparación o la penalización."
+          ],
+          "cost_note": "Hasta |H| simulaciones por camión en cada evaluación; se acepta por el tamaño pequeño de los escenarios.",
+          "status": "acordado; implementación y pruebas pendientes"
+        }
+      },
+      {
+        "id": "forma_canonica_solucion",
+        "type": "algorithm_mechanism",
+        "name": "Forma canónica de una solución",
+        "description": "Dos soluciones son la misma si tienen los mismos camiones con las mismas secuencias de puntos, sin importar el orden de los bloques. Se usa para quitar repetidas en la poda y para que los tres mejores tengan rutas diferentes.",
+        "status": "acordado"
+      },
+      {
+        "id": "carga_por_tramo",
+        "type": "data_concept",
+        "name": "Carga por tramo",
+        "description": "Carga que lleva el camión en un tramo: lo recogido hasta el punto de origen, ya servido. El tramo de regreso al depósito lleva toda la carga de la ruta.",
+        "status": "acordado"
+      },
+      {
+        "id": "zona_suchiapa",
+        "type": "environment_scope",
+        "name": "Zona de Suchiapa",
+        "description": "Zona de trabajo de la versión 2.3: Suchiapa, Chiapas, con un margen alrededor del municipio, cargada en el Valhalla propio. El tamaño exacto del margen se define en F4.",
+        "status": "acordado",
+        "attributes": {
+          "ciudad": "Suchiapa, Chiapas, México",
+          "margen": "por definir en F4"
+        }
+      },
+      {
+        "id": "escenario_demostracion",
+        "type": "scope_decision",
+        "name": "Escenario de demostración",
+        "description": "Escenario de ejemplo con más puntos (del orden de 30 a 40) y más basura por punto, para que el cierre de las 14:00 apriete y la hora de salida importe en una zona pequeña. Los valores exactos se calibran en F7.",
+        "status": "acordado",
+        "attributes": {
+          "status": "valor_de_ejemplo",
+          "goal": "Que el cierre de la jornada apriete; si las rutas son cortas, la hora de salida deja de importar (RA-22).",
+          "levers": [
+            "Más puntos de recolección (del orden de 30 a 40).",
+            "Más basura por punto, de modo que se necesiten varios camiones y los grandes salgan casi llenos."
+          ],
+          "reference_calculation": "Un camión grande lleno (12,000 kg) con 30 puntos pasa 3 min x 30 + 0.01 min/kg x 12,000 = 210 min (3.5 h) solo en servicio.",
+          "check": "Calibrar en F7 con la prueba de ruta larga: salir a las 9:00 debe incumplir el cierre en al menos una ruta."
+        }
+      },
+      {
+        "id": "fastapi",
+        "type": "technology",
+        "name": "FastAPI",
+        "description": "Servidor del backend en Python: sirve la interfaz, valida el escenario, lanza la ejecución y envía el progreso por SSE; mantiene los datos en memoria.",
+        "status": "seleccionada",
+        "attributes": {
+          "rol": "API del backend y servidor de la interfaz"
+        }
+      },
+      {
+        "id": "frontend_html_js",
+        "type": "technology_decision",
+        "name": "Interfaz en HTML y JavaScript simple",
+        "description": "La interfaz es una página HTML con JavaScript simple, servida por FastAPI, sin React ni herramientas de compilación, para reducir piezas y tiempo.",
+        "status": "decision_cerrada"
+      },
+      {
+        "id": "chartjs",
+        "type": "technology",
+        "name": "Chart.js",
+        "description": "Biblioteca de gráficas para la curva de aptitud (mejor, peor y promedio) y la comparación de resultados.",
+        "status": "seleccionada",
+        "attributes": {
+          "rol": "gráficas"
+        }
+      },
+      {
+        "id": "sse_progreso",
+        "type": "architecture_decision",
+        "name": "Progreso por SSE",
+        "description": "El servidor envía el progreso de la ejecución a la página con eventos SSE (fase y, por generación, mejor, peor y promedio de aptitud). Sin botón de cancelar.",
+        "status": "decision_cerrada",
+        "attributes": {
+          "channel": "SSE (eventos enviados por el servidor)",
+          "events": {
+            "fase": "validando | calculando_matriz | optimizando | obteniendo_geometrias",
+            "progreso": "generacion, total_generaciones, aptitud_mejor, aptitud_peor, aptitud_promedio y, opcional, tiempo, costo y distancia del mejor",
+            "terminado": "estado: con_solucion | sin_solucion_valida",
+            "error": "tipo: escenario_imposible | servicio_no_disponible, con el motivo"
+          },
+          "note": "Sin botón de cancelar. Los eventos de progreso alimentan la gráfica de aptitud mientras corre el algoritmo."
+        }
+      },
+      {
+        "id": "escenario_archivo",
+        "type": "data_structure",
+        "name": "Archivo de configuración del escenario",
+        "description": "Archivo JSON con la configuración capturada (depósito, puntos, vehículos, jornada, factores de tráfico, costos, pesos y parámetros del algoritmo). Se puede descargar y cargar. No incluye resultados ni matrices.",
+        "status": "acordado",
+        "attributes": {
+          "status": "acordado",
+          "format": "JSON",
+          "actions": [
+            "Descargar la configuración actual.",
+            "Cargar un archivo y rellenar el formulario."
+          ],
+          "contains": [
+            "depósito",
+            "puntos con su demanda",
+            "vehículos",
+            "jornada",
+            "factores del perfil de tráfico",
+            "costos generales",
+            "pesos",
+            "parámetros del algoritmo genético",
+            "versión del formato"
+          ],
+          "excludes": [
+            "resultados",
+            "matrices de Valhalla"
+          ],
+          "on_load": "Se vuelve a validar y a pedir las matrices a Valhalla; el algoritmo se ejecuta de nuevo.",
+          "validation": "Rechazar archivos con campos faltantes o de otra versión, con un mensaje claro."
+        }
+      },
+      {
+        "id": "error_escenario_imposible",
+        "type": "error_handling",
+        "name": "Error: escenario imposible",
+        "description": "Si el escenario no pasa las validaciones previas, se informa «escenario imposible» con el motivo y no se optimiza.",
+        "status": "requisito_obligatorio"
+      },
+      {
+        "id": "error_sin_solucion_valida",
+        "type": "error_handling",
+        "name": "Error: no se encontró solución válida",
+        "description": "Si el algoritmo termina sin solución válida, se informa «no se encontró solución válida», se sugiere agregar camiones o bajar la carga y no se afirma que no exista.",
+        "status": "requisito_obligatorio"
+      },
+      {
+        "id": "fuera_cancelar_ejecucion",
+        "type": "out_of_scope",
+        "name": "Fuera: cancelar ejecución",
+        "description": "No hay botón para cancelar una ejecución en curso.",
+        "status": "fuera_de_alcance"
+      },
+      {
+        "id": "fuera_seguimiento_vivo",
+        "type": "out_of_scope",
+        "name": "Fuera: seguimiento en vivo",
+        "description": "No se siguen camiones en ruta ni se envían camiones durante la jornada; duplicar un camión solo copia datos en el formulario antes de ejecutar.",
+        "status": "fuera_de_alcance"
+      },
+      {
+        "id": "fuera_guardar_resultados",
+        "type": "out_of_scope",
+        "name": "Fuera: guardar resultados",
+        "description": "No se guardan ni se vuelven a mostrar resultados de ejecuciones anteriores; solo se guarda la configuración.",
+        "status": "fuera_de_alcance"
+      },
+      {
+        "id": "prueba_decodificador_hora",
+        "type": "test",
+        "name": "Prueba del decodificador de hora",
+        "description": "Comparar la hora que elige el decodificador con probar las 13 salidas una por una, incluidos casos en que ninguna regresa a tiempo.",
+        "status": "pendiente_de_ejecucion"
+      },
+      {
+        "id": "prueba_sse_progreso",
+        "type": "test",
+        "name": "Prueba del progreso por SSE",
+        "description": "Comprobar que llegan eventos por generación y que la gráfica se actualiza durante la ejecución.",
+        "status": "pendiente_de_ejecucion"
+      },
+      {
+        "id": "prueba_guardar_cargar",
+        "type": "test",
+        "name": "Prueba de guardar y cargar",
+        "description": "Guardar la configuración, cargarla y comprobar que el escenario es el mismo; rechazar archivos incompletos.",
+        "status": "pendiente_de_ejecucion"
+      },
+      {
+        "id": "prueba_mapa_igual_calculo",
+        "type": "test",
+        "name": "Prueba del mapa contra el cálculo",
+        "description": "Comprobar que la distancia de la geometría dibujada coincide con la de la matriz.",
+        "status": "pendiente_de_ejecucion"
       }
     ],
     "edges": [
@@ -2725,11 +2940,6 @@
       },
       {
         "source": "mutacion",
-        "target": "dv_hora_salida",
-        "relation": "modifica"
-      },
-      {
-        "source": "mutacion",
         "target": "dv_camiones_enviados",
         "relation": "modifica"
       },
@@ -3165,11 +3375,6 @@
       },
       {
         "source": "poblacion_inicial",
-        "target": "normalizacion_objetivos",
-        "relation": "alimenta"
-      },
-      {
-        "source": "poblacion_inicial",
         "target": "poblacion",
         "relation": "genera"
       },
@@ -3212,6 +3417,251 @@
         "source": "bc_reglas",
         "target": "penalizacion",
         "relation": "incluye_regla"
+      },
+      {
+        "source": "decodificador_hora_salida",
+        "target": "dv_hora_salida",
+        "relation": "determina"
+      },
+      {
+        "source": "decodificador_hora_salida",
+        "target": "simulacion_recorrido",
+        "relation": "utiliza"
+      },
+      {
+        "source": "decodificador_hora_salida",
+        "target": "restriccion_ventana_salida",
+        "relation": "garantiza"
+      },
+      {
+        "source": "decodificador_hora_salida",
+        "target": "restriccion_cierre_jornada",
+        "relation": "busca_cumplir"
+      },
+      {
+        "source": "representacion_individuo",
+        "target": "decodificador_hora_salida",
+        "relation": "utiliza"
+      },
+      {
+        "source": "algoritmo_genetico",
+        "target": "decodificador_hora_salida",
+        "relation": "incluye_mecanismo"
+      },
+      {
+        "source": "matriz_distancias",
+        "target": "normalizacion_objetivos",
+        "relation": "alimenta"
+      },
+      {
+        "source": "normalizacion_objetivos",
+        "target": "decodificador_hora_salida",
+        "relation": "utiliza"
+      },
+      {
+        "source": "poda",
+        "target": "forma_canonica_solucion",
+        "relation": "utiliza"
+      },
+      {
+        "source": "archivo_mejores",
+        "target": "forma_canonica_solucion",
+        "relation": "utiliza"
+      },
+      {
+        "source": "costo_combustible",
+        "target": "carga_por_tramo",
+        "relation": "utiliza"
+      },
+      {
+        "source": "zona_suchiapa",
+        "target": "zona_urbana",
+        "relation": "concreta"
+      },
+      {
+        "source": "limite_cobertura",
+        "target": "zona_suchiapa",
+        "relation": "se_relaciona_con"
+      },
+      {
+        "source": "zona_suchiapa",
+        "target": "escenario_demostracion",
+        "relation": "se_relaciona_con"
+      },
+      {
+        "source": "escenario_demostracion",
+        "target": "riesgo_hora_trivial",
+        "relation": "mitiga"
+      },
+      {
+        "source": "bc_hechos",
+        "target": "zona_suchiapa",
+        "relation": "incluye_hecho"
+      },
+      {
+        "source": "bc_reglas",
+        "target": "decodificador_hora_salida",
+        "relation": "incluye_regla"
+      },
+      {
+        "source": "bc_reglas",
+        "target": "carga_por_tramo",
+        "relation": "incluye_regla"
+      },
+      {
+        "source": "bc_reglas",
+        "target": "forma_canonica_solucion",
+        "relation": "incluye_regla"
+      },
+      {
+        "source": "bc_reglas",
+        "target": "error_escenario_imposible",
+        "relation": "incluye_regla"
+      },
+      {
+        "source": "bc_reglas",
+        "target": "error_sin_solucion_valida",
+        "relation": "incluye_regla"
+      },
+      {
+        "source": "siruga",
+        "target": "fastapi",
+        "relation": "utiliza"
+      },
+      {
+        "source": "siruga",
+        "target": "frontend_html_js",
+        "relation": "adopta_decision_de_arquitectura"
+      },
+      {
+        "source": "siruga",
+        "target": "sse_progreso",
+        "relation": "adopta_decision_de_arquitectura"
+      },
+      {
+        "source": "fastapi",
+        "target": "frontend_html_js",
+        "relation": "sirve"
+      },
+      {
+        "source": "fastapi",
+        "target": "sse_progreso",
+        "relation": "implementa"
+      },
+      {
+        "source": "frontend_html_js",
+        "target": "leaflet",
+        "relation": "utiliza"
+      },
+      {
+        "source": "frontend_html_js",
+        "target": "chartjs",
+        "relation": "utiliza"
+      },
+      {
+        "source": "chartjs",
+        "target": "grafica_aptitud",
+        "relation": "visualiza"
+      },
+      {
+        "source": "sse_progreso",
+        "target": "grafica_aptitud",
+        "relation": "alimenta"
+      },
+      {
+        "source": "flujo_optimizacion",
+        "target": "sse_progreso",
+        "relation": "emite"
+      },
+      {
+        "source": "flujo_interfaz",
+        "target": "escenario_archivo",
+        "relation": "utiliza"
+      },
+      {
+        "source": "escenario_archivo",
+        "target": "sin_base_datos",
+        "relation": "complementa"
+      },
+      {
+        "source": "error_escenario_imposible",
+        "target": "validacion_capacidad_basica",
+        "relation": "se_activa_si_falla"
+      },
+      {
+        "source": "error_escenario_imposible",
+        "target": "validacion_jornada",
+        "relation": "se_activa_si_falla"
+      },
+      {
+        "source": "error_escenario_imposible",
+        "target": "validacion_trafico",
+        "relation": "se_activa_si_falla"
+      },
+      {
+        "source": "error_escenario_imposible",
+        "target": "validacion_pesos",
+        "relation": "se_activa_si_falla"
+      },
+      {
+        "source": "error_sin_solucion_valida",
+        "target": "riesgo_no_factible",
+        "relation": "se_relaciona_con"
+      },
+      {
+        "source": "siruga",
+        "target": "fuera_cancelar_ejecucion",
+        "relation": "excluye_del_alcance"
+      },
+      {
+        "source": "siruga",
+        "target": "fuera_seguimiento_vivo",
+        "relation": "excluye_del_alcance"
+      },
+      {
+        "source": "siruga",
+        "target": "fuera_guardar_resultados",
+        "relation": "excluye_del_alcance"
+      },
+      {
+        "source": "prueba_decodificador_hora",
+        "target": "decodificador_hora_salida",
+        "relation": "verifica"
+      },
+      {
+        "source": "prueba_sse_progreso",
+        "target": "sse_progreso",
+        "relation": "verifica"
+      },
+      {
+        "source": "prueba_guardar_cargar",
+        "target": "escenario_archivo",
+        "relation": "verifica"
+      },
+      {
+        "source": "prueba_mapa_igual_calculo",
+        "target": "valhalla_route",
+        "relation": "verifica"
+      },
+      {
+        "source": "siruga",
+        "target": "prueba_decodificador_hora",
+        "relation": "requiere_prueba"
+      },
+      {
+        "source": "siruga",
+        "target": "prueba_sse_progreso",
+        "relation": "requiere_prueba"
+      },
+      {
+        "source": "siruga",
+        "target": "prueba_guardar_cargar",
+        "relation": "requiere_prueba"
+      },
+      {
+        "source": "siruga",
+        "target": "prueba_mapa_igual_calculo",
+        "relation": "requiere_prueba"
       }
     ]
   },
@@ -3221,7 +3671,7 @@
       "P": "Conjunto de puntos de recolección.",
       "0": "Centro de operaciones o depósito.",
       "F": "Conjunto de franjas horarias del perfil de tráfico.",
-      "H": "Horas de salida permitidas: de H_inicio a H_fin_salida en pasos de Δ minutos."
+      "H": "Horas de salida permitidas: de H_inicio a H_fin_salida en pasos de Δ minutos. |H| = (H_fin_salida - H_inicio)/Δ + 1; con los valores por defecto (6:00 a 9:00, Δ = 15) son 13 salidas."
     },
     "parameters": {
       "q_j": "Demanda de residuos del punto j, en kg.",
@@ -3230,16 +3680,16 @@
       "t0_ab": "Tiempo en flujo libre de ese mismo camino, en minutos.",
       "α_f": "Factor de lentitud de la franja f (α_f >= 1).",
       "s_j": "Tiempo de servicio en el punto j, en minutos.",
-      "W_i": "Peso en vacío del vehículo i, en kg (informativo; el consumo usa c0_i y k_i).",
       "c0_i": "Consumo del vehículo i vacío, en litros por km.",
       "k_i": "Aumento del consumo del vehículo i por cada kg de carga, en litros por km por kg.",
       "precio_l": "Precio del combustible, en MXN por litro.",
       "CF_i": "Costo fijo por enviar el vehículo i, en MXN.",
       "tarifa_hora_i": "Costo por hora de la tripulación del vehículo i, en MXN.",
-      "H_inicio, H_fin_salida": "Ventana de salida permitida.",
-      "H_cierre": "Hora límite de regreso al depósito.",
+      "H_inicio, H_fin_salida": "Ventana de salida permitida; configurable por el usuario (por defecto 06:00 a 09:00).",
+      "H_cierre": "Hora límite de regreso al depósito; regresar a más tardar a esa hora es válido (<=). Configurable (por defecto 14:00).",
       "w_t, w_c, w_d": "Pesos de tiempo, costo y distancia; suman 1.",
-      "T_ref, C_ref, D_ref": "Valores de referencia fijos por ejecución para normalizar."
+      "T_ref, C_ref, D_ref": "Valores de referencia fijos por ejecución: tiempo, costo y distancia de una sola solución determinista del vecino más cercano. Esa solución puede ser infactible; solo sirve para normalizar.",
+      "carga_tramo": "Carga que lleva el vehículo en un tramo: la recogida hasta el punto de origen, ya servido. El tramo de regreso al depósito lleva toda la carga de la ruta."
     },
     "decision_variables": {
       "ruta": {
@@ -3266,14 +3716,16 @@
       },
       "h_i": {
         "meaning": "Hora de salida del vehículo i, solo si u_i = 1.",
-        "type": "discreta en H"
+        "type": "discreta en H",
+        "note": "La elige el decodificador de hora de salida para la ruta ya definida; no es un gen del individuo. Los camiones no interactúan entre sí, por eso esa elección es exacta."
       }
     },
     "objective_components": {
       "D_total": "D_salida + D_entre + D_regreso, en km.",
       "T_total": "Suma para cada camión enviado de (hora_regreso_i - h_i): tiempo de conducción con tráfico más servicio, en minutos.",
-      "C_total": "Suma de CF_i*u_i + precio_l * suma de d_ab*(c0_i + k_i*carga_acumulada) + tarifa_hora_i*tiempo_i/60, en MXN.",
-      "t_ab(τ)": "Tiempo del tramo a-b iniciado a la hora τ: se avanza por franjas consumiendo t0_ab con el factor de cada franja (respeta FIFO)."
+      "C_total": "Suma de CF_i*u_i + precio_l * suma de d_ab*(c0_i + k_i*carga_tramo) + tarifa_hora_i*tiempo_i/60, en MXN.",
+      "t_ab(τ)": "Tiempo del tramo a-b iniciado a la hora τ: se avanza por franjas consumiendo t0_ab con el factor de cada franja (respeta FIFO).",
+      "carga_tramo": "Carga al salir de cada punto, ya servido; el regreso al depósito lleva toda la carga de la ruta."
     },
     "objective": "min F(S) = w_t*T_total/T_ref + w_c*C_total/C_ref + w_d*D_total/D_ref",
     "objective_type": "Multiobjetivo con tres objetivos, resuelto mediante suma ponderada normalizada. Un frente de Pareto queda fuera del alcance de la versión 2.0.",
@@ -3281,7 +3733,7 @@
       "formula": "A(S) = 1 / (1 + F(S))",
       "applies_to": "Individuos factibles",
       "interpretation": "A menor calificación combinada de tiempo, costo y distancia, mayor aptitud.",
-      "status": "Propuesta; debe validarse junto con el tratamiento de individuos infactibles y la prueba de sensibilidad de pesos."
+      "status": "Acordada. Falta comprobar con pruebas el tratamiento de individuos infactibles y la sensibilidad de pesos."
     },
     "constraints": [
       "Cada punto se asigna exactamente a un vehículo enviado.",
@@ -3292,16 +3744,16 @@
       "Cada vehículo enviado realiza exactamente un recorrido; uno no enviado no realiza ninguno.",
       "Un vehículo tiene ruta y hora de salida si y solo si es enviado.",
       "No se envían más vehículos de los disponibles.",
-      "La hora de salida de cada vehículo enviado está dentro de la ventana de salida.",
-      "Cada vehículo enviado regresa al depósito antes de la hora de cierre.",
+      "La hora de salida de cada vehículo enviado está dentro de la ventana de salida. Se cumple por construcción: la hora la elige el decodificador entre las salidas permitidas.",
+      "Cada vehículo enviado regresa al depósito a más tardar a la hora de cierre.",
       "Las ubicaciones y conexiones requeridas deben ser válidas en la red vial."
     ],
     "feasibility_prechecks": {
       "necessary_conditions": [
         "La demanda de cada punto no debe superar la mayor capacidad de los vehículos disponibles.",
         "La demanda total no debe superar la suma de las capacidades de la flota.",
-        "Cada punto debe poder visitarse con un viaje depósito-punto-depósito dentro de la jornada, en el mejor caso de tráfico.",
-        "Las franjas de tráfico deben cubrir la jornada completa."
+        "Cada punto debe poder visitarse con un viaje depósito-punto-depósito, incluido su tiempo de servicio, con alguna de las salidas permitidas y regresando a más tardar al cierre. Por FIFO basta probar la salida más temprana.",
+        "Las franjas de tráfico deben cubrir el día completo (00:00 a 24:00) sin huecos ni traslapes."
       ],
       "warning": "Estas condiciones son necesarias pero no suficientes. Con demandas indivisibles y jornada limitada puede no existir una solución aunque todas se cumplan."
     }
@@ -3362,7 +3814,8 @@
           "label": "noche"
         }
       ],
-      "rationale": "Picos en la entrada escolar y laboral (7:00-9:00), en la salida escolar y la comida (13:00-15:00) y en la salida laboral (18:00-20:00); flujo libre en la madrugada."
+      "rationale": "Picos en la entrada escolar y laboral (7:00-9:00), en la salida escolar y la comida (13:00-15:00) y en la salida laboral (18:00-20:00); flujo libre en la madrugada.",
+      "editable_in_interface": "Solo los factores; las franjas son fijas, contiguas y cubren de 00:00 a 24:00."
     },
     "workday": {
       "departure_window_start": "06:00",
@@ -3370,37 +3823,37 @@
       "return_deadline": "14:00",
       "step_minutes": 15
     },
-    "workday_rationale": "Turno matutino de recolección. La ventana 6:00-9:00 obliga a decidir entre salir antes, dentro de la hora pico, o salir a las 9:00 con menos tiempo disponible antes del cierre. El cierre de las 14:00 se mantiene por decisión del equipo; los regresos cercanos caen en la hora pico de 13:00 a 15:00.",
+    "workday_rationale": "Turno matutino de recolección. La ventana 6:00-9:00 obliga a decidir entre salir antes, dentro de la hora pico, o salir a las 9:00 con menos tiempo disponible antes del cierre. El cierre de las 14:00 se mantiene por decisión del equipo; los regresos cercanos caen en la hora pico de 13:00 a 15:00. Los tres valores (ventana de salida, cierre y paso) son configurables; el código no debe fijarlos.",
     "example_fleet": [
       {
+        "vehicle_id": "V1",
         "vehicle_type": "compacto",
         "capacity_kg": 5000,
-        "empty_weight_kg": 7000,
         "fuel_empty_l_km": 0.3,
         "fuel_increase_l_km_per_kg": 3e-05,
         "fixed_dispatch_cost_mxn": 900,
         "crew_cost_per_hour_mxn": 225
       },
       {
+        "vehicle_id": "V2",
         "vehicle_type": "mediano",
         "capacity_kg": 8000,
-        "empty_weight_kg": 10000,
         "fuel_empty_l_km": 0.38,
         "fuel_increase_l_km_per_kg": 3e-05,
         "fixed_dispatch_cost_mxn": 1200,
         "crew_cost_per_hour_mxn": 260
       },
       {
+        "vehicle_id": "V3",
         "vehicle_type": "grande",
         "capacity_kg": 12000,
-        "empty_weight_kg": 13500,
         "fuel_empty_l_km": 0.45,
         "fuel_increase_l_km_per_kg": 3e-05,
         "fixed_dispatch_cost_mxn": 1600,
         "crew_cost_per_hour_mxn": 300
       }
     ],
-    "fleet_rationale": "Tres tamaños de camión recolector. El consumo vacío ronda 0.30-0.45 L/km y aumenta 0.03 L/km por cada tonelada de carga; la tripulación es de un conductor y dos ayudantes.",
+    "fleet_rationale": "Tres tamaños de camión recolector. El consumo vacío ronda 0.30-0.45 L/km y aumenta 0.03 L/km por cada tonelada de carga; la tripulación es de un conductor y dos ayudantes. El peso en vacío no se captura: el consumo ya se modela con consumo en vacío y aumento por kg de carga.",
     "general_costs": {
       "fuel_price_mxn_l": 26.0,
       "service_time_fixed_min": 3,
@@ -3449,7 +3902,24 @@
           "hours": 4.93
         }
       ],
-      "conclusion": "Salir a las 9:00 suele ser más rápido porque evita la hora pico, pero las rutas largas se acercan al cierre de las 14:00. Eso obliga a elegir entre salir antes con tráfico, acortar la ruta o enviar otro camión, lo que conecta la hora de salida con los camiones enviados y el costo fijo."
+      "conclusion": "Salir a las 9:00 suele ser más rápido porque evita la hora pico, pero las rutas largas se acercan al cierre de las 14:00. Eso obliga a elegir entre salir antes con tráfico, acortar la ruta o enviar otro camión, lo que conecta la hora de salida con los camiones enviados y el costo fijo.",
+      "note_v2_3": "La hora de salida ya no se busca con operadores genéticos: el decodificador prueba todas las salidas permitidas para cada ruta y elige la de menor duración que regrese a tiempo."
+    },
+    "zone": {
+      "status": "acordado",
+      "name": "Suchiapa, Chiapas, México",
+      "margin": "El extracto de OpenStreetMap incluye un margen alrededor del municipio, para depósitos fuera del centro y vías de acceso. El tamaño exacto del margen se define al preparar Valhalla (F4).",
+      "why_small": "Un mapa pequeño hace que Valhalla cargue y responda rápido; a cambio, las rutas son cortas.",
+      "demo_scenario_guidance": {
+        "status": "valor_de_ejemplo",
+        "goal": "Que el cierre de la jornada apriete; si las rutas son cortas, la hora de salida deja de importar (RA-22).",
+        "levers": [
+          "Más puntos de recolección (del orden de 30 a 40).",
+          "Más basura por punto, de modo que se necesiten varios camiones y los grandes salgan casi llenos."
+        ],
+        "reference_calculation": "Un camión grande lleno (12,000 kg) con 30 puntos pasa 3 min x 30 + 0.01 min/kg x 12,000 = 210 min (3.5 h) solo en servicio.",
+        "check": "Calibrar en F7 con la prueba de ruta larga: salir a las 9:00 debe incumplir el cierre en al menos una ruta."
+      }
     }
   },
   "knowledge_base": {
@@ -3467,7 +3937,7 @@
       },
       {
         "id": "BC-H03",
-        "statement": "Cada camión disponible tiene capacidad, peso en vacío, consumo de combustible, costo fijo de envío y costo por hora de tripulación.",
+        "statement": "Cada camión disponible tiene capacidad, consumo de combustible (en vacío y aumento por kg de carga), costo fijo de envío y costo por hora de tripulación.",
         "node": "vehiculo"
       },
       {
@@ -3507,7 +3977,7 @@
       },
       {
         "id": "BC-H11",
-        "statement": "Los camiones pueden salir entre las 6:00 y las 9:00, cada 15 minutos, y deben regresar antes de las 14:00.",
+        "statement": "Los camiones pueden salir dentro de la ventana de salida (por defecto de 6:00 a 9:00, cada 15 minutos) y deben regresar a más tardar a la hora de cierre (por defecto 14:00); los tres valores se configuran.",
         "node": "jornada"
       },
       {
@@ -3519,6 +3989,11 @@
         "id": "BC-H13",
         "statement": "El diésel cuesta 26 pesos por litro y cada camión tiene un costo fijo de envío y un costo por hora de tripulación.",
         "node": "parametros_costo"
+      },
+      {
+        "id": "BC-H14",
+        "statement": "La zona de trabajo es Suchiapa, Chiapas, con un margen alrededor; el depósito y los puntos se eligen dentro de la cobertura cargada en Valhalla.",
+        "node": "zona_suchiapa"
       }
     ],
     "rules": [
@@ -3574,7 +4049,7 @@
       },
       {
         "id": "BC-R11",
-        "statement": "Si un punto no se puede visitar ida y vuelta dentro de la jornada ni en el mejor caso de tráfico, entonces el escenario no se puede resolver.",
+        "statement": "Si un punto no se puede visitar ida y vuelta (incluido su servicio) con ninguna salida permitida regresando a más tardar al cierre, entonces el escenario no se puede resolver. Por FIFO basta probar la salida más temprana.",
         "node": "validacion_jornada"
       },
       {
@@ -3601,24 +4076,49 @@
         "id": "BC-R16",
         "statement": "Si una solución no se puede reparar, entonces su calificación empeora según cuánto se pasa de la capacidad y de la hora de cierre.",
         "node": "penalizacion"
+      },
+      {
+        "id": "BC-R17",
+        "statement": "Si una ruta está definida, entonces su hora de salida es la de menor duración entre las salidas permitidas que regresan a más tardar al cierre; en empate, la más temprana. Si ninguna regresa a tiempo, se usa la más temprana y la solución queda con retraso.",
+        "node": "decodificador_hora_salida"
+      },
+      {
+        "id": "BC-R18",
+        "statement": "Si un camión sale de un punto, entonces lleva la basura recogida hasta ese punto inclusive; el tramo de regreso al depósito lleva toda la carga de la ruta.",
+        "node": "carga_por_tramo"
+      },
+      {
+        "id": "BC-R19",
+        "statement": "Si dos soluciones tienen las mismas rutas (mismos puntos en el mismo orden) hechas por camiones equivalentes, sin importar el orden de los bloques, entonces son la misma. Dos camiones son equivalentes si tienen la misma capacidad, el mismo consumo en vacío y por kg, el mismo costo fijo y el mismo costo por hora; el tipo o el identificador no cuentan.",
+        "node": "forma_canonica_solucion"
+      },
+      {
+        "id": "BC-R20",
+        "statement": "Si el escenario no pasa las validaciones previas, entonces se informa «escenario imposible» con el motivo y no se optimiza; si el algoritmo termina sin solución válida, se informa «no se encontró solución válida» sin afirmar que no exista.",
+        "node": "error_sin_solucion_valida"
+      },
+      {
+        "id": "BC-R21",
+        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Se baja por la lista de soluciones factibles ordenada por aptitud y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
+        "node": "forma_canonica_solucion"
       }
     ]
   },
   "genetic_algorithm": {
-    "role": "Optimizar conjuntamente qué camiones se envían, su hora de salida, la asignación de puntos y el orden de visita.",
+    "role": "Optimizar conjuntamente qué camiones se envían, la asignación de puntos y el orden de visita; la hora de salida de cada ruta la calcula el decodificador.",
     "individual_encoding": {
-      "type": "Lista de bloques, uno por camión enviado, con identificador del camión, hora de salida y secuencia de puntos.",
-      "example": "V2@06:30:[P03, P01] | V5@07:15:[P02, P05, P04]",
-      "meaning": "Cada bloque es un recorrido; el depósito se agrega implícitamente al inicio y al final. Los camiones ausentes no se envían.",
+      "type": "Lista de bloques, uno por camión enviado, con identificador del camión y secuencia de puntos. La hora de salida no es un gen: la calcula el decodificador al evaluar y queda como dato derivado del individuo evaluado.",
+      "example": "V2:[P03, P01] | V5:[P02, P05, P04]",
+      "meaning": "Cada bloque es un recorrido; el depósito se agrega implícitamente al inicio y al final. Los camiones ausentes no se envían. La hora de salida de cada bloque se calcula al evaluar.",
       "invariants": [
         "Cada punto aparece exactamente una vez.",
         "Cada camión aparece como máximo en un bloque.",
         "Ningún bloque está vacío.",
         "Ninguna ruta excede la capacidad de su camión.",
-        "La hora de salida está en la ventana y en un paso válido.",
-        "El regreso estimado es anterior al cierre de la jornada."
+        "La hora de salida (derivada) está en la ventana y en un paso válido; se garantiza por construcción.",
+        "El regreso estimado es a más tardar a la hora de cierre."
       ],
-      "status": "Codificación acordada; operadores definidos; implementación y pruebas pendientes."
+      "status": "Codificación acordada (v2.3: sin hora de salida como gen); operadores definidos; implementación y pruebas pendientes."
     },
     "population_parameters_as_inputs": [
       "population_size",
@@ -3629,22 +4129,22 @@
       "w_costo",
       "w_distancia"
     ],
-    "initialization": "200 soluciones: el 20 % (40) se construye con la heurística del vecino más cercano, variando el orden de los camiones, el primer punto y la hora de salida para que no salgan iguales; el 80 % (160) se genera al azar: se revuelven los puntos, se reparten llenando camiones elegidos al azar sin pasar su capacidad y se asigna una hora al azar dentro de la ventana.",
-    "evaluation": "Simulación del recorrido en el tiempo: desde la hora de salida se suman tramos con tráfico por franja y tiempos de servicio; se obtienen tiempo, costo, distancia y hora de regreso; se calcula F(S) y A(S).",
+    "initialization": "200 soluciones (tamaño configurable): el 20 % se construye con la heurística del vecino más cercano, variando el orden de los camiones y el primer punto para que no salgan iguales; el 80 % se genera al azar: se revuelven los puntos y se reparten llenando camiones elegidos al azar sin pasar su capacidad. Los puntos que no caben en ningún camión elegido van a la ruta con más espacio libre y se dejan a la reparación. La hora de salida no se asigna: la calcula el decodificador.",
+    "evaluation": "Para cada ruta, el decodificador elige la hora de salida; con ella se simula el recorrido en el tiempo (tramos con tráfico por franja más tiempos de servicio); se obtienen tiempo, costo, distancia y hora de regreso; se calcula F(S) y A(S).",
     "operators": {
       "selection": "Torneo de 3: se toman 3 soluciones al azar de la población y gana la mejor según la regla de factibilidad. Se repite para cada padre.",
-      "crossover": "Cruza por rutas: el hijo copia al padre A y recibe una ruta completa del padre B con su camión y su hora de salida. Los puntos de esa ruta se quitan de donde estaban en el hijo; si el camión ya tenía otra ruta en el hijo, esa ruta se reemplaza y sus puntos sobrantes se reinsertan. Cada punto pendiente se reinserta donde menos aumente la distancia, en una ruta con capacidad libre. Se generan dos hijos intercambiando el papel de los padres.",
+      "crossover": "Cruza por rutas: el hijo copia al padre A y recibe una ruta completa del padre B con su camión. Los puntos de esa ruta se quitan de donde estaban en el hijo; si el camión ya tenía otra ruta en el hijo, esa ruta se reemplaza y sus puntos sobrantes se reinsertan. Cada punto pendiente se reinserta donde menos aumente la distancia, en una ruta con capacidad libre. Si no cabe en ninguna, se envía el camión libre más grande; si no queda ninguno, va a la ruta con más espacio libre y se deja a la reparación. Se generan dos hijos intercambiando el papel de los padres.",
       "crossover_steps": [
         "Copiar al padre A.",
-        "Elegir al azar una ruta del padre B con su camión y su hora.",
+        "Elegir al azar una ruta del padre B con su camión.",
         "Quitar del hijo los puntos de esa ruta.",
         "Si el camión ya tiene ruta en el hijo, reemplazarla y mandar sus puntos restantes a la lista de pendientes.",
         "Insertar la ruta de B.",
-        "Reinsertar cada punto pendiente en la posición de menor aumento de distancia (matriz estática) en una ruta con capacidad libre; si no cabe en ninguna, enviar un camión disponible con hora al azar dentro de la ventana.",
+        "Reinsertar cada punto pendiente en la posición de menor aumento de distancia (matriz estática) en una ruta con capacidad libre; si no cabe en ninguna, enviar el camión libre más grande; si no queda ninguno, ponerlo en la ruta con más espacio libre.",
         "Quitar rutas vacías: su camión pasa a no enviado.",
-        "Reparar y evaluar."
+        "Reparar y evaluar (el decodificador calcula las horas de salida)."
       ],
-      "mutation": "Con probabilidad 0.20 por solución se aplica uno de cinco tipos elegido al azar con igual probabilidad. El intercambio es el operador del material de clase; los demás permiten cambiar la hora de salida y los camiones enviados.",
+      "mutation": "Con probabilidad 0.20 por solución se aplica uno de cuatro tipos elegido al azar con igual probabilidad. El intercambio es el operador del material de clase; los demás reordenan, mueven puntos y cambian los camiones enviados. La hora de salida no se muta porque la calcula el decodificador.",
       "mutation_types": [
         {
           "id": "M1",
@@ -3663,26 +4163,24 @@
         },
         {
           "id": "M4",
-          "nombre": "Cambio de hora",
-          "detalle": "Adelanta o atrasa 15 minutos la hora de salida de un camión, sin salir de la ventana 6:00-9:00."
-        },
-        {
-          "id": "M5",
           "nombre": "Enviar o retirar camión",
-          "detalle": "Retirar: un camión deja de salir y sus puntos se reinsertan en otras rutas. Enviar: un camión no enviado toma la segunda mitad de la ruta más larga, con hora al azar dentro de la ventana."
+          "detalle": "Se elige al azar entre retirar y enviar, entre las opciones que apliquen. Retirar: un camión deja de salir y sus puntos se reinsertan en otras rutas con la regla de la cruza; no aplica si solo hay un camión enviado. Enviar: un camión no enviado toma la segunda mitad de la ruta con más kilómetros; no aplica si no hay camiones libres o esa ruta tiene un solo punto."
         }
       ],
       "repair": {
-        "paso_1_capacidad": "Mientras un camión exceda su capacidad, se saca el punto que menos distancia ahorra al quitarlo y se reinserta en otra ruta con capacidad libre; si no hay, se envía el camión disponible más grande.",
-        "paso_2_jornada": "Si un camión regresa después de las 14:00, se adelanta su salida en pasos de 15 minutos hasta las 6:00; si aún no alcanza, se mueve su último punto a otra ruta y se repite.",
+        "paso_1_capacidad": "Mientras un camión exceda su capacidad, se saca el punto que menos distancia ahorra al quitarlo y se reinserta en otra ruta con capacidad libre; si no hay, se envía el camión libre más grande; si no queda ninguno, el punto va a la ruta con más espacio libre y se deja a la penalización.",
+        "paso_2_jornada": "Con las horas del decodificador, si aun con la salida más temprana un camión regresa después del cierre, se mueve su último punto a la ruta con capacidad libre donde menos aumente la distancia (si ninguna tiene espacio, se envía el camión libre más grande; si no queda ninguno, el punto se queda y se aplica la penalización) y se repite.",
         "limite": "Máximo 2 veces el número de puntos en movimientos por solución, para evitar ciclos.",
         "si_falla": "Se aplica la penalización."
       },
       "penalty": "F_pen = F + λ * V; V = suma(exceso_kg_i / C_i) + suma(retraso_min_i) / 60; λ = 10",
       "feasibility_rule": "Una solución válida siempre gana a una inválida; entre válidas gana la de menor F; entre inválidas, la de menor F penalizada.",
-      "pruning": "Se juntan padres e hijos, se eliminan las soluciones repetidas y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
+      "pruning": "Se juntan padres e hijos, se eliminan las soluciones repetidas (misma forma canónica) y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
       "elitism": "Queda garantizado por la poda: como se conservan las mejores de padres e hijos, la mejor solución encontrada nunca se pierde.",
-      "best_archive": "Mantener las mejores soluciones válidas y distintas de toda la ejecución para obtener las tres mejores."
+      "best_archive": "Mantener un conjunto mayor de las mejores soluciones válidas y distintas (forma canónica distinta) de toda la ejecución. Las tres mejores se eligen de ahí con BC-R21: la primera es la de mayor aptitud y cada una de las otras es la primera de la lista cuyo reparto de puntos difiere del de las ya elegidas.",
+      "mutation_type_selection": "Uniforme, 1/4 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro.",
+      "penalty_note": "Las soluciones penalizadas dominan la curva de peor aptitud y la hacen irregular; es esperado y se documenta.",
+      "canonical_form": "Dos soluciones son la misma si tienen las mismas secuencias de puntos hechas por camiones equivalentes (misma capacidad, consumo y costos), sin importar el orden de los bloques ni el identificador de los camiones. Las horas de salida se derivan de las rutas, por lo que no intervienen. Reparto: el conjunto de rutas vistas como grupos de puntos, sin orden; dos soluciones tienen el mismo reparto si sus grupos coinciden."
     },
     "generation_metrics": {
       "best_fitness": "Mejor aptitud combinada de la población.",
@@ -3701,17 +4199,34 @@
       "tournament_size": 3,
       "initial_heuristic_share": 0.2,
       "penalty_lambda": 10,
-      "stop_criterion": "número fijo de generaciones (500)"
+      "stop_criterion": "número fijo de generaciones (500)",
+      "note": "Valores por defecto; el usuario puede cambiarlos en la interfaz y el código no debe fijarlos."
     },
     "generation_cycle": [
       "Seleccionar 200 padres por torneo de 3.",
       "Formar parejas y cruzar con probabilidad 0.85; si no hay cruza, los hijos son copias de los padres.",
       "Mutar cada hijo con probabilidad 0.20.",
       "Reparar y evaluar cada hijo.",
-      "Registrar mejor, peor y promedio de aptitud de padres e hijos juntos (después de mutación y antes de poda).",
+      "Registrar mejor, peor y promedio de aptitud de padres e hijos juntos (después de mutación y antes de poda) y enviarlos al cliente por SSE.",
       "Actualizar el archivo de mejores soluciones válidas.",
       "Podar: quitar repetidas y conservar las 200 mejores."
-    ]
+    ],
+    "departure_decoder": {
+      "role": "Elegir la hora de salida de cada camión enviado una vez definida su ruta.",
+      "why_exact": "Los camiones no interactúan entre sí. La hora de salida de un camión solo cambia su propio tiempo, su pago de tripulación y su cierre; el combustible y la distancia no dependen de la hora. Menor duración significa a la vez menor tiempo y menor costo de tripulación.",
+      "steps": [
+        "Para una ruta fija, simular el recorrido con cada salida permitida en H (13 con los valores por defecto).",
+        "Descartar las salidas cuyo regreso supera la hora de cierre.",
+        "Elegir la de menor duración (hora de regreso menos hora de salida); en empate, la más temprana.",
+        "Si ninguna regresa a tiempo, usar la salida más temprana (por FIFO es la que regresa antes), calcular el retraso con ella y dejar la ruta marcada para la reparación o la penalización."
+      ],
+      "cost_note": "Hasta |H| simulaciones por camión en cada evaluación; se acepta por el tamaño pequeño de los escenarios.",
+      "status": "acordado; implementación y pruebas pendientes"
+    },
+    "normalization": {
+      "method": "Una sola solución determinista del vecino más cercano: camiones ordenados de mayor a menor capacidad, primer punto el más cercano al depósito, se pasa al siguiente camión cuando el próximo punto no cabe, y el sobrante va a la ruta con más espacio. La hora de salida la elige el decodificador.",
+      "rule": "T_ref, C_ref y D_ref son sus tiempo, costo y distancia; pueden venir de una solución infactible porque solo normalizan. Se calculan una vez por ejecución y no cambian entre generaciones."
+    }
   },
   "data_contract": {
     "inputs": {
@@ -3725,8 +4240,8 @@
       "vehicles": {
         "fields": [
           "vehicle_id",
+          "vehicle_type",
           "capacity_kg",
-          "empty_weight_kg",
           "fuel_empty_l_km",
           "fuel_increase_l_km_per_kg",
           "fixed_dispatch_cost_mxn",
@@ -3735,33 +4250,34 @@
         "count": "Variable.",
         "example": [
           {
+            "vehicle_id": "V1",
             "vehicle_type": "compacto",
             "capacity_kg": 5000,
-            "empty_weight_kg": 7000,
             "fuel_empty_l_km": 0.3,
             "fuel_increase_l_km_per_kg": 3e-05,
             "fixed_dispatch_cost_mxn": 900,
             "crew_cost_per_hour_mxn": 225
           },
           {
+            "vehicle_id": "V2",
             "vehicle_type": "mediano",
             "capacity_kg": 8000,
-            "empty_weight_kg": 10000,
             "fuel_empty_l_km": 0.38,
             "fuel_increase_l_km_per_kg": 3e-05,
             "fixed_dispatch_cost_mxn": 1200,
             "crew_cost_per_hour_mxn": 260
           },
           {
+            "vehicle_id": "V3",
             "vehicle_type": "grande",
             "capacity_kg": 12000,
-            "empty_weight_kg": 13500,
             "fuel_empty_l_km": 0.45,
             "fuel_increase_l_km_per_kg": 3e-05,
             "fixed_dispatch_cost_mxn": 1600,
             "crew_cost_per_hour_mxn": 300
           }
-        ]
+        ],
+        "notes": "vehicle_type es una etiqueta opcional. No se captura el peso en vacío. La interfaz permite agregar, editar, duplicar y eliminar camiones antes de ejecutar."
       },
       "collection_points": {
         "fields": [
@@ -3778,7 +4294,8 @@
           "generations",
           "crossover_probability",
           "mutation_probability"
-        ]
+        ],
+        "note": "Los valores por defecto (población 200, 500 generaciones) son configurables."
       },
       "objective_weights": {
         "fields": [
@@ -3806,7 +4323,8 @@
           "return_deadline": "14:00",
           "step_minutes": 15
         },
-        "example_status": "valor_generado"
+        "example_status": "valor_generado",
+        "note": "Los tres horarios y el paso son configurables; el código no debe fijar 6:00, 9:00, 14:00 ni 15 minutos."
       },
       "traffic_profile": {
         "fields": [
@@ -3856,7 +4374,11 @@
             "factor": 1.05
           }
         ],
-        "example_status": "valor_generado; día hábil; igual para toda la zona"
+        "example_status": "valor_generado; día hábil; igual para toda la zona",
+        "editable_fields": [
+          "factor"
+        ],
+        "structure_note": "Las franjas son fijas, contiguas y cubren de 00:00 a 24:00; la interfaz solo permite editar los factores (cada uno >= 1)."
       },
       "cost_parameters": {
         "fields": [
@@ -3869,6 +4391,31 @@
           "service_time_fixed_min": 3,
           "service_time_min_per_kg": 0.01
         }
+      },
+      "scenario_file": {
+        "status": "acordado",
+        "format": "JSON",
+        "actions": [
+          "Descargar la configuración actual.",
+          "Cargar un archivo y rellenar el formulario."
+        ],
+        "contains": [
+          "depósito",
+          "puntos con su demanda",
+          "vehículos",
+          "jornada",
+          "factores del perfil de tráfico",
+          "costos generales",
+          "pesos",
+          "parámetros del algoritmo genético",
+          "versión del formato"
+        ],
+        "excludes": [
+          "resultados",
+          "matrices de Valhalla"
+        ],
+        "on_load": "Se vuelve a validar y a pedir las matrices a Valhalla; el algoritmo se ejecuta de nuevo.",
+        "validation": "Rechazar archivos con campos faltantes o de otra versión, con un mensaje claro."
       }
     },
     "intermediate_data": {
@@ -3881,23 +4428,41 @@
         "calculation_timing": "Una vez por escenario antes de la ejecución del algoritmo genético; el tráfico se aplica después."
       },
       "route_geometry": "Geometría vial recuperada para dibujar los recorridos de los individuos presentados.",
-      "normalization_references": "T_ref, C_ref y D_ref calculados una vez por ejecución."
+      "normalization_references": "T_ref, C_ref y D_ref: métricas de una solución determinista del vecino más cercano, calculadas una vez por ejecución."
     },
     "outputs": {
-      "top_three_individuals": "Tres mejores soluciones factibles y distintas, ordenadas por aptitud combinada.",
-      "per_vehicle_route": "Camión, hora de salida, hora de regreso, puntos y orden de visita, carga, capacidad, tiempo, costo y distancia de cada camión enviado.",
+      "top_three_individuals": "Hasta tres mejores soluciones factibles, con un reparto de puntos distinto entre sí (BC-R21), ordenadas por aptitud combinada.",
+      "per_vehicle_route": "Camión, hora de salida, hora de regreso, puntos y orden de visita con su hora de llegada, carga, capacidad, tiempo, costo y distancia de cada camión enviado.",
       "interactive_map": "Mapa con depósito, puntos y geometrías de rutas diferenciadas.",
       "fitness_evolution_chart": "Curvas de mejor, peor y promedio de aptitud combinada por generación.",
       "comparison_table": "Comparación de los tres mejores individuos y sus métricas.",
-      "fleet_totals": "Tiempo total (min), costo total (MXN), distancia total (km) y número de camiones enviados."
+      "comparison_charts": "Gráficas de barras que comparan las soluciones en tiempo total, costo total y distancia total.",
+      "chart_download": "Las gráficas de la interfaz (evolución de aptitud y comparación) se pueden descargar como imagen PNG.",
+      "route_animation": "Al terminar el algoritmo, los camiones de la solución elegida recorren sus rutas en el mapa con un reloj de la jornada; se puede repetir. No hay animación mientras el algoritmo corre.",
+      "fleet_totals": "Tiempo total (min), costo total (MXN), distancia total (km) y número de camiones enviados.",
+      "progress_stream": {
+        "channel": "SSE (eventos enviados por el servidor)",
+        "events": {
+          "fase": "validando | calculando_matriz | optimizando | obteniendo_geometrias",
+          "progreso": "generacion, total_generaciones, aptitud_mejor, aptitud_peor, aptitud_promedio y, opcional, tiempo, costo y distancia del mejor",
+          "terminado": "estado: con_solucion | sin_solucion_valida",
+          "error": "tipo: escenario_imposible | servicio_no_disponible, con el motivo"
+        },
+        "note": "Sin botón de cancelar. Los eventos de progreso alimentan la gráfica de aptitud mientras corre el algoritmo."
+      }
     }
   },
   "architecture": {
     "components": [
       {
         "name": "Interfaz de captura y mapa",
-        "technology": "Leaflet",
-        "responsibility": "Permitir seleccionar depósito y puntos, registrar demandas y mostrar rutas."
+        "technology": "HTML y JavaScript simple (sin framework ni compilación), Leaflet para el mapa y Chart.js para las gráficas",
+        "responsibility": "Permitir seleccionar depósito y puntos, registrar demandas y flota (con duplicar camión), guardar y cargar la configuración, mostrar el progreso, las rutas y las gráficas."
+      },
+      {
+        "name": "API del backend",
+        "technology": "FastAPI (Python)",
+        "responsibility": "Servir la interfaz, validar el escenario, lanzar la ejecución y enviar el progreso por SSE; mantiene la ejecución en memoria."
       },
       {
         "name": "Datos cartográficos",
@@ -3922,33 +4487,110 @@
     ],
     "workflow": [
       "El usuario selecciona el depósito y registra puntos sobre el mapa con su demanda.",
-      "El usuario registra los vehículos con capacidad, consumo y costos.",
-      "El usuario define la jornada, el perfil de tráfico, los costos generales y los pesos de los objetivos.",
+      "El usuario registra los vehículos camión por camión; puede duplicar uno existente.",
+      "El usuario define la jornada, los factores del perfil de tráfico, los costos generales y los pesos de los objetivos.",
       "El usuario configura los parámetros del algoritmo genético.",
-      "El sistema valida coordenadas, demandas, capacidades, jornada, perfil de tráfico, pesos y conectividad vial.",
+      "Opcional: guarda la configuración como archivo JSON o carga una guardada.",
+      "El sistema valida coordenadas, demandas, capacidades, jornada, perfil de tráfico, pesos y conectividad vial. Si algo falla informa «escenario imposible» con el motivo y no continúa.",
       "Valhalla calcula las matrices de distancia y tiempo base con criterio basado en distancia.",
-      "Python calcula las referencias de normalización y ejecuta el algoritmo genético simulando cada recorrido con tráfico.",
-      "El sistema selecciona los tres mejores individuos factibles del archivo de mejores.",
-      "Valhalla proporciona geometrías de rutas y Leaflet las muestra en el mapa.",
+      "Python calcula las referencias de normalización con la solución del vecino más cercano y ejecuta el algoritmo genético; en cada generación envía el progreso por SSE.",
+      "El sistema selecciona del archivo de mejores las tres mejores soluciones factibles con rutas diferentes. Si no hay ninguna informa «no se encontró solución válida».",
+      "Valhalla proporciona geometrías de rutas con las mismas opciones de la matriz y Leaflet las muestra en el mapa.",
       "El sistema presenta tablas comparativas con tiempo, costo y distancia, y la evolución de aptitud."
     ],
-    "external_services_note": "La visualización de tiles, la cobertura cartográfica y el servicio de ruteo son dependencias distintas. Los servicios públicos pueden tener límites de uso y disponibilidad; se debe permitir configurar proveedores o desplegar servicios propios si la demostración lo requiere."
+    "external_services_note": "La visualización de tiles, la cobertura cartográfica y el servicio de ruteo son dependencias distintas. Los servicios públicos pueden tener límites de uso y disponibilidad; se debe permitir configurar proveedores o desplegar servicios propios si la demostración lo requiere. La zona cargada es Suchiapa, Chiapas, con margen alrededor; se prevé desplegar Valhalla propio con Docker, de modo que los límites de matriz se pueden ajustar en su configuración.",
+    "interface": {
+      "status": "acordado",
+      "stack": "FastAPI sirve una página HTML con JavaScript simple, Leaflet y Chart.js. Sin React ni herramientas de compilación.",
+      "progress": "SSE desde FastAPI; la gráfica de aptitud se actualiza en vivo; sin botón de cancelar.",
+      "error_states": {
+        "escenario_imposible": "Fallaron las validaciones previas; se dice cuál y qué corregir.",
+        "sin_solucion_valida": "El algoritmo terminó sin solución válida; se sugiere agregar camiones o bajar la carga, sin afirmar que no exista solución.",
+        "servicio_no_disponible": "Valhalla o el mapa no responden; se informa y no se inventan distancias ni rutas."
+      },
+      "save_load": "Descargar y cargar la configuración como archivo JSON; no se guardan resultados.",
+      "fleet_form": "Camión por camión con botón de duplicar; duplicar solo copia datos en el formulario antes de ejecutar.",
+      "skills_ui": "En la fase de interfaz son obligatorias las skills ui-ux-pro-max, impeccable, animate e improve-animations.",
+      "visual_direction": {
+        "status": "acordado",
+        "date": "2026-11-26",
+        "name": "Cristal + camiones isométricos",
+        "figma": "https://www.figma.com/design/wKo4YY7ojVWUc3SnUS6O9q/SIRUGA (página «SIRUGA · Vistas»; las capturas están en docs/diseno/)",
+        "base": "Minimal claro. El mapa ocupa toda la pantalla; barra superior, panel y gráfica flotan como vidrio esmerilado (blanco 60 %, desenfoque de fondo 28 px, borde blanco 90 %, sombra suave).",
+        "palette": {
+          "tinta": "#0F0F0F",
+          "lima": "#C7FF2E",
+          "grafito": "#2E2E2E",
+          "blanco": "#FFFFFF",
+          "gris": "#808080",
+          "texto_secundario": "#4D4D4D",
+          "tarjeta": "#F2F2EE",
+          "fondo_ilustracion": "#E8E8E3"
+        },
+        "color_rules": "Lima solo como relleno con texto negro (acción, selección, ruta principal); nunca texto lima sobre fondo claro. Texto secundario #4D4D4D (contraste >= 4.5:1).",
+        "typography": "Geist para toda la interfaz; Geist Mono solo para horas, kilos, kilómetros y montos. Clash Display no está disponible en Figma; opcional en títulos si se instala desde Fontshare.",
+        "cards": "Tarjetas de camión con radio 20, relleno #F2F2EE y una ilustración isométrica del camión (lima y negro) en un recuadro #E8E8E3 de 64 x 56; el tamaño del camión es proporcional a su capacidad.",
+        "map": "Rutas de 5 px con borde de 10 px; ruta 1 lima con borde negro, ruta 2 negra con borde blanco, ruta 3 gris punteada; paradas de 12 px; etiqueta con el id del camión sobre cada ruta. Las rutas no dependen solo del color (punteado y etiquetas).",
+        "discarded": [
+          "Asfalto (oscuro + neumorfismo)",
+          "Maqueta (bloques claros + isometría) salvo sus tarjetas de camión"
+        ]
+      },
+      "views_designed": {
+        "status": "acordado",
+        "date": "2026-11-29",
+        "source": "docs/diseno/*.png y Figma (página «SIRUGA · Vistas»)",
+        "views": [
+          "01 Escenario: captura de depósito y puntos con demanda; lista de puntos.",
+          "02 Flota y jornada: camiones uno por uno con duplicar; jornada; 8 franjas fijas de tráfico con factor editable; costos generales (diésel, servicio por punto y por kg).",
+          "03 Algoritmo: parámetros, pesos que suman 1 y revisión previa (POST /api/validar).",
+          "04 Ejecución en vivo: fases, porcentaje, cifras del mejor por SSE y gráfica de aptitud; sin cancelar; sin rutas en el mapa hasta terminar.",
+          "05 Resultados: selector de las 3 soluciones, totales, tarjetas de camión, gráfica de aptitud.",
+          "06 Comparar soluciones: tabla de las 3 con el mejor valor resaltado.",
+          "07 Error escenario imposible: lista de problemas con acción para corregir.",
+          "08 Error sin solución válida: violación y sugerencias; el mapa muestra la mejor solución no válida."
+        ],
+        "pending_design": "servicio_no_disponible (Valhalla caído) reutiliza el diálogo de 08.",
+        "map_during_execution": "No se dibujan rutas mientras corre el algoritmo: la geometría se obtiene de Valhalla al final (fase obteniendo_geometrias), para las 3 soluciones y para la mejor no válida.",
+        "contract": "ai/contrato.md fija la forma JSON de escenario, matrices, resultado, eventos SSE y endpoints."
+      }
+    },
+    "api_sketch": {
+      "status": "decision_propuesta",
+      "note": "Boceto mínimo; los nombres pueden ajustarse en F5.",
+      "endpoints": [
+        "GET /api/ejemplo: valores de referencia (flota, perfil, costos, jornada, pesos).",
+        "POST /api/validar: valida el escenario y devuelve los errores si es imposible.",
+        "POST /api/ejecuciones: valida, pide matrices, inicia el algoritmo en segundo plano y devuelve el id.",
+        "GET /api/ejecuciones/{id}/eventos: flujo SSE de fase y progreso.",
+        "GET /api/ejecuciones/{id}/resultado: tres mejores, tablas y geometrías."
+      ],
+      "persistence": "Guardar y cargar la configuración ocurre en el navegador (descarga y selección de archivo); no requiere endpoint."
+    },
+    "work_split": {
+      "status": "acordado",
+      "date": "2026-11-29",
+      "note": "Método secuencial con ai/handoff: Tarea 01 (sistema: contrato, Valhalla, API en modo demo, 8 vistas, escenario de demostración) la hace Claude Code con ai/handoff/siguiente.md; se valida reporte.md y visualmente; luego Tarea 02 (algoritmo F1–F3 más integración y calibración TD-22) desde ai/handoff/proximas/02-algoritmo.md la hace el compañero con el prompt universal. El grafo y ai/contrato.md solo se editan desde el chat de diseño de Brian."
+    }
   },
   "scope": {
-    "version": "2.1",
+    "version": "2.3",
     "included": [
-      "Una zona urbana configurable por escenario.",
+      "Una zona urbana: Suchiapa, Chiapas, con un margen alrededor; el usuario elige el depósito y los puntos dentro de ella.",
       "Un centro de operaciones, que también es el lugar de descarga.",
       "Cantidad variable de vehículos; el agente decide cuáles se envían.",
       "Capacidades, consumos y costos heterogéneos por vehículo.",
-      "Hora de salida por vehículo entre 6:00 y 9:00 en pasos de 15 minutos.",
+      "Hora de salida por vehículo dentro de la ventana de salida (por defecto 6:00 a 9:00 en pasos de 15 minutos), calculada por el sistema para cada ruta.",
       "Tráfico por franja horaria mediante un perfil generado de día hábil.",
       "Cantidad variable de puntos de recolección con demanda conocida en kg y tiempo de servicio.",
       "Mapa geográfico real y red vial disponible.",
       "Matrices de distancia y tiempo base.",
       "Un recorrido por vehículo enviado dentro de la jornada.",
       "Minimización de tiempo de recorrido, costo de operación y distancia total mediante suma ponderada.",
-      "Presentación de tres mejores individuos factibles y curvas de aptitud."
+      "Presentación de tres mejores individuos factibles, con rutas diferentes, y curvas de aptitud.",
+      "Captura de la flota camión por camión, con opción de duplicar la configuración de un camión (solo antes de ejecutar).",
+      "Guardar y cargar la configuración del escenario como archivo JSON.",
+      "Progreso de la ejecución en vivo (generación, mejor, peor y promedio de aptitud) mediante SSE."
     ],
     "assumptions": [
       "La estructura de la red vial es estática; solo la velocidad cambia por franja horaria.",
@@ -3965,7 +4607,8 @@
       "Los camiones no esperan voluntariamente; solo se detienen para dar servicio.",
       "Precios y tarifas constantes durante la jornada.",
       "Todos los escenarios representan un día hábil.",
-      "Los valores de tráfico, costos y tiempos de servicio son de referencia, no medidos."
+      "Los valores de tráfico, costos y tiempos de servicio son de referencia, no medidos.",
+      "Un solo usuario ejecuta a la vez (demostración); el escenario y la ejecución viven en memoria."
     ],
     "excluded": [
       "Múltiples depósitos.",
@@ -3983,7 +4626,11 @@
       "Base de datos persistente.",
       "Escenarios predefinidos obligatorios o terreno vial aleatorio.",
       "Perfil de tráfico de fin de semana o días festivos.",
-      "Tráfico distinto por tipo de calle."
+      "Tráfico distinto por tipo de calle.",
+      "Cancelar una ejecución en curso.",
+      "Guardar y volver a mostrar resultados de ejecuciones anteriores (solo se guarda la configuración).",
+      "Seguimiento de camiones en ruta o envío de camiones durante la jornada.",
+      "Zonas distintas a la cargada en Valhalla (Suchiapa)."
     ],
     "changes_from_v1": {
       "removed_from_excluded": [
@@ -4002,6 +4649,20 @@
         "Un recorrido por vehículo.",
         "Minimización de kilómetros totales.",
         "Presentación de tres mejores individuos factibles y curvas de aptitud."
+      ]
+    },
+    "changes_from_v2_2": {
+      "summary": "Decisiones del 26 de noviembre de 2026; no se amplía el alcance funcional: se simplifican la hora de salida, la interfaz y la zona.",
+      "removed": [
+        "Peso en vacío como dato de entrada.",
+        "Mutación de cambio de hora.",
+        "Hora de salida como gen del individuo."
+      ],
+      "added": [
+        "Zona de Suchiapa.",
+        "Progreso por SSE.",
+        "Guardar y cargar la configuración.",
+        "Duplicar camión en el formulario de flota."
       ]
     }
   },
@@ -4042,17 +4703,17 @@
       {
         "id": "TD-06",
         "topic": "Operadores genéticos que preserven todos los puntos",
-        "status": "Diseño acordado (cruza por rutas y cinco mutaciones); implementación y pruebas pendientes."
+        "status": "Diseño acordado (cruza por rutas y cuatro mutaciones, con casos de borde definidos); implementación y pruebas pendientes."
       },
       {
         "id": "TD-07",
         "topic": "Reparación o preservación de capacidades y jornada",
-        "status": "Diseño acordado (reparar capacidad, luego jornada, luego penalizar); implementación y pruebas pendientes."
+        "status": "Diseño acordado (reparar capacidad, luego jornada moviendo el último punto, luego penalizar); implementación y pruebas pendientes."
       },
       {
         "id": "TD-08",
         "topic": "Distinguir escenarios imposibles de fallos heurísticos",
-        "status": "Protocolo pendiente; las condiciones de demanda total y de jornada son solo filtros necesarios."
+        "status": "Resuelto en diseño: dos mensajes distintos (escenario imposible y no se encontró solución válida); implementación pendiente."
       },
       {
         "id": "TD-09",
@@ -4087,7 +4748,7 @@
       {
         "id": "TD-16",
         "topic": "Cálculo fijo de las referencias de normalización",
-        "status": "Diseño pendiente."
+        "status": "Resuelto en diseño: referencias de una solución determinista del vecino más cercano; implementación pendiente."
       },
       {
         "id": "TD-17",
@@ -4102,7 +4763,22 @@
       {
         "id": "TD-19",
         "topic": "Límite de ubicaciones por matriz en la instancia de Valhalla",
-        "status": "Límite por confirmar."
+        "status": "Límite por confirmar en F4; con unos 40 puntos la matriz es de unos 41 x 41 y se puede ajustar en el Valhalla propio."
+      },
+      {
+        "id": "TD-20",
+        "topic": "El mapa debe dibujar el mismo camino que se evaluó",
+        "status": "Mismas opciones de Valhalla para matriz y geometría; prueba pendiente."
+      },
+      {
+        "id": "TD-21",
+        "topic": "Extracto de OpenStreetMap de Suchiapa con margen para Valhalla",
+        "status": "Pendiente en F4."
+      },
+      {
+        "id": "TD-22",
+        "topic": "Calibrar el escenario de demostración para que el cierre apriete",
+        "status": "Pendiente en F7."
       }
     ],
     "acceptance_tests": [
@@ -4111,7 +4787,7 @@
       "Rechazar o corregir ubicaciones sin conexión vial.",
       "Comprobar que ningún vehículo exceda su capacidad.",
       "Comprobar que cada punto aparezca exactamente una vez después de cada operador genético.",
-      "Comprobar que los tres resultados presentados sean factibles y estén ordenados por distancia total.",
+      "Comprobar que los tres resultados presentados sean factibles, tengan rutas diferentes y estén ordenados por aptitud combinada.",
       "Comprobar la medición de mejor, peor y promedio de aptitud después de mutación y antes de poda.",
       "Simular la indisponibilidad de Valhalla y verificar que no se inventen distancias ni rutas.",
       "Verificar que la misma ruta tarda más en hora pico y mide lo mismo.",
@@ -4120,10 +4796,17 @@
       "Verificar el costo contra un caso pequeño calculado a mano.",
       "Verificar que no existan camiones enviados sin ruta ni camiones no enviados con ruta.",
       "Verificar que al favorecer un objetivo con su peso la solución mejore en ese objetivo.",
-      "Verificar con una ruta larga que salir a las 9:00 hace incumplir el cierre y que el agente adelanta la salida o envía otro camión.",
+      "Verificar con una ruta larga que salir a las 9:00 haría incumplir el cierre y que el decodificador elige otra salida que regrese a tiempo (o, si ninguna sirve, que la reparación acorta la ruta o envía otro camión).",
       "Verificar que después de cada cruza ningún camión aparezca en dos rutas.",
       "Verificar que la reparación termina siempre (límite de movimientos) y que una solución penalizada nunca entra al archivo de mejores.",
-      "Verificar que M4 nunca saca la hora de la ventana y que M5 nunca deja puntos sin asignar."
+      "Verificar que M4 (enviar o retirar camión) nunca deja puntos sin asignar ni camiones sin ruta.",
+      "Verificar que el decodificador devuelve la salida de menor duración que regresa a tiempo, comparándolo con probar las 13 salidas una por una.",
+      "Verificar que la validación previa acepta regresar exactamente a las 14:00 y rechaza el punto que no se puede visitar con ninguna salida.",
+      "Verificar que el perfil de tráfico cubre de 00:00 a 24:00 sin huecos y que la interfaz solo deja editar factores.",
+      "Verificar que el progreso por SSE llega generación por generación y que la gráfica se actualiza.",
+      "Verificar que guardar y cargar la configuración devuelve el mismo escenario.",
+      "Verificar que la distancia dibujada en el mapa coincide con la de la matriz.",
+      "Verificar que la interfaz distingue «escenario imposible» de «no se encontró solución válida»."
     ]
   },
   "adversarial_review": {
@@ -4183,7 +4866,7 @@
         "severity": "alta",
         "finding": "OpenStreetMap y Valhalla no proporcionan tráfico por hora; el objetivo de tiempo no tiene fuente de datos.",
         "correction": "El perfil de tráfico es una entrada calibrable; se registraron límite y deuda técnica.",
-        "state": "pendiente de datos"
+        "state": "resuelto con valores generados (TD-14)"
       },
       {
         "id": "RA-07",
@@ -4204,7 +4887,7 @@
         "severity": "media",
         "finding": "El costo no tenía componentes ni datos: faltaban precio del combustible, consumo y costos por camión.",
         "correction": "Se definieron costo fijo, combustible según distancia y carga, y tripulación, con sus entradas.",
-        "state": "corregido; valores pendientes"
+        "state": "corregido; valores generados (TD-18)"
       },
       {
         "id": "RA-10",
@@ -4273,8 +4956,8 @@
         "id": "RA-19",
         "severity": "baja",
         "finding": "Agregar hora y camiones enviados amplía mucho el espacio de búsqueda.",
-        "correction": "Hora discretizada en pasos y población inicial con heurística.",
-        "state": "riesgo abierto"
+        "correction": "La hora ya no forma parte del espacio de búsqueda (la calcula el decodificador); población inicial con heurística.",
+        "state": "mitigado"
       },
       {
         "id": "RA-20",
@@ -4294,7 +4977,7 @@
         "id": "RA-22",
         "severity": "media",
         "finding": "Con la nueva ventana tiende a ganar la última salida, las 9:00. Si las rutas son cortas, la variable vuelve a ser casi trivial.",
-        "correction": "Las pruebas deben incluir escenarios con rutas largas que se acerquen al cierre.",
+        "correction": "Las pruebas deben incluir escenarios con rutas largas que se acerquen al cierre; el escenario de demostración de Suchiapa lleva más puntos y más basura para lograrlo.",
         "state": "riesgo abierto"
       },
       {
@@ -4338,6 +5021,118 @@
         "finding": "No estaba claro sobre qué población se mide la gráfica de aptitud.",
         "correction": "Se mide sobre padres e hijos juntos, después de mutación y antes de poda.",
         "state": "corregido"
+      },
+      {
+        "id": "RA-29",
+        "severity": "alta",
+        "finding": "La hora de salida se puede calcular exactamente por ruta; evolucionarla desperdicia búsqueda y puede dar tres mejores que solo cambian de hora.",
+        "correction": "Decodificador de hora de salida; se elimina la mutación de cambio de hora.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-30",
+        "severity": "media",
+        "finding": "Las referencias de normalización eran circulares (elegir la mejor solución exigía F, que necesita las referencias) y la heurística podía ser infactible.",
+        "correction": "Una sola solución determinista del vecino más cercano; sus métricas son las referencias.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-31",
+        "severity": "baja",
+        "finding": "El peso en vacío se pedía pero no se usaba.",
+        "correction": "Se quita del contrato de datos y de la interfaz.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-32",
+        "severity": "media",
+        "finding": "Operadores y reparación sin casos de borde (punto que no cabe, sin camiones libres, ruta más larga, reparación de jornada).",
+        "correction": "Reglas explícitas en cruza, M4, población inicial y reparación.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-33",
+        "severity": "media",
+        "finding": "El perfil de tráfico solo exigía cubrir la jornada, pero una solución infactible se simula más allá del cierre.",
+        "correction": "El perfil cubre 00:00 a 24:00 y solo se editan los factores.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-34",
+        "severity": "media",
+        "finding": "El mapa podía dibujar un camino distinto al evaluado por usar opciones de Valhalla distintas.",
+        "correction": "Mismas opciones para matriz y geometría, con prueba.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-35",
+        "severity": "baja",
+        "finding": "La carga acumulada de cada tramo no estaba definida.",
+        "correction": "Carga al salir de cada punto; el regreso lleva toda la carga.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-36",
+        "severity": "media",
+        "finding": "Sin forma canónica, la poda no detectaba repetidas y los tres mejores podían ser la misma solución.",
+        "correction": "Forma canónica: mismos camiones con las mismas rutas; los tres mejores con rutas diferentes.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-37",
+        "severity": "baja",
+        "finding": "Una prueba ordenaba los tres mejores por distancia total y el resto del grafo por aptitud.",
+        "correction": "Se ordena por aptitud combinada.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-38",
+        "severity": "baja",
+        "finding": "El «mejor caso de tráfico» de la validación previa era ambiguo.",
+        "correction": "Se prueban las salidas permitidas (por FIFO basta la más temprana) con servicio incluido; el cierre acepta las 14:00 exactas.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-39",
+        "severity": "media",
+        "finding": "Estados desactualizados y valores fijos en el texto (6:00, 9:00, 14:00, 15 minutos, 200) que son configurables.",
+        "correction": "Estados al día y valores marcados como configurables.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-40",
+        "severity": "media",
+        "finding": "Con Suchiapa las rutas son cortas y la hora de salida podría volverse irrelevante.",
+        "correction": "Escenario de demostración con más puntos y más basura; calibración en F7.",
+        "state": "mitigado; riesgo abierto hasta F7"
+      },
+      {
+        "id": "RA-41",
+        "severity": "baja",
+        "finding": "Una ejecución larga sin progreso parece una pantalla congelada.",
+        "correction": "Progreso en vivo por SSE.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-42",
+        "severity": "baja",
+        "finding": "Sin base de datos, recargar la página pierde el escenario capturado.",
+        "correction": "Guardar y cargar la configuración como archivo JSON.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-43",
+        "severity": "baja",
+        "finding": "Escenario imposible y falta de solución válida podían confundirse en la interfaz.",
+        "correction": "Dos mensajes distintos.",
+        "state": "corregido_v2_3"
+      },
+      {
+        "id": "RA-44",
+        "severity": "baja",
+        "finding": "El tiempo de servicio es igual en todas las soluciones y la curva de peor aptitud es irregular por las penalizadas.",
+        "correction": "Solo se documenta; no se cambia el diseño.",
+        "state": "documentado"
       }
     ],
     "decisions_to_confirm": [],
@@ -4380,7 +5175,7 @@
       },
       {
         "decision": "Mutación",
-        "answer": "Cinco tipos elegidos al azar, probabilidad 0.20 por solución."
+        "answer": "Cuatro tipos elegidos al azar (intercambio, inversión, reubicación, enviar o retirar camión), probabilidad 0.20 por solución."
       },
       {
         "decision": "Soluciones inválidas",
@@ -4396,9 +5191,42 @@
       },
       {
         "decision": "Población inicial",
-        "answer": "20 % heurística del vecino más cercano y 80 % al azar."
+        "answer": "20 % heurística del vecino más cercano y 80 % al azar; la hora de salida no se asigna."
+      },
+      {
+        "decision": "Hora de salida",
+        "answer": "La calcula un decodificador que prueba todas las salidas permitidas para cada ruta."
+      },
+      {
+        "decision": "Referencias de normalización",
+        "answer": "Métricas de una sola solución determinista del vecino más cercano."
+      },
+      {
+        "decision": "Peso en vacío",
+        "answer": "Se quita de la interfaz y del contrato de datos."
+      },
+      {
+        "decision": "Tecnología de la interfaz",
+        "answer": "FastAPI sirve HTML y JavaScript simple, con Leaflet y Chart.js; sin React."
+      },
+      {
+        "decision": "Progreso",
+        "answer": "SSE, sin botón de cancelar."
+      },
+      {
+        "decision": "Guardar escenarios",
+        "answer": "Solo la configuración, como archivo JSON; no se guardan resultados."
+      },
+      {
+        "decision": "Flota",
+        "answer": "Camión por camión con opción de duplicar en el formulario, antes de ejecutar."
+      },
+      {
+        "decision": "Zona",
+        "answer": "Suchiapa, Chiapas, con margen alrededor y un escenario de demostración con más puntos y más basura."
       }
-    ]
+    ],
+    "second_pass_date": "2026-11-26"
   },
   "academic_alignment": {
     "course": "Fundamentos de Inteligencia Artificial",
@@ -4421,7 +5249,7 @@
         "evolución de mejor, peor y promedio de aptitud"
       ]
     },
-    "format_note": "El formato solicita al menos tres variables a optimizar. En la versión 2.0 SIRUGA optimiza tres variables reales: tiempo de recorrido, costo y distancia total. Se combinan con una suma ponderada normalizada para usar una sola aptitud en el algoritmo genético. Debe confirmarse con el profesor que acepta la escalarización y explicarse que los tres objetivos están correlacionados."
+    "format_note": "El formato solicita al menos tres variables a optimizar. SIRUGA optimiza tres variables reales: tiempo de recorrido, costo y distancia total, combinadas con una suma ponderada normalizada para usar una sola aptitud (decisión cerrada en TD-12). En la entrega debe explicarse que los tres objetivos están correlacionados."
   },
   "references": [
     {

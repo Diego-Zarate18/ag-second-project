@@ -1,0 +1,68 @@
+/* Tokens de SIRUGA: variables de Figma («SIRUGA · Vistas», Componentes base 22:33). */
+
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  /* color/* */
+  --tinta: #0f0f0f;
+  --lima: #c7ff2e;
+  --grafito: #2e2e2e;
+  --blanco: #ffffff;
+  --tenue: #808080;
+  --secundario: #4d4d4d;
+  --tarjeta: #f2f2ee;
+  --soporte: #e8e8e3;
+  --ruta-gris: #6b6b6b;
+  --error: #b42318;
+  --error-fondo: #fee4e2;
+  --aviso: #93370d;
+  --aviso-fondo: #fef0c7;
+  --mapa-fondo: #e4e4e0;
+  --lima-texto-tenue: #3a4a10;
+
+  /* Superficies */
+  --tinta-06: rgba(15, 15, 15, 0.06);
+  --tinta-08: rgba(15, 15, 15, 0.08);
+  --tinta-10: rgba(15, 15, 15, 0.1);
+  --tinta-14: rgba(15, 15, 15, 0.14);
+  --tarjeta-85: rgba(242, 242, 238, 0.85);
+  --blanco-70: rgba(255, 255, 255, 0.7);
+  --blanco-85: rgba(255, 255, 255, 0.85);
+
+  /* Vidrio/Panel: blanco 62 %, desenfoque 28 px, borde blanco 90 %, sombra 0 12 32 10 % */
+  --vidrio-fondo: rgba(255, 255, 255, 0.62);
+  --vidrio-borde: rgba(255, 255, 255, 0.9);
+  --vidrio-desenfoque: 28px;
+  --sombra-panel: 0 12px 32px rgba(0, 0, 0, 0.1);
+  --sombra-ventana: 0 10px 28px rgba(0, 0, 0, 0.14);
+
+  /* Foco/Anillo: lima 3 px con borde tinta */
+  --anillo-foco: 0 0 0 1.5px var(--tinta), 0 0 0 4.5px var(--lima);
+
+  /* Radios */
+  --r-chip: 6px;
+  --r-paso: 9px;
+  --r-control: 11px;
+  --r-selector: 12px;
+  --r-aviso: 14px;
+  --r-bloque: 16px;
+  --r-barra: 18px;
+  --r-camion: 20px;
+  --r-panel: 22px;
+  --r-dialogo: 24px;
+
+  /* Tipografía (estilos de texto de Figma) */
+  --fuente: "Geist", system-ui, sans-serif;
+  --fuente-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Movimiento */
+  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-panel: 200ms;
+  --dur-dialogo: 220ms;
+  --dur-ruta: 400ms;
+}
