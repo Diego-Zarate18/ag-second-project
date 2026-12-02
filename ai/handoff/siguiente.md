@@ -1,80 +1,82 @@
-# Tarea 06 · Gráfica de aptitud: que Mejor y Promedio se separen, sin tocar los datos
+# Tarea 06b · Gráfica de aptitud: eje partido en dos bandas (Mejor y Promedio arriba, Peor abajo)
 
-**Estado:** hecha
+**Estado:** lista
 **Escrita:** 2026-12-02 · sesión de diseño
-**Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene (el PR ya se fusionó), haz `git merge origin/main` antes de empezar. Sin push.
+**Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
 **Grafo:** 2.4 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**)
-**Skills:** `/ponytail` (nivel full). Para la interfaz usa las de CLAUDE.md (regla 8) que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Figma es la fuente visual, **no lo modifiques**: lista cada diferencia con el diseño para que el chat de diseño lo actualice.
-**Dispositivo:** todo se hace con Node, pytest y el navegador. Valhalla es opcional (ver Parte C).
+**Skills:** `/ponytail` (nivel full). Para la interfaz usa las de CLAUDE.md (regla 8) que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Figma es la fuente visual: **no lo modifiques**.
+**Dispositivo:** Node, pytest y navegador. Valhalla es opcional (ver Parte C).
 
-Es **una sola tarea con un único propósito**: ajustar el dibujo de la gráfica de aptitud para que Mejor y Promedio no se vean pegadas y se parezcan más al Figma. **No se cambia ningún dato ni ningún cálculo.** Haz solo lo que pide; sin ampliar el alcance. Si algo no cuadra, decide lo más simple y anótalo en «Dudas» del reporte.
+Es **una sola tarea con un único propósito**: que en la gráfica de aptitud se vean **las tres líneas** (Mejor, Promedio y Peor) **y separadas**, como en la propuesta aprobada en Figma. **No se cambia ningún dato ni ningún cálculo del motor.**
+
+## Contexto (por qué la Tarea 06 no bastó)
+La Tarea 06 acercó el eje a Mejor y Promedio y dejó la Peor **fuera de escala** con una marca de texto. El usuario quiere ver las tres líneas. Con datos reales (Mejor ≈ 0.53, Promedio ≈ 0.50, Peor ≈ 0.01) un eje lineal único no puede mostrar las tres separadas, así que se **parte el eje en dos bandas**, cada una con su propia escala. La Peor es un dato correcto (se mide antes de la poda e incluye hijos inválidos con penalización): **no se toca**.
 
 ## Lectura obligatoria
-1. `CLAUDE.md` y `ai/README.md`.
-2. `frontend/js/graficas.js` y `frontend/js/ejes.js` (el eje) y `frontend/pruebas/ejes.test.mjs`.
-3. `ai/handoff/historial/reporte-05.md`, secciones de la gráfica (Parte A y Rondas 1 y 2), y `DESIGN.md`.
-4. Figma (archivo `wKo4YY7ojVWUc3SnUS6O9q`, léelo con el MCP; carga `/figma-design-to-code` antes de `get_design_context`): tarjeta de Resultados `5:913` y en vivo `29:964`; trazos `5:938`–`5:940` y `29:997`–`29:999`. Si el MCP no responde, usa `docs/diseno/05-resultados.png` y `04-ejecucion-en-vivo.png` y dilo.
+1. `CLAUDE.md`, `ai/README.md`.
+2. `frontend/js/graficas.js`, `frontend/js/ejes.js`, `frontend/pruebas/ejes.test.mjs`, `frontend/pruebas/datos.test.mjs`.
+3. `ai/handoff/historial/06-grafica-eje-acercado.md` y `reporte-06.md` (lo que ya se hizo: `UMBRAL_PEOR`, `peorFuera`, plugin `marcaPeorFuera`).
+4. **Referencia visual: `docs/diseno/10-grafica-eje-partido.png`** (a la izquierda, «Hoy»; a la derecha, **«Propuesta»**, la que se implementa). Está en Figma, archivo `wKo4YY7ojVWUc3SnUS6O9q`, frame `67:603` (propuesta `67:649`, hoy `67:608`). El MCP de Figma no respondió en la tarea anterior (Dev Mode apagado): intenta leerlo con `/figma-design-to-code`; si no responde, usa el PNG y dilo. Los datos del dibujo son **de ejemplo con la forma de una corrida real**, no una corrida.
 
-## El problema, medido por el chat de diseño
-Con una corrida real (46 puntos, 600 generaciones) las líneas se ven así: Mejor ≈ 0.55 (llega en unas 15 generaciones y queda casi plana), Promedio ≈ 0.52 a 0.54 con ruido, **Peor ≈ 0.01**. El «eje acercado» actual toma como mínimo la Peor, así que va de 0.00 a 0.61 y Mejor y Promedio, separadas unas 0.02, ocupan unos 4 px de alto.
+## La propuesta (medidas del Figma, tarjeta de Resultados 440 × 203, área de curvas de 116 px)
+| Elemento | Medida |
+|---|---|
+| Banda de arriba (Mejor y Promedio) | de y 6 a y 80 (74 px, ≈ 64 % del área). Escala acercada (`rango` sin Peor de `ejes.js`), 2 marcas en el eje (máximo y mínimo; en el ejemplo 0.54 y 0.47) y línea guía intermedia |
+| Hueco con corte | de y 80 a y 92 (12 px, ≈ 10 %), con el símbolo de corte «≈» a la izquierda: dos trazos diagonales cortos (x 0 a 6, y 82 a 90), 1.2 px, `#4d4d4d` |
+| Banda de abajo (Peor) | de y 92 a y 110 (18 px, ≈ 16 %). Escala propia: de 0 al máximo de la Peor con margen, redondeada a 0.01 (en el ejemplo 0.00 y 0.03); 2 marcas |
+| Etiquetas del eje | 24 px de ancho, alineadas a la derecha, Geist Mono 10 px, como las actuales |
+| Guías | `rgba(15, 15, 15, 0.08)`, 1 px, en los límites de cada banda |
+| Trazos | los de siempre: Mejor 2.5 px `#0f0f0f`, Promedio 1.5 px `#6b6b6b`, Peor 1.5 px `#808080` `[3, 2]` |
 
-Por qué la Peor vale casi 0 (**es correcto, no se arregla**): `metricas` en `genetico/algoritmo.py` la mide después de la mutación y antes de la poda, y ahí hay hijos inválidos con penalización (aptitud = 1 / (1 + F + 10·V)).
-
-El Figma se dibujó con `datos/ejemplo_resultado.json` (Mejor 0.31 → 0.53, Promedio 0.21 → 0.50, Peor 0.11 a 0.16), que no se parece a una corrida real. Esa forma no se puede ni se debe reproducir.
+En la tarjeta en vivo (560 × 268, curvas de 170 px) conserva **las mismas proporciones** (64 % / 10 % / 16 %).
 
 ## Reglas que no se rompen
-1. **Ningún dato cambia.** No se toca `backend/`, `datos/`, `ai/contrato.md` ni el JSON de resultados. `git diff --stat -- backend datos` debe quedar **vacío** al final. No se filtra, suaviza, recorta ni recalcula `mejor`, `promedio` ni `peor`.
-2. **La Peor se dibuja con su valor real.** Si queda por debajo del eje visible, el lienzo la recorta (visual); el dato no se mueve. El cuadro del cursor y el PNG siguen mostrando el valor real (por ejemplo «Peor: 0.01»).
-3. **«Ver desde 0» no cambia:** sigue mostrando las tres líneas completas de 0 a 0.6 (o más si la Mejor pasa de 0.6).
-4. **No se agregan ejes cortados, escalas logarítmicas ni dos gráficas.**
-5. Mantén lo que ya está aprobado: tamaños de tarjeta (440 × 203 y 560 × 268), trazos (Mejor 2.5 px `#0f0f0f`, Promedio 1.5 px `#6b6b6b`, Peor 1.5 px `#808080` `[3, 2]`), halos y curvas `monotone`.
+1. **Ningún dato cambia.** No se toca `backend/`, `datos/`, `ai/contrato.md` ni el JSON de resultados. `git diff --stat -- backend datos` debe quedar **vacío**. No se filtra, suaviza, recorta ni recalcula `mejor`, `promedio` ni `peor`.
+2. Cada serie se dibuja con su valor real en su banda. El cuadro del cursor muestra los tres valores reales (como hoy), esté la serie en la banda que esté.
+3. **Cuándo se parte:** con la regla ya existente (`UMBRAL_PEOR`, `peorFuera` → renómbralo `partido` si prefieres). Si los tres valores caben juntos (como `datos/ejemplo_resultado.json`), se dibuja **un solo eje como hoy**, sin partir. **«Ver desde 0» no cambia:** un solo eje de 0 a 0.6 con las tres líneas completas.
+4. No hay escala logarítmica, ni dos gráficas, ni dos lienzos: **un solo lienzo de Chart.js** (versión 4.6.2 en `frontend/vendor/chartjs`).
+5. Se mantienen los tamaños de tarjeta (440 × 203 y 560 × 268), los trazos, las curvas `monotone` y el resto de lo aprobado.
 
 ---
 
-## Parte A · El eje acercado se calcula con Mejor y Promedio
+## Parte A · Dos ejes apilados en un solo lienzo
+1. Usa los ejes apilados de Chart.js 4 (`stack` y `stackWeight` en las escalas). `y` queda para Mejor y Promedio; agrega `yPeor` para la Peor (`yAxisID`). Cuando **no** se parte, la Peor va en `y` y `yPeor` se oculta (`display: false`); el cambio entre un modo y otro debe funcionar al vuelo.
+2. Proporciones 64 % / 10 % / 16 % (con el hueco). Si Chart.js no deja un hueco entre ejes apilados, consíguelo de la forma más simple (por ejemplo un tercer eje apilado vacío entre los dos, o `grace`), y dilo en el reporte.
+3. **Recorte por banda:** lo que cae fuera de su banda **no se pinta** ni en el hueco ni en la otra banda. Caso real: las primeras generaciones del Promedio quedan por debajo de la banda de arriba y no deben invadir el hueco ni la banda de abajo. Si Chart.js recorta solo con el área completa, usa un plugin que aplique `ctx.clip()` con el rectángulo de la banda de cada serie (en `beforeDatasetDraw`). Es un recorte visual: el dato no se mueve.
+4. **Rango de la banda de abajo** (función pura nueva en `ejes.js`): de 0 al máximo de `peor` (sin las primeras generaciones, mismo `IGNORAR`) más margen del 12 %, redondeado a 0.01 hacia afuera, con rango mínimo de 0.02.
+5. **En vivo:** las dos bandas **solo se amplían** (el mínimo solo baja, el máximo solo sube), igual que hoy; las marcas no deben brincar a cada generación. Si la regla pasa de «un eje» a «partido» durante la corrida, el cambio es un solo salto (al cruzar el 10 % de `total`, que ya recalcula el rango), no uno por generación.
+6. Quita la marca de texto «Peor ↓ …» (`marcaPeorFuera`) y su código: la banda de abajo la reemplaza. La marca de la generación actual (punto lima) sigue en Mejor.
+7. Dibuja el símbolo de corte «≈» y las guías en el lienzo (plugin), para que salgan en el PNG.
 
-En `ejes.js`, el rango acercado decide **qué series lo definen**:
+## Parte B · Textos, accesibilidad y PNG
+1. `aria-label` del lienzo cuando esté partido: «…; la peor aptitud se muestra en una banda aparte con otra escala».
+2. El título del PNG pasa a «Evolución de aptitud · Eje partido» (cuando esté partido) y el PNG sale con las dos bandas, el corte y las marcas.
+3. El pie no cambia. El botón «Ver desde 0» (y «Ver acercado») sigue igual.
+4. Contraste de las etiquetas y del corte ≥ 3:1 sobre el fondo de la tarjeta.
 
-1. Calcula el rango como hoy (margen 12 %, redondeo a 0.01, rango mínimo 0.02, primeras generaciones fuera), pero con **dos variantes**: (a) con Peor, Promedio y Mejor; (b) solo con Promedio y Mejor.
-2. **Regla de elección** (constante con nombre y comentario, `UMBRAL_PEOR = 0.5`): si `alto de (b) / alto de (a) < UMBRAL_PEOR`, usa (b) y marca `peorFuera = true`; si no, usa (a) como hoy. Así una corrida real (rango de (b) ≈ 0.08 contra ≈ 0.55 de (a)) se acerca, y `ejemplo_resultado.json` (≈ 0.32 contra ≈ 0.43) sigue mostrando las tres líneas como en Figma.
-3. `rangoEjeY` devuelve `{ min, max, peorFuera }`. Un valor de `peor` por debajo de `min` no ensancha el rango en el caso (b).
-4. **En vivo (`ampliarRango`):** el rango sigue sin brincar: solo se amplía (el mínimo solo baja, el máximo solo sube). Si al llegar más datos la regla cambia de (b) a (a), el rango se amplía; nunca se encoge. Conserva el recálculo único al pasar el 10 % de `total`.
-5. Actualiza `ejes.test.mjs`: corrida real (usa la evolución de la Parte C), el ejemplo del Figma, rango plano, pocas generaciones y la regla de no encoger en vivo.
+## Parte C · Comprobar con datos reales
+1. En tus corridas reales la Peor ronda 0.01, pero `frontend/pruebas/evolucion_real.json` (demo, matrices `e7b44b6c`, semilla 42) la trae en 0.43 a 0.48. **Averigua por qué difieren** (matrices, semilla, escenario o versión del motor) y anótalo en «Dudas»; **no cambies el motor**. Si Valhalla está encendido, corre una evolución real con la demo (200 × 600) y guárdala como `frontend/pruebas/evolucion_real_peor_baja.json` (solo `evolucion`). Si no puedes, crea `frontend/pruebas/evolucion_sintetica_peor_baja.json` con la forma de la corrida del usuario (Mejor 0.505 a 0.527, Promedio ruidoso entre 0.48 y 0.515, Peor entre 0.002 y 0.028) y **dilo claramente** en el reporte y en el nombre de la prueba.
+2. Verifica en el navegador (modo demo para el flujo; para la forma real, una página temporal fuera del repositorio con `graficas.js`): Resultados y en vivo, partido, un solo eje y «Ver desde 0», con 50, 300 y 600 generaciones, a 1280 × 720 y 1440 × 900.
+3. **Mide y reporta** (px entre los centros de los trazos, generación 300):
 
-## Parte B · Marca de «Peor fuera de escala»
-
-Cuando `peorFuera` sea verdadero, el usuario debe saber que la Peor existe y dónde está, sin inventar nada:
-
-1. Un plugin de Chart.js (como `marcaActual`) dibuja pegado al borde inferior del área de curvas, a la derecha, una flecha hacia abajo y el texto «Peor ↓ 0.00–0.03» (mínimo y máximo reales de `peor` después de las primeras generaciones, 2 decimales, Geist Mono 11 px, `#808080`... si no llega a 3:1 sobre blanco usa `#6b6b6b`).
-2. Se dibuja en el lienzo, así que **sale también en el PNG descargado**. El título del PNG pasa a «Evolución de aptitud · Eje acercado · Peor fuera de escala» solo cuando `peorFuera` es verdadero.
-3. El pie conserva «Eje acercado». No agregues más texto al pie (ya está lleno en vivo).
-4. `aria-label` del lienzo: agrega «la peor aptitud queda fuera de escala» cuando aplique.
-5. No debe tapar el último punto de Mejor ni la marca de la generación actual.
-
-## Parte C · Comprobar con datos reales, no con el ejemplo
-
-1. Genera una evolución **real** sin Valhalla: `motor.ejecutar` con `datos/demo_suchiapa.json` y las matrices ya guardadas en `scripts/salida/matrices_demo_suchiapa_*.json` (usa el archivo que corresponda a la huella actual de la demo; si ninguno coincide, genera con Valhalla encendido o repórtalo). Semilla fija, 200 × 600. Guarda **solo** `evolucion` en `frontend/pruebas/evolucion_real.json` (es el insumo de las pruebas de Node).
-2. Anota en el reporte los valores de `mejor`, `promedio` y `peor` en las generaciones 1, 10, 15, 100, 300 y 600.
-3. Verifica en el navegador (modo demo para el flujo; para ver la forma real, una página temporal fuera del repositorio que use `graficas.js` con ese JSON, o `SIRUGA_MODO=real` si tienes Valhalla): Resultados y en vivo, acercado y «Ver desde 0», con 50, 300 y 600 generaciones, a 1280 × 720 y 1440 × 900.
-4. **Mide y reporta** (px entre el centro de los trazos, en la generación 300, acercado):
-
-   | Dato | Antes | Debe quedar |
+   | Dato | Hoy | Debe quedar |
    |---|---|---|
-   | Separación Mejor–Promedio en Resultados (tarjeta de 440 × 203) | ~4 px (medida a ojo) | **≥ 20 px** |
-   | Separación Mejor–Promedio en vivo (560 × 268) | ~4 px | **≥ 25 px** |
+   | Separación Mejor–Promedio, Resultados (440 × 203) | ~4 px | **≥ 18 px** (Figma ≈ 20) |
+   | Separación Mejor–Promedio, en vivo (560 × 268) | ~5 px | **≥ 25 px** |
+   | La Peor | fuera de escala | **visible en su banda**, sin invadir el hueco |
 
-   Compara también con la separación en Figma (`5:938`–`5:940`) y di cuánto difiere.
-5. Con `ejemplo_resultado.json` la gráfica **debe verse como hoy** (tres líneas, sin marca de Peor).
+4. Con `ejemplo_resultado.json` la gráfica **debe verse como hoy**: un solo eje, tres líneas, sin corte.
+5. **Diezmado (solo medir, no cambiar):** compara los puntos que `lttb` dibuja del Promedio (`PUNTOS_MAX_GRAFICA = 150`) con las 600 generaciones reales y reporta si alguna oscilación real se pierde o se exagera. No toques `PUNTOS_MAX_GRAFICA` en esta tarea.
 
-## Parte D · Prueba de que los datos no cambian
-
-1. Prueba de Node: congela con `Object.freeze` (profundo) la evolución real y la del ejemplo, ejecuta `rangoEjeY`, `ampliarRango` y `cargar`/`agregar` de la gráfica (o sus partes puras), y comprueba que `JSON.stringify` es idéntico antes y después y que `completos` conserva cada valor sin redondeo.
-2. Prueba de Node de la regla: cada serie conserva su valor en el cuadro del cursor (la función del tooltip devuelve el `peor` real aunque quede fuera del eje).
-3. `pytest` completo en verde, igual que antes de empezar, y `git diff --stat -- backend datos` vacío.
-4. Descarga el PNG con `peorFuera` y sin él y revisa que las tres series y la marca se vean como se describe.
+## Parte D · Pruebas de que los datos no cambian
+1. Node: con la evolución congelada (`Object.freeze` profundo), `rangoEjeY`, el rango de la Peor, `ampliarRango` y `cargar`/`agregar` no la mutan (`JSON.stringify` idéntico antes y después) y los puntos de cada serie conservan cada valor sin redondeo.
+2. Node: el rango de la banda de abajo (casos: Peor 0.002–0.028, Peor plana, pocas generaciones) y que en vivo solo se amplía.
+3. Node: el cuadro del cursor devuelve el `peor` real aunque la serie esté en la banda de abajo.
+4. `pytest` completo igual que antes y `git diff --stat -- backend datos` vacío.
+5. Descarga el PNG partido y sin partir y revisa que se vean como la referencia.
 
 ## Paso final · Comprobaciones y reporte
 - Node (todos los `*.test.mjs`) y `pytest` en verde; API y Valhalla apagados al final.
-- Capturas en `ai/handoff/capturas/t06-*.png` (no se versionan): antes y después, Resultados y en vivo, acercado y desde 0, y el PNG descargado.
-- Commits sin coautores y sin `push`: `fix(interfaz): eje acercado a Mejor y Promedio; la Peor se marca fuera de escala`, `test(interfaz): la gráfica no altera los datos de la evolución` y el del reporte `docs(handoff): reporte tarea 06`.
-- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tabla por parte, mediciones antes y después, diferencias con Figma, dudas, skills usadas), cópialo a `ai/handoff/historial/reporte-06.md` y cambia **Estado** de este archivo a «hecha». Escribe «REQUIERE REVISIÓN HUMANA» junto a todo lo que toque el cálculo del rango del eje y la regla `UMBRAL_PEOR`.
+- Capturas en `ai/handoff/capturas/t06b-*.png` (no se versionan): Resultados y en vivo, partido, un solo eje y desde 0, y el PNG descargado, junto a la referencia.
+- Commits sin coautores y sin `push`: `fix(interfaz): eje partido en dos bandas, la Peor visible en su banda`, `test(interfaz): la gráfica partida no altera los datos` y `docs(handoff): reporte tarea 06b`.
+- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tabla por parte, mediciones antes y después, diferencias con la referencia de Figma, dudas, skills usadas), cópialo a `ai/handoff/historial/reporte-06b.md` y cambia **Estado** de este archivo a «hecha». Escribe «REQUIERE REVISIÓN HUMANA» junto a la regla que decide cuándo se parte el eje y el cálculo de los rangos de las bandas.
