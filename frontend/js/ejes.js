@@ -27,29 +27,26 @@ function rangoEntre(bajo, alto) {
 }
 
 /**
- * Rango {min, max, peorFuera} del eje acercado: de la peor (sin las primeras `ignorar` generaciones; por defecto
- * el 10 % de las que hay) a la mejor. Si con la peor el eje sale mucho más alto que solo con promedio y
- * mejor (UMBRAL_PEOR), la peor no lo define y queda fuera de escala (`peorFuera`). Si aún no hay más de
- * `ignorar` generaciones, cuentan todas.
+ * Rango del eje: {min, max, partido, peor}. Va de la peor (sin las primeras `ignorar` generaciones; por defecto el
+ * 10 % de las que hay) a la mejor. Si con la peor el eje sale mucho más alto que solo con promedio y mejor
+ * (UMBRAL_PEOR), la peor no lo define y el eje se parte (`partido`): {min, max} es la banda de Mejor y Promedio y
+ * `peor` es la banda de la Peor ({min: 0, max}). Si aún no hay más de `ignorar` generaciones, cuentan todas.
+ * Solo se calcula un rango: ningún dato se modifica. REQUIERE REVISIÓN HUMANA.
  */
 export function rangoEjeY(evolucion, ignorar = Math.floor(evolucion.length * IGNORAR)) {
-  if (!evolucion.length) return { min: 0, max: RANGO_MIN, peorFuera: false };
+  if (!evolucion.length) return { min: 0, max: RANGO_MIN, partido: false, peor: null };
   const desde = sinPrimeras(evolucion, ignorar);
   const alto = Math.max(...evolucion.map((g) => g.mejor));
   const conPeor = rangoEntre(Math.min(...desde.map((g) => g.peor), ...desde.map((g) => g.promedio)), alto);
   const sinPeor = rangoEntre(Math.min(...desde.map((g) => g.promedio)), alto);
-  const peorFuera = sinPeor.max - sinPeor.min < UMBRAL_PEOR * (conPeor.max - conPeor.min);
-  return { ...(peorFuera ? sinPeor : conPeor), peorFuera };
+  const partido = sinPeor.max - sinPeor.min < UMBRAL_PEOR * (conPeor.max - conPeor.min);
+  return partido ? { ...sinPeor, partido, peor: rangoBandaPeor(evolucion, ignorar) } : { ...conPeor, partido, peor: null };
 }
 
-/** Mínimo y máximo reales de la peor sin las primeras generaciones (para la marca «Peor fuera de escala»). */
-export function rangoPeor(evolucion, ignorar = Math.floor(evolucion.length * IGNORAR)) {
-  const peores = sinPrimeras(evolucion, ignorar).map((g) => g.peor);
-  return { min: Math.min(...peores), max: Math.max(...peores) };
+/** Banda de la Peor: de 0 a su máximo (sin las primeras generaciones) más margen del 12 %, a 0.01 hacia afuera, de al menos 0.02. */
+export function rangoBandaPeor(evolucion, ignorar = Math.floor(evolucion.length * IGNORAR)) {
+  return rangoEntre(0, Math.max(...sinPrimeras(evolucion, ignorar).map((g) => g.peor)));
 }
-
-/** Texto de la marca: «Peor ↓ 0.00–0.03». */
-export const textoPeorFuera = ({ min, max }) => `Peor ↓ ${min.toFixed(2)}–${max.toFixed(2)}`;
 
 /** Valor real de una serie (`mejor`, `promedio` o `peor`) en una generación: lo que muestra el cuadro del cursor. */
 export const valorEnGeneracion = (evolucion, generacion, serie) => evolucion.find((g) => g.generacion === generacion)[serie];
@@ -58,9 +55,9 @@ export const valorEnGeneracion = (evolucion, generacion, serie) => evolucion.fin
 export const puntosDe = (evolucion) => ["mejor", "promedio", "peor"].map((clave) => evolucion.map((g) => ({ x: g.generacion, y: g[clave] })));
 
 /**
- * Eje acercado en vivo (R1.1): devuelve el mismo `rango` si la última generación cabe en él (las marcas no
- * se mueven) y, si no, uno que solo se amplía (también si la regla pasa de «peor fuera» a «con la peor»). Con la
- * peor fuera de escala su valor no cuenta para caber. Al llegar al 10 % de `total` se recalcula una vez sin las
+ * Eje en vivo (R1.1): devuelve el mismo `rango` si la última generación cabe en él (las marcas no se mueven) y, si
+ * no, uno que solo se amplía en cada banda. Si la regla pasa de «partido» a «un eje», el cambio es un solo salto
+ * (el eje queda en uno solo); nunca de uno a partido. Al llegar al 10 % de `total` se recalcula una vez sin las
  * primeras generaciones, que desde ahí ya no cuentan para el mínimo.
  */
 export function ampliarRango(rango, evolucion, total) {
@@ -69,8 +66,12 @@ export function ampliarRango(rango, evolucion, total) {
   if (!ultima) return rango;
   const cruzaDiezPorCiento = ignorar > 0 && evolucion.length === ignorar + 1;
   if (!rango || cruzaDiezPorCiento) return rangoEjeY(evolucion, ignorar);
-  const cabe = ultima.mejor <= rango.max && ultima.promedio >= rango.min && (rango.peorFuera || ultima.peor >= rango.min);
+  const cabe = ultima.mejor <= rango.max && ultima.promedio >= rango.min && (rango.partido ? ultima.peor <= rango.peor.max : ultima.peor >= rango.min);
   if (cabe) return rango;
   const nuevo = rangoEjeY(evolucion, ignorar);
-  return { min: Math.min(rango.min, nuevo.min), max: Math.max(rango.max, nuevo.max), peorFuera: rango.peorFuera && nuevo.peorFuera };
+  const partido = rango.partido && nuevo.partido;
+  return {
+    min: Math.min(rango.min, nuevo.min), max: Math.max(rango.max, nuevo.max), partido,
+    peor: partido ? { min: 0, max: Math.max(rango.peor.max, nuevo.peor.max) } : null,
+  };
 }
