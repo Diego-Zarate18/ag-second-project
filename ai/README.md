@@ -28,3 +28,5 @@ ai/
 - **Tarea 03** Tres mejores soluciones distintas, hora de llegada, gráficas y animación de camiones. Hecha.
 - **Tarea 04** Flujo de la interfaz: inicio vacío, camiones con tipo, paneles ajustables y velocidad de animación. Hecha (con ronda de correcciones).
 - **Tarea 05** Cierre: gráfica de aptitud legible, demo calibrada (RA-22), casos límite con Valhalla, limpieza y experimento de sensibilidad (torneo y penalización).
+- **Tarea 06** Gráfica de aptitud: separar Mejor y Promedio con el eje, sin tocar los datos.
+- **Tarea 06b** Gráfica de aptitud con eje partido en dos bandas (la Peor visible en su banda), sin tocar los datos.

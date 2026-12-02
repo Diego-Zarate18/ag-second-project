@@ -1,6 +1,6 @@
 // Gráficas con Chart.js: aptitud por generación, barras para comparar soluciones y descarga en PNG.
 import { ESCALA_DESCARGA_PNG, PUNTOS_MAX_GRAFICA } from "../config.js";
-import { ampliarRango, rangoEjeY } from "./ejes.js";
+import { ampliarRango, puntosDe, rangoEjeY, valorEnGeneracion } from "./ejes.js";
 import { estado, guardarSesion } from "./estado.js";
 import { fmtAptitud, fmtNumero, icono } from "./util.js";
 
@@ -51,6 +51,9 @@ const marcaActual = {
   },
 };
 
+// Proporciones del eje (con el hueco entre las bandas): 64 % / 10 % / 16 % del área (Figma 67:649).
+const PESOS_PARTIDO = { y: 64, yHueco: 10, yPeor: 16 };
+
 // Marcas del eje x en vivo: 100 como en el diseño (500 generaciones); con más, cada 200 o 500; con pocas, 20 o 10.
 const pasoEje = (total) => (total > 1000 ? 500 : total > 500 ? 200 : total > 100 ? 100 : total > 50 ? 20 : 10);
 // En vivo, cada `pasoEje` hasta el total; en Resultados, 0, la mitad y el total (como antes).
@@ -73,13 +76,15 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
   // Se distinguen por grosor y trazo, no solo por tono (Tarea 05, A2); `order` menor se dibuja encima.
   const serie = (label, color, ancho, guiones, order) => ({
     label, data: [], borderColor: color, backgroundColor: color, borderWidth: ancho, borderDash: guiones, order,
-    borderJoinStyle: "round", borderCapStyle: "round", cubicInterpolationMode: "monotone",
+    yAxisID: "y", borderJoinStyle: "round", borderCapStyle: "round", cubicInterpolationMode: "monotone",
     pointRadius: 0, pointHoverRadius: 3, fill: false,
   });
   // Datos completos de cada serie (mejor, promedio, peor); Chart.js dibuja como máximo PUNTOS_MAX_GRAFICA.
-  const completos = [[], [], []];
+  let completos = [[], [], []];
   let evolucion = [];
   let desdeCero = false;
+  const etiquetaBase = lienzo.getAttribute("aria-label");
+  let partido = false; // eje partido: la peor va en su propia banda, con otra escala
   let rangoVivo = null; // eje acercado en vivo: solo se amplía (R1.1)
   let cambiosEje = 0; // cuántas veces cambió el rango en vivo (R1.7)
   const grafica = new Chart(lienzo, {
@@ -118,7 +123,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
             // lttb elige generaciones distintas en cada serie: el valor se lee de la generación del título, no del punto.
             label: (item) => {
               const generacion = item.chart.data.datasets[0].data[item.dataIndex].x; // la del título (Mejor)
-              return `${item.dataset.label}: ${fmtAptitud(evolucion.find((g) => g.generacion === generacion)[item.dataset.label.toLowerCase()])}`;
+              return `${item.dataset.label}: ${fmtAptitud(valorEnGeneracion(evolucion, generacion, item.dataset.label.toLowerCase()))}`;
             },
           },
         },
@@ -136,12 +141,25 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           afterBuildTicks: (eje) => { eje.ticks = marcasEje(total, enVivo).map((value) => ({ value })); },
           // Sin título: el pie ya dice «500 generaciones» o «gen. 548» (R0.4).
         },
+        yPeor: {
+          stack: "aptitud", stackWeight: 0, min: 0, max: 0.02,
+          grid: { color: "rgba(15, 15, 15, 0.08)" }, border: { display: false },
+          ticks: { color: SECUNDARIO, font: MONO, autoSkip: false, callback: (v) => v.toFixed(2) }, // sin autoSkip: la banda es baja y Chart.js ocultaría una de las dos marcas
+          afterBuildTicks: (eje) => { eje.ticks = [eje.min, eje.max].map((value) => ({ value })); },
+          afterFit: (eje) => { if (partido) eje.width = 52; },
+        },
+        // Hueco entre las bandas: un eje apilado sin marcas ni guías.
+        yHueco: { stack: "aptitud", stackWeight: 0, min: 0, max: 1, grid: { display: false }, border: { display: false }, ticks: { display: false }, afterBuildTicks: (eje) => { eje.ticks = []; }, afterFit: (eje) => { if (partido) eje.width = 52; } },
+        // Chart.js apila de abajo hacia arriba en el orden en que se declaran: y (Mejor y Promedio) queda arriba.
         y: {
           min: 0, max: EJE_DESDE_CERO,
           grid: { color: "rgba(15, 15, 15, 0.08)" },
           border: { display: false },
-          ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(desdeCero ? 1 : 2) },
+          stack: "aptitud", stackWeight: 100,
+          // Partido: solo las marcas de los extremos llevan número; la de en medio es solo guía.
+          ticks: { color: SECUNDARIO, font: MONO, callback: (v, i) => (partido && i === 1 ? "" : v.toFixed(desdeCero ? 1 : 2)) },
           afterBuildTicks: (eje) => { eje.ticks = marcasY(eje.min, eje.max, desdeCero).map((value) => ({ value })); },
+          afterFit: (eje) => { if (partido) eje.width = 52; }, // las bandas comparten el ancho de las etiquetas; un solo eje queda como antes
           title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en el aria-label del lienzo (R0.4)
         },
       },
@@ -150,11 +168,27 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
   });
 
   // Acercado (Resultados: rangoEjeY; en vivo: el rango que solo se amplía) o de 0 a 0.6, que crece si la mejor pasa de 0.6.
+  // Partido: Mejor y Promedio en `y`, la Peor en `yPeor`; si no, las tres en `y` y las otras dos escalas no ocupan lugar.
   function aplicarEje() {
-    const y = grafica.options.scales.y;
+    const { y, yHueco, yPeor } = grafica.options.scales;
     const mejor = Math.max(0, ...evolucion.map((g) => g.mejor));
+    let bajo = null;
     if (desdeCero) Object.assign(y, { min: 0, max: Math.max(EJE_DESDE_CERO, Math.ceil(mejor * 10) / 10) });
-    else Object.assign(y, enVivo ? (rangoVivo ?? { min: 0, max: EJE_DESDE_CERO }) : rangoEjeY(evolucion));
+    else {
+      const { min, max, peor } = enVivo ? (rangoVivo ?? { min: 0, max: EJE_DESDE_CERO }) : rangoEjeY(evolucion);
+      Object.assign(y, { min, max });
+      bajo = peor ?? null;
+    }
+    partido = Boolean(bajo);
+    const nota = lienzo.parentElement.parentElement.querySelector("#nota-eje");
+    // Reemplaza, no suma: el pie está lleno. «Eje partido · escalas distintas» no cabe (se salía 44 px a 440 px de tarjeta), va en el title.
+    if (nota) { nota.textContent = partido ? " · Eje partido" : " · Eje acercado"; nota.title = partido ? "Eje partido · escalas distintas" : ""; }
+    if (partido) Object.assign(yPeor, { min: bajo.min, max: bajo.max });
+    const pesos = partido ? PESOS_PARTIDO : { y: 100, yHueco: 0, yPeor: 0 };
+    y.stackWeight = pesos.y; yHueco.stackWeight = pesos.yHueco; yPeor.stackWeight = pesos.yPeor;
+    yHueco.display = yPeor.display = partido;
+    grafica.data.datasets[2].yAxisID = partido ? "yPeor" : "y";
+    lienzo.setAttribute("aria-label", partido ? `${etiquetaBase}; la peor aptitud se muestra en una banda aparte con otra escala` : etiquetaBase);
   }
 
   // El plugin de diezmado reemplaza `data` por los puntos dibujados: se le vuelven a dar los completos.
@@ -177,7 +211,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     dibujar,
     cargar(datos) {
       evolucion = [...datos]; // copia: en vivo, la vista también agrega a su propio arreglo
-      ["mejor", "promedio", "peor"].forEach((clave, i) => { completos[i] = evolucion.map((g) => ({ x: g.generacion, y: g[clave] })); });
+      completos = puntosDe(evolucion);
       if (enVivo) rangoVivo = ampliarRango(null, evolucion, total);
       aplicarEje();
       dibujar();
@@ -192,7 +226,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
     ejeVivo: () => ({ cambios: cambiosEje, ...rangoVivo }),
     descargar() {
       // El PNG sale como se ve, con la nota si el eje está acercado (A5).
-      descargarPng(grafica, desdeCero ? "Evolución de aptitud" : "Evolución de aptitud · Eje acercado", "siruga-evolucion-aptitud.png");
+      descargarPng(grafica, desdeCero ? "Evolución de aptitud" : partido ? "Evolución de aptitud · Eje partido" : "Evolución de aptitud · Eje acercado", "siruga-evolucion-aptitud.png");
     },
     destruir() {
       grafica.destroy();
