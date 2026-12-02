@@ -21,6 +21,8 @@ ERROR_SIN_CALLE_CERCANA = 171
 # Valhalla 154: "Path distance exceeds the max distance limit" (un punto muy lejos, p. ej. en otra ciudad,
 # fuera de los tiles de Suchiapa). Se trata igual: se busca qué punto no se ubica (Tarea 05, Parte D).
 ERRORES_PUNTO_NO_UBICABLE = (ERROR_SIN_CALLE_CERCANA, 154)
+# Valhalla 170: "Locations are in unconnected regions" (algún punto está en calles sin conexión con las demás).
+ERROR_SIN_CONEXION = 170
 
 
 class ServicioNoDisponible(Exception):
@@ -82,9 +84,14 @@ class ClienteValhalla:
         try:
             distancia, tiempo = self._matriz(coords)
         except ServicioNoDisponible as error:
-            if getattr(error, "codigo_valhalla", None) not in ERRORES_PUNTO_NO_UBICABLE:
+            codigo = getattr(error, "codigo_valhalla", None)
+            if codigo in ERRORES_PUNTO_NO_UBICABLE:
+                ubicables = [i for i, lugar in enumerate(self.localizar(coords)) if lugar is not None]
+            elif codigo == ERROR_SIN_CONEXION:
+                ubicables = self._conectadas(coords)
+            else:
                 raise
-            distancia, tiempo = self._matriz_sin_ubicables(coords)
+            distancia, tiempo = self._matriz_parcial(coords, ubicables)
         return {"ubicaciones": ubicaciones, "distancia_km": distancia, "tiempo_base_min": tiempo}
 
     def geometria(self, ubicaciones_en_orden: list[tuple[float, float]]) -> list[list[float]]:
@@ -122,9 +129,27 @@ class ClienteValhalla:
             distancia[i][i], tiempo[i][i] = 0.0, 0.0
         return distancia, tiempo
 
-    def _matriz_sin_ubicables(self, coords):
-        """Si Valhalla no ubica algún punto, calcula sin él y deja ``None`` en su fila y columna."""
-        ubicables = [i for i, lugar in enumerate(self.localizar(coords)) if lugar is not None]
+    def _se_conectan(self, coords: list[tuple[float, float]]) -> bool:
+        try:
+            self._matriz(coords)
+        except ServicioNoDisponible as error:
+            if getattr(error, "codigo_valhalla", None) != ERROR_SIN_CONEXION:
+                raise
+            return False
+        return True
+
+    def _conectadas(self, coords) -> list[int]:
+        """Suma los puntos uno por uno al depósito; el que provoca el error 170 queda fuera."""
+        dentro = [0]
+        for i in range(1, len(coords)):
+            if self._se_conectan([coords[k] for k in dentro] + [coords[i]]):
+                dentro.append(i)
+        if len(dentro) == 1 and len(coords) > 2 and self._se_conectan(coords[1:3]):
+            raise ServicioNoDisponible("El depósito no tiene camino por calle hacia los puntos. Muévelo a una calle.")
+        return dentro
+
+    def _matriz_parcial(self, coords, ubicables: list[int]):
+        """Calcula solo con ``ubicables``; las demás ubicaciones quedan en ``None`` en su fila y columna."""
         n = len(coords)
         distancia = [[None] * n for _ in range(n)]
         tiempo = [[None] * n for _ in range(n)]

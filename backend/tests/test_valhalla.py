@@ -113,6 +113,27 @@ def test_punto_sin_calle_cercana_queda_en_null(error):
     assert resultado["distancia_km"][2][2] == 0.0
 
 
+@pytest.mark.parametrize("aislada", [2, 0])
+def test_punto_en_calles_sin_conexion_queda_en_null(aislada):
+    todas = [DEPOSITO, *PUNTOS]
+    isla = (todas[aislada]["latitude"], todas[aislada]["longitude"])
+
+    def manejador(peticion):
+        locs = [(u["lat"], u["lon"]) for u in json.loads(peticion.content)["sources"]]
+        n = len(locs)
+        if n > 1 and isla in locs:
+            return httpx.Response(400, json={"error_code": 170, "error": "Locations are in unconnected regions"})
+        return httpx.Response(200, json=respuesta_matriz([[1.0] * n for _ in range(n)], [[60] * n for _ in range(n)]))
+
+    if aislada == 0:  # el depósito es el problema: se dice, no se culpa a los puntos
+        with pytest.raises(ServicioNoDisponible, match="depósito"):
+            cliente_con(manejador).matrices(DEPOSITO, PUNTOS)
+        return
+    resultado = cliente_con(manejador).matrices(DEPOSITO, PUNTOS)
+    assert resultado["distancia_km"][0][1] == 1.0
+    assert resultado["distancia_km"][0][2] is None and resultado["distancia_km"][2][1] is None
+
+
 def test_geometria_decodifica_y_usa_las_mismas_opciones():
     tramo1 = [[16.6244, -93.1031], [16.6280, -93.1040], [16.6312, -93.1048]]
     tramo2 = [[16.6312, -93.1048], [16.6244, -93.1031]]
