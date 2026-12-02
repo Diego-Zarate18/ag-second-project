@@ -142,7 +142,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           border: { display: false },
           ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(desdeCero ? 1 : 2) },
           afterBuildTicks: (eje) => { eje.ticks = marcasY(eje.min, eje.max, desdeCero).map((value) => ({ value })); },
-          title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en aria-label y title del lienzo (R0.4)
+          title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en el aria-label del lienzo (R0.4)
         },
       },
     },
@@ -342,6 +342,6 @@ export function htmlPanelGrafica({ enVivo, pie, pieDerecha = "" }) {
         ${enVivo ? "" : htmlBotonDescargar("la gráfica de evolución de aptitud", 'id="descargar-aptitud"')}
       </div>
     </div>
-    <div class="grafica__lienzo"><canvas role="img" aria-label="Aptitud mejor, promedio y peor por generación${enVivo ? ", en vivo" : ""}; más alto es mejor" title="Aptitud por generación: más alto es mejor"></canvas></div>
+    <div class="grafica__lienzo"><canvas role="img" aria-label="Aptitud mejor, promedio y peor por generación${enVivo ? ", en vivo" : ""}; más alto es mejor"></canvas></div>
     <div class="grafica__pie"><span>${pie}<span class="grafica__nota" id="nota-eje"> · Eje acercado</span></span><span class="grafica__pie-derecha"><span class="mono" id="grafica-pie-derecha">${pieDerecha}</span>${enVivo ? "" : botonEje}</span></div>`;
 }

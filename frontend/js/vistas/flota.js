@@ -13,7 +13,6 @@ import {
 let ctx;
 let seleccionado = 0;
 let franja = null;
-let eligiendoTipo = false; // «Agregar» abre la elección del tipo (no hay tipo por defecto)
 
 // Campos editables del camión: [clave del contrato, etiqueta, unidad, factor de pantalla, rango (config.js)].
 const CAMPOS_CAMION = [
@@ -32,7 +31,6 @@ export function montar(contexto) {
   seleccionado = Math.min(seleccionado, Math.max(estado.escenario.vehicles.length - 1, 0));
   ctx.der.hidden = false;
   mapa.dibujarEscenario(estado.escenario);
-  eligiendoTipo = false;
   pintarFlota();
   pintarJornada();
   // Después de los manejadores de cada campo: el motivo de «Siguiente» sigue a los campos marcados.
@@ -75,19 +73,6 @@ function htmlAvisoTipo(camion) {
 
 const marcaIncoherente = (v) => (coincideTipo(v) ? "" : `<span class="marca-incoherente" title="No coincide con su tipo">${icono("alert-triangle")}<span class="solo-lectores">no coincide con su tipo</span></span>`);
 
-function htmlElegirTipo(hayCamiones) {
-  const tipos = Object.keys(CONFIG.tiposCamion);
-  return `
-    <div class="elegir-tipo" role="group" aria-labelledby="titulo-elegir-tipo">
-      <p class="t-fuerte" id="titulo-elegir-tipo">${hayCamiones ? "Elige el tipo del nuevo camión" : "Elige el tipo del primer camión"}</p>
-      <div class="segmentado">
-        ${tipos.map((t) => `<button class="segmentado__opcion elegir-tipo__opcion" type="button" data-accion="agregar-tipo" data-tipo="${esc(t)}">
-          <span>${esc(nombreTipo(t))}</span><span class="mono">${fmtKg(CONFIG.tiposCamion[t].capacity_kg)}</span></button>`).join("")}
-      </div>
-      ${hayCamiones ? `<button class="boton boton--fantasma boton--chico" type="button" data-accion="cancelar-tipo">Cancelar</button>` : ""}
-    </div>`;
-}
-
 const vehiculos = () => estado.escenario.vehicles;
 const capacidadMaxima = () => Math.max(...vehiculos().map((v) => v.capacity_kg || 0), 1);
 
@@ -109,9 +94,8 @@ function pintarFlota() {
         <h1 class="t-pantalla" id="titulo-panel">Flota</h1>
         <p class="t-cuerpo secundario" id="resumen-flota">${resumenFlota()}</p>
       </div>
-      <button class="boton boton--secundario" type="button" data-accion="agregar" ${lista.length ? "" : "hidden"}>${icono("plus")}Agregar</button>
+      <button class="boton boton--secundario" type="button" data-accion="agregar">${icono("plus")}Agregar</button>
     </div>
-    ${!lista.length || eligiendoTipo ? htmlElegirTipo(lista.length > 0) : ""}
     ${actual ? `
     <section class="camion-editor" aria-labelledby="titulo-camion">
       <div class="camion-cabecera">
@@ -161,9 +145,7 @@ function pintarFlota() {
     const boton = e.target.closest("[data-accion]");
     if (!boton) return;
     const indice = Number(boton.dataset.indice);
-    if (boton.dataset.accion === "agregar") elegirTipo(true);
-    if (boton.dataset.accion === "cancelar-tipo") elegirTipo(false);
-    if (boton.dataset.accion === "agregar-tipo") agregarCamion(boton.dataset.tipo);
+    if (boton.dataset.accion === "agregar") agregarCamion();
     if (boton.dataset.accion === "cambiar-etiqueta") cambiarEtiqueta(boton.dataset.tipo);
     if (boton.dataset.accion === "duplicar") duplicarCamion(indice);
     if (boton.dataset.accion === "editar") seleccionar(indice);
@@ -212,24 +194,19 @@ function cambiarEtiqueta(tipo) {
   anunciar(`${vehiculos()[seleccionado].vehicle_id} ahora es ${nombreTipo(tipo)}.`);
 }
 
-function elegirTipo(abrir) {
-  eligiendoTipo = abrir;
-  pintarFlota();
-  ctx.izq.querySelector(abrir ? "[data-accion='agregar-tipo']" : "[data-accion='agregar']")?.focus();
-}
-
 function seleccionar(indice) {
   seleccionado = indice;
   pintarFlota();
   ctx.izq.querySelector("#campo-tipo")?.focus();
 }
 
-function agregarCamion(tipo) {
+/** Entra con los valores típicos del primer tipo de config.js; el tipo se cambia en su selector. */
+function agregarCamion() {
+  const [tipo, tipicos] = Object.entries(CONFIG.tiposCamion)[0];
   const id = siguienteId("V", vehiculos().map((v) => v.vehicle_id));
   cambiarEscenario((esc_) => {
-    esc_.vehicles.push({ vehicle_id: id, vehicle_type: tipo, ...CONFIG.tiposCamion[tipo] });
+    esc_.vehicles.push({ vehicle_id: id, vehicle_type: tipo, ...tipicos });
   }, "flota");
-  eligiendoTipo = false;
   seleccionar(vehiculos().length - 1);
 }
 
@@ -245,7 +222,7 @@ function eliminarCamion() {
   cambiarEscenario((esc_) => { esc_.vehicles.splice(seleccionado, 1); }, "flota");
   seleccionado = Math.max(0, seleccionado - 1);
   pintarFlota();
-  ctx.izq.querySelector(vehiculos().length ? "[data-accion='agregar']" : "[data-accion='agregar-tipo']").focus();
+  ctx.izq.querySelector("[data-accion='agregar']").focus();
   if (id) document.getElementById("anuncios").textContent = `${id} eliminado.`;
 }
 

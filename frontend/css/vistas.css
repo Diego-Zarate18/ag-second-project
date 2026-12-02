@@ -175,11 +175,6 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .aviso-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .aviso-tipo:empty { display: none; }
 .aviso-tipo__texto { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--aviso); }
-.elegir-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.elegir-tipo .segmentado { align-self: stretch; }
-.elegir-tipo__opcion { flex: 1 1 0; flex-direction: column; gap: 2px; }
-.elegir-tipo__opcion .mono { font-size: 11px; color: var(--secundario); }
-.elegir-tipo__opcion:hover { background: var(--blanco-70); color: var(--tinta); }
 
 /* Jornada y tráfico */
 .salidas-posibles { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--secundario); }
