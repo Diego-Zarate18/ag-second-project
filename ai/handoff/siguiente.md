@@ -1,6 +1,6 @@
 # Tarea 06b · Gráfica de aptitud: eje partido en dos bandas (Mejor y Promedio arriba, Peor abajo)
 
-**Estado:** lista
+**Estado:** hecha
 **Escrita:** 2026-12-02 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
 **Grafo:** 2.4 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**)
