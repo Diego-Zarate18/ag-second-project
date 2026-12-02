@@ -30,7 +30,7 @@ function rangoEntre(bajo, alto) {
  * Rango del eje: {min, max, partido, peor}. Va de la peor (sin las primeras `ignorar` generaciones; por defecto el
  * 10 % de las que hay) a la mejor. Si con la peor el eje sale mucho más alto que solo con promedio y mejor
  * (UMBRAL_PEOR), la peor no lo define y el eje se parte (`partido`): {min, max} es la banda de Mejor y Promedio y
- * `peor` es la banda de la Peor ({min: 0, max}). Si aún no hay más de `ignorar` generaciones, cuentan todas.
+ * `peor` es la banda de la Peor ({min, max}). Si aún no hay más de `ignorar` generaciones, cuentan todas.
  * Solo se calcula un rango: ningún dato se modifica. REQUIERE REVISIÓN HUMANA.
  */
 export function rangoEjeY(evolucion, ignorar = Math.floor(evolucion.length * IGNORAR)) {
@@ -39,13 +39,16 @@ export function rangoEjeY(evolucion, ignorar = Math.floor(evolucion.length * IGN
   const alto = Math.max(...evolucion.map((g) => g.mejor));
   const conPeor = rangoEntre(Math.min(...desde.map((g) => g.peor), ...desde.map((g) => g.promedio)), alto);
   const sinPeor = rangoEntre(Math.min(...desde.map((g) => g.promedio)), alto);
-  const partido = sinPeor.max - sinPeor.min < UMBRAL_PEOR * (conPeor.max - conPeor.min);
-  return partido ? { ...sinPeor, partido, peor: rangoBandaPeor(evolucion, ignorar) } : { ...conPeor, partido, peor: null };
+  const peor = rangoBandaPeor(evolucion, ignorar);
+  // Se parte solo si la banda de la Peor queda del todo debajo de la de Mejor y Promedio; si se tocan, un solo eje.
+  const partido = sinPeor.max - sinPeor.min < UMBRAL_PEOR * (conPeor.max - conPeor.min) && peor.max < sinPeor.min;
+  return partido ? { ...sinPeor, partido, peor } : { ...conPeor, partido, peor: null };
 }
 
-/** Banda de la Peor: de 0 a su máximo (sin las primeras generaciones) más margen del 12 %, a 0.01 hacia afuera, de al menos 0.02. */
+/** Banda de la Peor: de su mínimo a su máximo (sin las primeras generaciones), margen del 12 %, a 0.01 hacia afuera, de al menos 0.02 y nunca bajo 0. */
 export function rangoBandaPeor(evolucion, ignorar = Math.floor(evolucion.length * IGNORAR)) {
-  return rangoEntre(0, Math.max(...sinPrimeras(evolucion, ignorar).map((g) => g.peor)));
+  const peores = sinPrimeras(evolucion, ignorar).map((g) => g.peor);
+  return rangoEntre(Math.min(...peores), Math.max(...peores));
 }
 
 /** Valor real de una serie (`mejor`, `promedio` o `peor`) en una generación: lo que muestra el cuadro del cursor. */
@@ -69,9 +72,9 @@ export function ampliarRango(rango, evolucion, total) {
   const cabe = ultima.mejor <= rango.max && ultima.promedio >= rango.min && (rango.partido ? ultima.peor <= rango.peor.max : ultima.peor >= rango.min);
   if (cabe) return rango;
   const nuevo = rangoEjeY(evolucion, ignorar);
-  const partido = rango.partido && nuevo.partido;
-  return {
-    min: Math.min(rango.min, nuevo.min), max: Math.max(rango.max, nuevo.max), partido,
-    peor: partido ? { min: 0, max: Math.max(rango.peor.max, nuevo.peor.max) } : null,
-  };
+  const min = Math.min(rango.min, nuevo.min), max = Math.max(rango.max, nuevo.max);
+  const peor = rango.partido && nuevo.partido ? { min: Math.min(rango.peor.min, nuevo.peor.min), max: Math.max(rango.peor.max, nuevo.peor.max) } : null;
+  // Al ampliar, las bandas podrían tocarse: entonces un solo eje que cubre ambas.
+  if (!peor || peor.max >= min) return { min: peor ? Math.min(min, peor.min) : min, max, partido: false, peor: null };
+  return { min, max, partido: true, peor };
 }

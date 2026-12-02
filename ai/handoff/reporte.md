@@ -62,3 +62,11 @@ Con la corrida sintética (600 gen., ruido blanco) `lttb` dibuja 150 puntos del 
 
 ## Skills
 `/ponytail` (full). `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations`, `/figma-design-to-code`, `/figma-code-connect`: no usadas; el cambio es de cálculo y de ejes del lienzo, sin diseño nuevo ni animaciones nuevas, y no se tocó Figma ni Code Connect.
+
+## Ajustes posteriores — REQUIERE REVISIÓN HUMANA
+- **Símbolo «≈» quitado a propósito** (commit `da355fd`): las dos líneas atravesadas en el eje no se querían. El hueco entre bandas se queda.
+- **Anotación del pie:** con el eje partido, `#nota-eje` dice «Eje partido» en lugar de «Eje acercado» (reemplaza, no suma); con un solo eje sigue «Eje acercado» y con «Ver desde 0» no se muestra. «Eje partido · escalas distintas» **no cabe**: en Resultados (pie de 402 px) el grupo derecho se salía 44 px; en vivo el pie ya iba lleno. Por eso el pie dice «Eje partido» (una línea, sin desbordar, medido a 402 y 518 px) y «escalas distintas» queda en el `title` de la nota. El `aria-label` y el título del PNG no dependían de ese texto y no cambiaron.
+- **Regla del corte corregida (`ejes.js`):** la banda de la Peor va de su mínimo a su máximo (sin el primer 10 %), margen 12 %, a 0.01 hacia afuera, mínimo 0.02 y no menor que 0. Solo se parte si su máximo queda por debajo del mínimo de la banda de arriba; si se tocan o se cruzan, un solo eje con las tres líneas. `UMBRAL_PEOR` no cambió. En vivo las bandas solo se amplían; si al ampliarse se tocan, pasan a un solo eje (un solo salto, nunca de uno a partido).
+- **Discrepancia con lo pedido:** con Peor 0.002–0.028 la regla literal da 0.00 a **0.04** (0.028 + 12 % de 0.026 = 0.0311 → 0.04), no 0.03. Con máximo 0.026 sí sale 0.00–0.03. No cambié el redondeo; hay que decidir si se quiere. La serie sintética (máx. 0.0279) también da 0.04.
+- Con la Peor real de la demo (0.25–0.48) y Mejor/Promedio en 0.51–0.53 ya no se parte: queda un solo eje.
+- Pruebas: Node 52 en verde, `pytest` 152; `git diff --stat -- backend datos` vacío.

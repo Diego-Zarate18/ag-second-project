@@ -123,17 +123,34 @@ test("en vivo: si la regla pasa de «peor fuera» a «con la peor», el rango se
   assert.ok(rango.partido === true || rango.min <= 0.4);
 });
 
-test("banda de la Peor: de 0 al máximo más 12 %, a 0.01 hacia afuera", () => {
-  const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.52, 0.5, i < 10 ? 0.4 : 0.002 + (i % 27) * 0.001)); // 0.002–0.028 tras las primeras
-  assert.deepEqual(rangoBandaPeor(evolucion), { min: 0, max: 0.04 }); // 0.028 × 1.12 = 0.0314 → 0.04; el 0.4 de las primeras no cuenta
-  assert.deepEqual(rangoEjeY(evolucion).peor, { min: 0, max: 0.04 });
+test("banda de la Peor: de su mínimo a su máximo con 12 %, a 0.01 hacia afuera (0.002–0.026 → 0.00–0.03)", () => {
+  const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.52, 0.5, i < 10 ? 0.4 : 0.002 + (i % 25) * 0.001)); // 0.002–0.026 tras las primeras
+  assert.deepEqual(rangoBandaPeor(evolucion), { min: 0, max: 0.03 }); // el 0.4 de las primeras no cuenta
+  assert.deepEqual(rangoEjeY(evolucion).peor, { min: 0, max: 0.03 });
+  assert.deepEqual(rangoBandaPeor(sintetica), { min: 0, max: 0.04 }); // Peor 0.002–0.0279: 0.0279 + 12 % de 0.0259 = 0.0310 → 0.04
+});
+
+test("Peor 0.25–0.48 con Mejor y Promedio en 0.51–0.53: la banda cubre solo ese tramo y, al cruzarse, no se parte", () => {
+  const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.53, 0.52, 0.25 + 0.23 * ((i % 10) / 9)));
+  assert.deepEqual(rangoBandaPeor(evolucion), { min: 0.22, max: 0.51 });
+  const r = rangoEjeY(evolucion);
+  assert.equal(r.partido, false);
+  assert.equal(r.peor, null);
+  assert.ok(r.min <= 0.25 && r.max >= 0.53);
+});
+
+test("Peor 0.25–0.48 con Mejor y Promedio bien arriba: se parte y la banda de abajo cubre 0.25–0.48", () => {
+  const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.9, 0.88, 0.25 + 0.23 * ((i % 10) / 9)));
+  const { partido, peor, min } = rangoEjeY(evolucion);
+  assert.equal(partido, true);
+  assert.ok(peor.min <= 0.25 && peor.max >= 0.48 && peor.max < min);
 });
 
 test("banda de la Peor: plana y con pocas generaciones tiene al menos 0.02", () => {
   const plana = Array.from({ length: 50 }, (_, i) => gen(i + 1, 0.52, 0.5, 0.01));
-  assert.deepEqual(rangoBandaPeor(plana), { min: 0, max: 0.02 });
+  assert.deepEqual(rangoBandaPeor(plana), { min: 0, max: 0.02 }); // plana 0.01: de 0 a 0.02
   assert.deepEqual(rangoBandaPeor([gen(1, 0.5, 0.4, 0)]), { min: 0, max: 0.02 });
-  assert.deepEqual(rangoBandaPeor([gen(1, 0.5, 0.4, 0.3), gen(2, 0.5, 0.4, 0.2)]), { min: 0, max: 0.34 });
+  assert.deepEqual(rangoBandaPeor([gen(1, 0.5, 0.4, 0.3), gen(2, 0.5, 0.4, 0.2)]), { min: 0.18, max: 0.32 });
 });
 
 test("sintética (peor baja): se parte, Mejor y Promedio quedan acercados y la Peor cabe en su banda", () => {

@@ -180,6 +180,9 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
       bajo = peor ?? null;
     }
     partido = Boolean(bajo);
+    const nota = lienzo.parentElement.parentElement.querySelector("#nota-eje");
+    // Reemplaza, no suma: el pie está lleno. «Eje partido · escalas distintas» no cabe (se salía 44 px a 440 px de tarjeta), va en el title.
+    if (nota) { nota.textContent = partido ? " · Eje partido" : " · Eje acercado"; nota.title = partido ? "Eje partido · escalas distintas" : ""; }
     if (partido) Object.assign(yPeor, { min: bajo.min, max: bajo.max });
     const pesos = partido ? PESOS_PARTIDO : { y: 100, yHueco: 0, yPeor: 0 };
     y.stackWeight = pesos.y; yHueco.stackWeight = pesos.yHueco; yPeor.stackWeight = pesos.yPeor;
