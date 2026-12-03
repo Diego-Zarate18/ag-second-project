@@ -1,6 +1,6 @@
 # Tarea 08 · Tres soluciones distintas: archivo de 300 y mínimo proporcional (opción A medida)
 
-**Estado:** lista
+**Estado:** hecha
 **Escrita:** 2026-12-02 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
 **Grafo:** 2.4 (**no lo edites**; el chat de diseño lo actualiza después) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**; el formato del resultado no cambia)
