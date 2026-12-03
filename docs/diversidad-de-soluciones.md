@@ -33,7 +33,73 @@ Las tres soluciones no son tres planes alternativos: son el mismo plan con retoq
 
 ## 2. Medición
 
-*Pendiente (Tarea 07).*
+*Hecha en la Tarea 07 (2026-12-02). No se cambió ningún valor del motor: las variantes se probaron solo en memoria desde `scripts/medir_diversidad.py` y `scripts/medir_parecido.py --archivo N`. Las corridas completas están en `ai/handoff/historial/medicion-07.md`.*
+
+**Escenario.** `datos/siruga-escenario-2026-12-03.json`, el escenario que el usuario guardó (42 puntos, 25,910 kg, 12 camiones, población 200, 600 generaciones, cruza 0.85, mutación 0.20, pesos 0.33 / 0.33 / 0.34). No existía `escenario_usuario_42.json`, que es el nombre que pedía la tarea. Matrices reales de Valhalla. Semillas 1 a 5, las mismas en todo. La Solución 1 de la semilla 1 (aptitud 0.5201, 6 camiones) coincide con la corrida del usuario (0.520). **REQUIERE REVISIÓN HUMANA** (conclusiones sobre aptitud).
+
+**Cómo se midió.** La búsqueda no depende del tamaño del archivo, así que cada combinación de archivo y semilla se corrió una vez y los mínimos se probaron sobre sus candidatas con la misma regla (`elegir_mejores`). En cada fila se comprobó que la Solución 1 no cambia.
+
+### 2.1 Qué hay en el archivo hoy (H1)
+*Muestra cuánto se separan de la mejor las 29 candidatas restantes del archivo de 30, sumando las 5 semillas (145 candidatas).*
+
+| Mueven frente a la mejor | 1 punto | 2 | 3 | 4 | 5–9 | 10 o más |
+|---|---|---|---|---|---|---|
+| Candidatas | 81 | 1 | 14 | 22 | 24 | 3 |
+
+Por semilla, la mediana de puntos movidos es 1 o 3 y el máximo, entre 6 y 11. Las tres elegidas con el mínimo actual (3) mueven entre 3 y 11 puntos entre sí (casi siempre 4) y pierden como máximo 0.13 % de aptitud.
+
+### 2.2 Elegir distinto sin cambiar la búsqueda (H2)
+*Muestra, por tamaño de archivo y mínimo de puntos movidos, cuántas soluciones salen (media de las 5 semillas), cuánto pierden la 2 y la 3 frente a la 1 y cuánto se separan. En todas las filas la Solución 1 es la misma.*
+
+| Archivo | Mínimo | Soluciones | Pérdida % (media; máx.) | Puntos movidos entre pares (media; mín.) | ¿Siempre 3, ≤ 2 %, ≥ 8? |
+|---|---|---|---|---|---|
+| 30 | 3 (hoy) | 3.0 | 0.08; 0.13 | 4.8; 3 | no |
+| 30 | 5 | 3.0 | 0.11; 0.17 | 6.9; 5 | no |
+| 30 | 8 | 1.6 | 0.14; 0.17 | 9.0; 8 | no |
+| 30 | 13 | 1.0 | — | — | no |
+| 100 | 5 | 3.0 | 0.11; 0.17 | 6.9; 5 | no |
+| 100 | 8 | 2.6 | 0.28; 0.64 | 10.0; 8 | no |
+| 100 | 13 | 1.2 | 0.35; 0.35 | 14.0; 14 | no |
+| 300 | 5 | 3.0 | 0.11; 0.17 | 6.9; 5 | no |
+| 300 | 8 | 3.0 | 0.42; 1.31 | 10.1; 8 | **sí** |
+| 300 | 10 | 3.0 | 0.64; 1.41 | 11.8; 10 | **sí** |
+| 300 | 13 | 2.4 | 1.10; 1.75 | 14.4; 13 | no |
+
+(Las filas de archivo 30 y 100 con mínimo 3 y 10 están en la medición completa.) El tiempo por corrida fue de 30 a 57 s en todas las combinaciones, sin relación con el tamaño del archivo (la diferencia es ruido del equipo).
+
+### 2.3 ¿Hay varios valles? (H3)
+*Compara la Solución 1 de cada semilla con la de las demás.*
+
+Las 5 semillas llegan al mismo plan: entre cualquier par de semillas se mueven 0 o 4 puntos (mediana 4), con 6 camiones en todas, y el mismo tiempo (2,506.94 min) y la misma distancia (710.97 km). Solo cambian el costo (25,227 a 26,933 MXN) y la aptitud (0.5178 a 0.5222).
+
+### 2.4 Diversidad durante la búsqueda (H4)
+*Muestra cuántos repartos distintos hay entre los 200 individuos y cuántos puntos se separan en promedio de la mejor, con la siembra heurística actual (20 %) y sin ella (0 %). Media de las 5 semillas; cada celda: repartos distintos / puntos movidos.*
+
+| Siembra | gen. 1 | gen. 15 | gen. 50 | gen. 150 | gen. 300 | gen. 600 |
+|---|---|---|---|---|---|---|
+| 20 % (actual) | 199 / 24.5 | 85 / 4.5 | 2 / 0.1 | 1 / 0.0 | 1 / 0.0 | 1 / 0.0 |
+| 0 % | 200 / 26.4 | 134 / 10.0 | 5 / 4.7 | 1 / 0.1 | 1 / 0.0 | 1 / 0.0 |
+
+Sin siembra heurística, la Solución 1 queda en 0.5188 de aptitud media (con 20 %: 0.5197); las tres elegidas siguen separándose entre 3 y 11 puntos.
+
+### 2.5 Veredicto por hipótesis
+- **H1: confirmada.** 81 de 145 candidatas (56 %) mueven un solo punto, y solo 3 (2 %) mueven 10 o más.
+- **H2: confirmada con matices.** Con archivo 300 y mínimo 8 o 10 salen siempre 3 soluciones separadas por 8 o más puntos y sin cambiar la primera; con archivo 30 o 100 no alcanza. La pérdida de aptitud llega a 1.3–1.4 % en alguna semilla (por debajo del 2 %). Un mínimo de 13 ya no siempre da 3.
+- **H3: descartada.** Las semillas encuentran el mismo plan, no varios.
+- **H4: confirmada en parte.** La población se reduce a 1 o 2 repartos hacia la generación 50 (muy antes de la 600). La siembra heurística no es la causa: sin ella pasa lo mismo, solo unas generaciones más tarde. Esta tarea no probó la poda ni el torneo, así que su peso queda **no concluyente**.
+
+**REQUIERE REVISIÓN HUMANA** (conclusiones sobre aptitud).
+
+### 2.6 Opciones con los datos
+*No se eligió ni se aplicó ninguna: la decisión es del usuario.* **REQUIERE REVISIÓN HUMANA**
+
+| Opción | Soluciones | Pérdida de aptitud (media; máx.) | Diferencia lograda (puntos movidos, media) | ¿Cambia la Solución 1? | Costo en tiempo |
+|---|---|---|---|---|---|
+| A. Archivo 300 y mínimo 8 | 3 en las 5 semillas | 0.42 %; 1.31 % | 10.1 | No | Sin diferencia medible (≈ 42 s) |
+| B. Archivo 300 y mínimo 10 | 3 en las 5 semillas | 0.64 %; 1.41 % | 11.8 | No | Sin diferencia medible |
+| C. Solo subir el mínimo a 5 (archivo 30) | 3 en las 5 semillas | 0.11 %; 0.17 % | 6.9 | No | Ninguno |
+
+Las opciones A y B cambian dos constantes del motor; la C, una. Ninguna cambia que todas las semillas lleguen al mismo plan (H3).
 
 ## 3. Ajustes y resultado
 
