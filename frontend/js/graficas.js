@@ -156,15 +156,29 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           grid: { color: "rgba(15, 15, 15, 0.08)" },
           border: { display: false },
           stack: "aptitud", stackWeight: 100,
-          // Partido: solo las marcas de los extremos llevan número; la de en medio es solo guía.
-          ticks: { color: SECUNDARIO, font: MONO, callback: (v, i) => (partido && i === 1 ? "" : v.toFixed(desdeCero ? 1 : 2)) },
+          ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(desdeCero ? 1 : 2) },
           afterBuildTicks: (eje) => { eje.ticks = marcasY(eje.min, eje.max, desdeCero).map((value) => ({ value })); },
           afterFit: (eje) => { if (partido) eje.width = 52; }, // las bandas comparten el ancho de las etiquetas; un solo eje queda como antes
           title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en el aria-label del lienzo (R0.4)
         },
       },
     },
-    plugins: [marcaActual],
+    // Dibujada en el canvas: sale igual en vivo, en Resultados y en el PNG.
+    plugins: [marcaActual, {
+      id: "etiquetaPeor",
+      afterDatasetsDraw(g) {
+        if (!partido) return;
+        const { ctx, chartArea, scales } = g;
+        ctx.save();
+        ctx.font = "400 12px 'Geist Mono'";
+        ctx.fillStyle = SECUNDARIO;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        // En el hueco, sobre la banda: no tapa la línea ni las marcas; algo a la derecha para no chocar con la caída inicial del Promedio.
+        ctx.fillText("Peor · otra escala", chartArea.left + 0.12 * (chartArea.right - chartArea.left), scales.yPeor.top - 2);
+        ctx.restore();
+      },
+    }],
   });
 
   // Acercado (Resultados: rangoEjeY; en vivo: el rango que solo se amplía) o de 0 a 0.6, que crece si la mejor pasa de 0.6.
