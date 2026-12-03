@@ -148,8 +148,8 @@ def test_resultado_valida_contra_el_contrato(resultado):
     assert [g["generacion"] for g in resultado["evolucion"]] == list(range(1, 31))
 
 
-@pytest.mark.parametrize("n, minimo", [(5, 3), (10, 3), (15, 3), (34, 7), (42, 8), (46, 9), (100, 20)])
-def test_minimo_de_puntos_movidos_es_el_20_por_ciento_con_piso_de_3(n, minimo):
+@pytest.mark.parametrize("n, minimo", [(5, 3), (10, 3), (15, 3), (34, 4), (42, 5), (46, 6), (100, 12)])
+def test_minimo_de_puntos_movidos_es_el_12_por_ciento_con_piso_de_3(n, minimo):
     assert min_puntos_movidos(n) == minimo
 
 
@@ -170,7 +170,7 @@ def test_la_primera_es_la_mejor_del_archivo(ejemplo, monkeypatch):
     monkeypatch.setattr(motor, "elegir_mejores", lambda c, k: vistas.append((c, k)) or original(c, k))
     r = motor.ejecutar(esc, m, semilla=11)
     [(candidatas, minimo)] = vistas
-    assert minimo == 7  # 34 puntos × 20 %
+    assert minimo == 4  # 34 puntos × 12 %
     assert r["soluciones"][0]["aptitud"] == max(c["aptitud"] for c in candidatas)
     assert all(c["retraso_min"] == 0 for s in candidatas for c in s["camiones"])  # ninguna penalizada
 

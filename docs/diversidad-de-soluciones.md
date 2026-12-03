@@ -168,3 +168,18 @@ Ahora las tres soluciones son distintas porque se eligen entre 300 candidatas y 
 - Bajar el mínimo al 12–14 % de los puntos (5 o 6 con 42): con 5 salen 3 soluciones en 9 de 10 corridas y con 3 en las 10, pero separadas por menos puntos (en 2.2 el 3 «casi no se nota» en el mapa).
 - Dejarlo y aceptar 1 o 2 soluciones, con el botón desactivado y su explicación (lo que hace la interfaz ahora).
 - Atacar la causa (más diversidad en la búsqueda, p. ej. más archivo o reiniciar parte de la población): toca el algoritmo y no se midió aquí.
+
+### 4.1 Decisión: mínimo del 12 %
+*El usuario eligió bajar el mínimo a 5 (con 42 puntos) el 2026-12-03.* `PROPORCION_MIN_PUNTOS_MOVIDOS` pasó de 0.20 a **0.12** (piso de 3 igual): con 42 puntos da 5; con 34, 4; con 46, 6. Es el único cambio al motor; el grafo (BC-R21) todavía dice 20 %.
+
+Resultado con el escenario del usuario, semillas 1 a 5 (mismas matrices):
+
+| Semilla | Soluciones | Pérdida de aptitud de la 2 y la 3 (%) |
+|---|---|---|
+| 1 | 2 | 0.00 |
+| 2 | 3 | 0.18; 0.18 |
+| 3 | 3 | 0.21; 0.26 |
+| 4 | 3 | 0.08; 0.08 |
+| 5 | 3 | 0.03; 0.05 |
+
+Antes (mínimo 8) salían 1, 3, 1, 2 y 1. Ahora nunca sale 1 en estas semillas. Cada solución cambia al menos 5 de 42 puntos de camión frente a las otras, así que son más parecidas entre sí que con 8 (ver 2.2).
