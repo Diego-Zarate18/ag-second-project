@@ -32,3 +32,4 @@ ai/
 - **Tarea 06b** Gráfica de aptitud con eje partido en dos bandas (la Peor visible en su banda), sin tocar los datos.
 - **Tarea 07** Medir por qué las tres mejores soluciones se parecen; documentado en `docs/diversidad-de-soluciones.md`.
 - **Tarea 08** Opción A de la Tarea 07: archivo de 300 y mínimo de puntos movidos del 20 %; «después» en `docs/diversidad-de-soluciones.md`.
+- **Tarea 09** Las rutas salen y regresan al marcador del depósito (tramo de acceso y aviso si está lejos de la calle; TD-23).
