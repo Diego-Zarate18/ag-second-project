@@ -174,7 +174,7 @@ export function posicionConAcceso(ruta, deposito, acceso, { t, evento, p }, para
   return posicion(ruta, t);
 }
 
-// -- Acceso a cada parada (Tarea 10, Parte C) ------------------------------------------
+// -- Acceso y estado de cada parada (Tarea 10, Partes C y E) ------------------------------------------
 // La parada k se atiende en el tramo ruta.tramos[2k + 1] (d0 = d1): de la llegada al fin del servicio.
 
 /** Índice de la parada en servicio a la hora `t`, o -1. */
@@ -198,4 +198,18 @@ export function accesosDeParadas(geometria, coordenadas, minimoM) {
     const metros = c && calle ? distanciaM(c, calle) : 0;
     return metros > minimoM ? { marcador: c, calle, metros: Math.round(metros) } : null;
   });
+}
+
+/**
+ * Cuántas paradas ya están atendidas a la hora `t` (en orden): el camión llegó a su marcador, al empezar
+ * el servicio o, si hay acceso, al terminar de cruzarlo. Al regresar, todas.
+ */
+export function paradasAtendidas(ruta, t, paradas = [], fraccionParada = 0) {
+  let n = 0;
+  for (let k = 0; 2 * k + 1 < ruta.tramos.length; k++) {
+    const { t0, t1 } = ruta.tramos[2 * k + 1];
+    if (t < t0 + (paradas[k] ? fraccionParada * (t1 - t0) : 0) && t < ruta.regreso) break;
+    n++;
+  }
+  return n;
 }

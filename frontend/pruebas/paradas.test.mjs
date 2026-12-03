@@ -1,9 +1,9 @@
-// Pruebas del acceso a cada parada (Tarea 10, Parte C).
+// Pruebas del acceso a cada parada y del estado «atendido» (Tarea 10, Partes C y E).
 // Correr: node --test frontend/pruebas/paradas.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accesosDeParadas, posicionConAcceso, prepararRuta } from "../js/animacion.js";
+import { accesosDeParadas, paradasAtendidas, posicionConAcceso, prepararRuta } from "../js/animacion.js";
 
 const base = [16.45, -93.28];
 const norte = (m) => [base[0] + m / 111195, base[1]]; // 1° de latitud ≈ 111,195 m
@@ -27,6 +27,16 @@ test("tramo de acceso solo si la parada queda lejos de su vértice de la ruta", 
 const camion = { salida: "06:00", regreso: "07:00", llegadas: ["06:10", "06:30"], geometria };
 const ruta = prepararRuta(camion, [p1, p2], [10, 10]);
 const accesos = accesosDeParadas(geometria, [p1, p2], 10);
+
+test("puntos atendidos a la hora t: al llegar a su marcador", () => {
+  assert.equal(paradasAtendidas(ruta, 6 * 60), 0);
+  assert.equal(paradasAtendidas(ruta, 6 * 60 + 9.9), 0);
+  assert.equal(paradasAtendidas(ruta, 6 * 60 + 10), 1); // P1 está sobre la calle: al empezar el servicio
+  assert.equal(paradasAtendidas(ruta, 6 * 60 + 30, accesos, 0.2), 1); // P2 aún cruza su acceso
+  assert.equal(paradasAtendidas(ruta, 6 * 60 + 32, accesos, 0.2), 2); // 0.2 × 10 min: ya en el marcador
+  assert.equal(paradasAtendidas(ruta, 7 * 60), 2);
+  assert.equal(paradasAtendidas(ruta, 5 * 60), 0); // antes de salir
+});
 
 test("en la parada con acceso el camión va de la calle al marcador y vuelve dentro del servicio", () => {
   const sinPausa = (t) => ({ t, evento: null, p: 0 });

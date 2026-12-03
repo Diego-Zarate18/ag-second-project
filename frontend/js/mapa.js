@@ -1,7 +1,7 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M } from "../config.js";
+import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M, ZOOM_ETIQUETAS } from "../config.js";
 import {
-  accesoDeRuta, accesosDeParadas, fraccionRecorrido, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos,
+  accesoDeRuta, accesosDeParadas, fraccionRecorrido, paradasAtendidas, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos,
   servicioMin, tramosAcceso,
 } from "./animacion.js";
 import { fueraDe } from "./territorio.js";
@@ -45,6 +45,10 @@ export function iniciar(elemento) {
   capaRutas = L.layerGroup().addTo(mapa);
   capaPuntos = L.layerGroup().addTo(mapa);
   mapa.on("click", (e) => manejadores.clicMapa?.(e.latlng));
+  // IDs de los puntos (Tarea 10, E): por debajo de ZOOM_ETIQUETAS se encimarían; siguen en el tooltip.
+  const etiquetas = () => elemento.classList.toggle("mapa--sin-etiquetas", mapa.getZoom() < ZOOM_ETIQUETAS);
+  mapa.on("zoomend", etiquetas);
+  etiquetas();
   document.getElementById("zoom-mas").addEventListener("click", () => mapa.zoomIn());
   document.getElementById("zoom-menos").addEventListener("click", () => mapa.zoomOut());
   return mapa;
@@ -100,6 +104,7 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
     const marcador = L.marker([punto.latitude, punto.longitude], {
       icon: L.divIcon({
         className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}${fueraMapa.puntos.includes(punto.point_id) ? " marcador--fuera-mapa" : ""}`,
+        html: `<span class="marcador-punto__id" aria-hidden="true">${esc(punto.point_id)}</span>`,
         iconSize: [12, 12],
       }),
       draggable: editable,
@@ -155,7 +160,7 @@ export function quitarTemporal() {
 }
 
 // Clases que dibujarRutas y el recorrido ponen a los marcadores de los puntos.
-const CLASE_DE_RUTA = /^(r\d|capa-camion|camion-\d+)$/;
+const CLASE_DE_RUTA = /^(r\d|capa-camion|camion-\d+|pendiente|atendido)$/;
 
 export function limpiarRutas() {
   detenerRecorrido();
@@ -250,13 +255,20 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
       const marcador = marcadores.get(id);
       if (!marcador) return;
       marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`, "capa-camion", `camion-${i}`);
+      const llegada = camion.llegadas?.[k] ? ` · llega ${esc(camion.llegadas[k])}` : "";
       marcador.bindTooltip(
-        `${esc(id)} · ${fmtKg(puntos.get(id)?.waste_demand_kg ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
+        `${esc(id)} · ${fmtKg(puntos.get(id)?.waste_demand_kg ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}${llegada}</span>`,
         { className: "tooltip-punto", direction: "right", offset: [10, 0] },
       );
     });
     marcadorDeposito?.setZIndexOffset(1000);
   });
+  // Un punto sin camión (no debería pasar en una solución factible) queda neutro y lo dice su tooltip.
+  const atendidos = new Set(solucion.camiones.flatMap((c) => c.puntos));
+  for (const [id, marcador] of marcadores) {
+    if (atendidos.has(id)) continue;
+    marcador.bindTooltip(`${esc(id)} · sin atender<span class="mono">ningún camión pasa por este punto</span>`, { className: "tooltip-punto", direction: "right", offset: [10, 0] });
+  }
   return { deposito: tramos, paradas: paradasConAcceso };
 }
 
@@ -270,6 +282,7 @@ export function detenerRecorrido() {
   if (!recorrido) return;
   cancelAnimationFrame(recorrido.cuadro);
   for (const marcador of recorrido.camiones.values()) marcador.remove();
+  for (const marcador of marcadores.values()) marcador.getElement()?.classList.remove("pendiente", "atendido");
   recorrido = null;
 }
 
@@ -304,6 +317,8 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
       id: camion.vehicle_id,
       capa: `capa-camion camion-${i}`,
       estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
+      nodos: camion.puntos.map((id) => marcadores.get(id)?.getElement()), // mismo orden que las paradas
+      atendidas: 0,
       ruta: prepararRuta(camion, coordenadas, camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0))),
     };
   }).filter((r) => r.ruta.geometria.length > 1);
@@ -312,6 +327,11 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
   const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
   const eventos = rutas.flatMap(({ ruta, acceso }) => [acceso.salida && ruta.salida, acceso.regreso && ruta.regreso]).filter((h) => h !== null);
   const pausa = eventos.length ? Math.min(ACCESO_ANIMACION.fraccion, ACCESO_ANIMACION.maximoTotal / new Set(eventos).size) : 0;
+  // Tarea 10, E: los puntos empiezan pendientes (contorno) y se rellenan cuando su camión llega al marcador.
+  for (const nodo of rutas.flatMap((r) => r.nodos)) {
+    nodo?.classList.remove("atendido");
+    nodo?.classList.add("pendiente");
+  }
   const camiones = new Map();
   let minutoPrevio = null;
   const cuadro = (ahora) => {
@@ -330,6 +350,8 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
         camiones.delete(id);
       } else if (marcador) marcador.setLatLng(lugar);
       else camiones.set(id, marcadorCamion(estilo, id, lugar, capa));
+      const atendidas = paradasAtendidas(ruta, t, paradas, ACCESO_PARADA_ANIMACION);
+      for (; r.atendidas < atendidas; r.atendidas++) r.nodos[r.atendidas]?.classList.replace("pendiente", "atendido");
     }
     const minuto = Math.floor(t);
     if (minuto !== minutoPrevio) alReloj?.((minutoPrevio = minuto));
