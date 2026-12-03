@@ -1,15 +1,24 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M, ZOOM_ETIQUETAS } from "../config.js";
+import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M, DISTANCIA_AVISO_PUNTO_M, ZOOM_CALLES, ZOOM_ETIQUETAS } from "../config.js";
 import {
   accesoDeRuta, accesosDeParadas, fraccionRecorrido, paradasAtendidas, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos,
   servicioMin, tramosAcceso,
 } from "./animacion.js";
+import { crearIndice, distanciaACalle, lejosDeCalle, textoDistancia } from "./calles.js";
 import { fueraDe } from "./territorio.js";
 import { esc, fmtKg, fmtNumero, icono, prefiereSinMovimiento } from "./util.js";
 
 // Límite municipal de Suchiapa (OSM, Tarea 09 D). Si no carga, el mapa sigue igual, sin contorno ni avisos.
 const limite = await fetch("datos/suchiapa.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const territorio = limite?.features?.[0]?.geometry?.coordinates ?? null; // MultiPolygon [lng, lat]
+
+// Calles de OSM transitables en auto (Tarea 11, B): capa de líneas y el índice para medir la distancia. Si no carga, no hay capa ni avisos.
+const callesGeo = await fetch("datos/calles_suchiapa.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const lineasCalles = callesGeo?.features?.[0]?.geometry?.coordinates ?? null; // MultiLineString [lng, lat]
+const indiceCalles = lineasCalles ? crearIndice(lineasCalles) : null;
+let capaCalles = null;
+let callesActivas = true; // el conmutador «Calles»; vale para todas las vistas
+let distanciaCursor = null; // tooltip que sigue al cursor al colocar un punto
 
 let mapa;
 let capaPuntos;
@@ -42,6 +51,7 @@ export function iniciar(elemento) {
   }).addTo(mapa);
   mapa.attributionControl.setPosition("bottomleft").setPrefix(false);
   dibujarTerritorio();
+  dibujarCalles();
   capaRutas = L.layerGroup().addTo(mapa);
   capaPuntos = L.layerGroup().addTo(mapa);
   mapa.on("click", (e) => manejadores.clicMapa?.(e.latlng));
@@ -49,6 +59,9 @@ export function iniciar(elemento) {
   const etiquetas = () => elemento.classList.toggle("mapa--sin-etiquetas", mapa.getZoom() < ZOOM_ETIQUETAS);
   mapa.on("zoomend", etiquetas);
   etiquetas();
+  mapa.on("zoomend", actualizarCalles);
+  mapa.on("mousemove", (e) => mostrarDistanciaCursor(e.latlng));
+  mapa.on("mouseout", () => quitarDistanciaCursor());
   document.getElementById("zoom-mas").addEventListener("click", () => mapa.zoomIn());
   document.getElementById("zoom-menos").addEventListener("click", () => mapa.zoomOut());
   return mapa;
@@ -73,6 +86,63 @@ function dibujarTerritorio() {
   }).addTo(mapa);
 }
 
+/** Líneas finas debajo de rutas y puntos y encima de la máscara; sin interacción y en canvas (3,000 líneas pesan menos así). */
+function dibujarCalles() {
+  if (!lineasCalles) return;
+  mapa.createPane("calles").style.zIndex = 360; // entre la máscara (350) y las rutas (400)
+  capaCalles = L.polyline(lineasCalles.map((linea) => linea.map(([lng, lat]) => [lat, lng])), {
+    renderer: L.canvas({ pane: "calles" }), interactive: false, color: "#808080", weight: 1.5, opacity: 1, // --tenue
+    attribution: "© OpenStreetMap", smoothFactor: 1,
+  });
+  actualizarCalles();
+}
+
+function actualizarCalles() {
+  if (!capaCalles) return;
+  const ver = callesActivas && mapa.getZoom() >= ZOOM_CALLES;
+  if (ver !== mapa.hasLayer(capaCalles)) ver ? capaCalles.addTo(mapa) : capaCalles.remove();
+}
+
+export const hayCalles = Boolean(lineasCalles);
+
+/** Botón «Calles» para la leyenda (misma muestra que las demás entradas); "" si no hay capa. */
+export const htmlConmutadorCalles = () => (lineasCalles
+  ? `<button class="leyenda__conmutador" type="button" id="conmutador-calles" aria-pressed="${callesActivas}" title="Se ven desde el zoom ${ZOOM_CALLES}"><i class="m-calles"></i>Calles</button>`
+  : "");
+
+export function enlazarConmutadorCalles(raiz) {
+  const boton = raiz.querySelector("#conmutador-calles");
+  boton?.addEventListener("click", () => {
+    callesActivas = !callesActivas;
+    boton.setAttribute("aria-pressed", String(callesActivas));
+    actualizarCalles();
+  });
+}
+
+/** Metros a la calle más cercana de [lat, lng] (null sin red); es una estimación con la red de OSM, no la de Valhalla. */
+export const metrosACalle = (lat, lng) => (indiceCalles ? distanciaACalle(indiceCalles, lat, lng)?.metros ?? null : null);
+
+/** Lo que queda a más de DISTANCIA_AVISO_PUNTO_M de la calle: [{id, metros}] (el depósito es «deposito»). */
+export const lejosDeLaCalle = (escenario) => lejosDeCalle(escenario, indiceCalles, DISTANCIA_AVISO_PUNTO_M);
+
+let colocando = false;
+/** Con true, el cursor muestra «a N m de la calle» sobre el mapa (al colocar un punto o el depósito). */
+export function verDistanciaCursor(si) {
+  colocando = si;
+  if (!si) quitarDistanciaCursor();
+}
+
+function mostrarDistanciaCursor(latlng) {
+  if (!colocando || !indiceCalles) return;
+  distanciaCursor ??= L.tooltip({ className: "tooltip-punto", direction: "right", offset: [14, 0], permanent: true });
+  distanciaCursor.setLatLng(latlng).setContent(textoDistancia(metrosACalle(latlng.lat, latlng.lng)));
+  if (!mapa.hasLayer(distanciaCursor)) distanciaCursor.addTo(mapa);
+}
+
+function quitarDistanciaCursor() {
+  distanciaCursor?.remove();
+}
+
 export const hayTerritorio = Boolean(territorio);
 
 /** Lo que queda fuera de Suchiapa ({deposito, puntos}), o null si no hay límite cargado. */
@@ -90,20 +160,25 @@ export function aPantalla(latlng) {
 export function dibujarEscenario(escenario, { editable = false } = {}) {
   const fuera = fueraDeSuchiapa(escenario);
   const claseFuera = (si) => (si ? " marcador--fuera" : "");
+  const lejos = new Set(indiceCalles ? lejosDeLaCalle(escenario).map((x) => x.id) : []);
+  const claseCalle = (id) => (lejos.has(id) ? " marcador--lejos-calle" : "");
   capaPuntos.clearLayers();
   marcadores.clear();
   marcadorDeposito = null;
   if (escenario.depot) {
-    const icono = L.divIcon({ className: `marcador-deposito${claseFuera(fuera?.deposito)}${fueraMapa.deposito ? " marcador--fuera-mapa" : ""}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
+    const icono = L.divIcon({ className: `marcador-deposito${claseCalle("deposito")}${claseFuera(fuera?.deposito)}${fueraMapa.deposito ? " marcador--fuera-mapa" : ""}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
     marcadorDeposito = L.marker([escenario.depot.latitude, escenario.depot.longitude], {
       icon: icono, draggable: editable, keyboard: false, title: "Depósito", zIndexOffset: 1000,
     }).addTo(capaPuntos);
-    marcadorDeposito.on("dragend", () => manejadores.moverDeposito?.(marcadorDeposito.getLatLng()));
+    marcadorDeposito.on("drag", () => distanciaAlArrastrar(marcadorDeposito)).on("dragend", () => {
+      marcadorDeposito.unbindTooltip();
+      manejadores.moverDeposito?.(marcadorDeposito.getLatLng());
+    });
   }
   for (const punto of escenario.collection_points) {
     const marcador = L.marker([punto.latitude, punto.longitude], {
       icon: L.divIcon({
-        className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}${fueraMapa.puntos.includes(punto.point_id) ? " marcador--fuera-mapa" : ""}`,
+        className: `marcador-punto${claseCalle(punto.point_id)}${claseFuera(fuera?.puntos.includes(punto.point_id))}${fueraMapa.puntos.includes(punto.point_id) ? " marcador--fuera-mapa" : ""}`,
         html: `<span class="marcador-punto__id" aria-hidden="true">${esc(punto.point_id)}</span>`,
         iconSize: [12, 12],
       }),
@@ -111,13 +186,25 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
       keyboard: false,
       title: `${punto.point_id} · ${fmtKg(punto.waste_demand_kg)}`,
     }).addTo(capaPuntos);
-    marcador.on("dragend", () => manejadores.moverPunto?.(punto.point_id, marcador.getLatLng()));
+    marcador.on("drag", () => distanciaAlArrastrar(marcador)).on("dragend", () => {
+      marcador.unbindTooltip();
+      manejadores.moverPunto?.(punto.point_id, marcador.getLatLng());
+    });
     marcador.on("click", (e) => {
       L.DomEvent.stopPropagation(e);
       manejadores.clicPunto?.(punto.point_id);
     });
     marcadores.set(punto.point_id, marcador);
   }
+}
+
+/** Mientras se arrastra un marcador, su tooltip dice a cuántos metros de la calle va. */
+function distanciaAlArrastrar(marcador) {
+  const { lat, lng } = marcador.getLatLng();
+  const metros = metrosACalle(lat, lng);
+  if (metros === null) return;
+  if (!marcador.getTooltip()) marcador.bindTooltip("", { className: "tooltip-punto", direction: "right", offset: [14, 0], permanent: true }).openTooltip();
+  marcador.setTooltipContent(textoDistancia(metros));
 }
 
 /**

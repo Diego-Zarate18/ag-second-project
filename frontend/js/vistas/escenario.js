@@ -1,6 +1,8 @@
 // Vista 01 · Escenario: depósito y puntos sobre el mapa, con su basura estimada.
 import { estado, cambiarEscenario, irA, marcarHecho, on } from "../estado.js";
 import * as mapa from "../mapa.js";
+import { DISTANCIA_AVISO_PUNTO_M } from "../../config.js";
+import { mensajeLejos, textoDistancia } from "../calles.js";
 import { fueraDelMapa, mensajeFuera, mensajeFueraDelMapa } from "../territorio.js";
 import { esVacio, problemasPaso } from "../pasos.js";
 import { ayudaValor, errorValor, fmtValor } from "../valores.js";
@@ -71,6 +73,7 @@ export function montar(contexto) {
   });
 
   mapa.alEvento("clicMapa", clicMapa);
+  actualizarCursor();
   mapa.alEvento("moverPunto", (id, latlng) => cambiarEscenario((esc_) => {
     const p = esc_.collection_points.find((x) => x.point_id === id);
     p.latitude = redondear(latlng.lat);
@@ -89,6 +92,7 @@ export function montar(contexto) {
 export function desmontar() {
   cerrarVentana();
   ctx.indicacion.hidden = true;
+  mapa.verDistanciaCursor(false);
   for (const nombre of ["clicMapa", "moverPunto", "moverDeposito", "clicPunto"]) mapa.alEvento(nombre, null);
   document.removeEventListener("siruga:editar-punto", alPedirEdicion);
   quitarOyente?.();
@@ -109,6 +113,7 @@ export function refrescar() {
   ctx.izq.querySelector("#siguiente-flota").disabled = problemas.length > 0;
   ctx.izq.querySelector("#motivo-flota").textContent = problemas.join(" · ");
   pintarIndicacion();
+  actualizarCursor();
   pintarAvisoTerritorio(escenario);
   const puntos = escenario.collection_points;
   ctx.izq.querySelector("#lista-puntos").innerHTML = puntos.length
@@ -131,7 +136,11 @@ function pintarAvisoTerritorio(escenario) {
   const texto = fuera ? mensajeFuera(fuera) : "";
   const fueraMapa = estado.validacion.pendiente ? "" : mensajeFueraDelMapa(fueraDelMapa(estado.validacion.problemas));
   const bloque = (titulo, mensaje) => `<div class="aviso aviso--advertencia">${icono("alert-triangle")}<div class="aviso__textos"><p class="aviso__titulo">${esc(titulo)}</p><p class="aviso__mensaje">${mensaje}</p></div></div>`;
+  const lejos = mapa.lejosDeLaCalle(escenario);
+  const lineas = lejos.slice(0, 6).map(mensajeLejos).join(" · ") + (lejos.length > 6 ? ` · y ${lejos.length - 6} más` : "");
   ctx.izq.querySelector("#aviso-territorio").innerHTML = [
+    lejos.length && bloque(lejos.length === 1 ? mensajeLejos(lejos[0]) : `${lejos.length} sitios a más de ${DISTANCIA_AVISO_PUNTO_M} m de la calle`,
+      `${lejos.length === 1 ? "" : `${esc(lineas)}. `}Es una estimación con las calles de OpenStreetMap; puedes ejecutar igual.`),
     fueraMapa && bloque(fueraMapa, "No se puede ejecutar: muévelos dentro de la zona de trabajo (Suchiapa, Tuxtla y Chiapa de Corzo)."),
     texto && bloque(texto, "Puedes ejecutar igual mientras estén dentro del mapa de Valhalla."),
   ].filter(Boolean).join("");
@@ -139,6 +148,11 @@ function pintarAvisoTerritorio(escenario) {
 
 function redondear(valor) {
   return Math.round(valor * 1e6) / 1e6;
+}
+
+/** El cursor dice a cuántos metros de la calle está solo cuando un clic colocaría algo y no hay ventana abierta. */
+function actualizarCursor() {
+  mapa.verDistanciaCursor(!ventana && (modo === "agregar" || (modo === "deposito" && !estado.escenario.depot)));
 }
 
 function cambiarModo(nuevo) {
@@ -150,6 +164,7 @@ function cambiarModo(nuevo) {
   }
   cerrarVentana();
   pintarIndicacion();
+  actualizarCursor();
 }
 
 function teclasModo(evento) {
@@ -166,7 +181,8 @@ function pintarIndicacion() {
   const actual = MODOS.find((m) => m.id === modo);
   ctx.indicacion.className = "indicacion vidrio capa-flotante";
   const texto = actual.conDeposito && estado.escenario.depot ? actual.conDeposito : actual.indicacion;
-  ctx.indicacion.innerHTML = `${icono(modo === "deposito" ? "home" : modo === "mover" ? "move" : "map-pin")}<span>${texto}</span>`;
+  ctx.indicacion.innerHTML = `${icono(modo === "deposito" ? "home" : modo === "mover" ? "move" : "map-pin")}<span>${texto}</span>${mapa.htmlConmutadorCalles()}`;
+  mapa.enlazarConmutadorCalles(ctx.indicacion);
   ctx.indicacion.hidden = false;
 }
 
@@ -201,6 +217,8 @@ function abrirVentana({ latlng, punto }) {
   const lat = nuevo ? latlng.lat : punto.latitude;
   const lng = nuevo ? latlng.lng : punto.longitude;
   if (nuevo) mapa.ponerTemporal(latlng);
+  const metros = mapa.metrosACalle(lat, lng);
+  actualizarCursor();
 
   ventana = document.createElement("form");
   ventana.className = "ventana-punto capa-flotante";
@@ -211,6 +229,7 @@ function abrirVentana({ latlng, punto }) {
     <div class="panel__encabezado" style="gap:2px">
       <h2 class="t-fuerte" id="titulo-ventana-punto">${nuevo ? "Nuevo punto" : "Editar punto"} · ${esc(id)}</h2>
       <p class="mono secundario">${fmtCoord(lat)}, ${fmtCoord(lng)}</p>
+      ${metros === null ? "" : `<p class="${metros > DISTANCIA_AVISO_PUNTO_M ? "motivo" : "t-etiqueta"}">${textoDistancia(metros)}</p>`}
     </div>
     ${campo({ id: "demanda-punto", etiqueta: "Basura estimada", valor: nuevo ? "" : fmtValor("basura", punto.waste_demand_kg), unidad: "kg", modo: "decimal", limite: "basura", ayuda: ayudaValor("basura") })}
     <div class="ventana-punto__acciones">
@@ -278,5 +297,6 @@ function cerrarVentana(devolverFoco = false) {
   ventana.remove();
   ventana = null;
   mapa.quitarTemporal();
+  actualizarCursor();
   if (devolverFoco) ctx.izq.querySelector(".segmentado [aria-checked='true']")?.focus();
 }
