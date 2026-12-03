@@ -89,3 +89,8 @@ export const ACCESO_ANIMACION = { fraccion: 0.015, maximoTotal: 0.25 };
 export const PUNTOS_MAX_GRAFICA = 150;
 // Las gráficas se descargan a 3× su tamaño en pantalla para que el PNG se vea nítido.
 export const ESCALA_DESCARGA_PNG = 3;
+// Tarea 11, B: las calles de OpenStreetMap (frontend/datos/calles_suchiapa.geojson) se ven desde este zoom.
+export const ZOOM_CALLES = 14;
+// Por encima de estos metros entre un punto (o el depósito) y la calle más cercana de esa red, el escenario
+// avisa; no bloquea. Es una estimación: la red de Valhalla no es exactamente esta.
+export const DISTANCIA_AVISO_PUNTO_M = 100;

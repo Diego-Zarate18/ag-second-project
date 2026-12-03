@@ -11,7 +11,8 @@ MOVIMIENTOS_REPARACION_POR_PUNTO = 2  # límite de la reparación: 2 × número 
 # best_archive: candidatas factibles con forma canónica distinta de las que salen las tres mejores (BC-R21).
 # Opción A de la Tarea 07 (docs/diversidad-de-soluciones.md §2.6 y §3), decidida por el usuario el 2026-12-02:
 # con 30 todas las candidatas eran retoques de la mejor; con 300 ya hay alternativas que mueven 8 o más puntos.
-TAMANO_ARCHIVO_CANDIDATAS = 300
+# Subió a 1000 (opción B de la Tarea 12, docs/diversidad-de-soluciones.md §5): con 69 puntos el de 300 se llenaba de vecinas.
+TAMANO_ARCHIVO_CANDIDATAS = 1000
 # BC-R21: una candidata debe mover al menos este 20 % de los puntos frente a cada solución ya elegida
 # (con 42 puntos da 8, el valor medido en la Tarea 07; ai/handoff/historial/medicion-07.md).
 PROPORCION_MIN_PUNTOS_MOVIDOS = 0.2

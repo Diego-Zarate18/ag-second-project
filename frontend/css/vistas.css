@@ -96,6 +96,12 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .leyenda .m-deposito { width: 10px; height: 10px; border-radius: 3px; background: var(--tinta); }
 .leyenda .m-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
 .leyenda .m-ruta { width: 16px; height: 3px; border-radius: 2px; background: var(--tinta); }
+/* Tarea 11: conmutador «Calles» con la muestra de la línea del mapa. */
+.m-calles { width: 16px; height: 0; border-top: 2px solid var(--tenue); }
+.leyenda__conmutador { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.leyenda__conmutador[aria-pressed="false"] { color: var(--tenue); text-decoration: line-through; }
+.leyenda__conmutador[aria-pressed="false"] .m-calles { opacity: 0.4; }
+.leyenda__conmutador:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; border-radius: 4px; }
 /* Tramo de acceso al depósito (Tarea 09): la misma muestra punteada fina que en el mapa. */
 .leyenda .m-acceso { width: 16px; height: 0; border-top: 2px dotted var(--secundario); }
 .leyenda span[hidden] { display: none; }
@@ -130,8 +136,8 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 /* Fuera del mapa de Valhalla (Tarea 10, B): el mismo anillo; ese sí bloquea «Ejecutar». */
 .aviso-territorio { display: flex; flex-direction: column; gap: 8px; }
 .aviso-territorio:empty { display: none; }
-.marcador-punto.marcador--fuera, .marcador-punto.marcador--fuera-mapa { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
-.marcador-deposito.marcador--fuera img, .marcador-deposito.marcador--fuera-mapa img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
+.marcador-punto.marcador--fuera, .marcador-punto.marcador--fuera-mapa, .marcador-punto.marcador--lejos-calle { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
+.marcador-deposito.marcador--fuera img, .marcador-deposito.marcador--fuera-mapa img, .marcador-deposito.marcador--lejos-calle img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
 
 /* ID de cada punto (Tarea 10, E): Geist Mono 11 px con halo claro, sin bloquear clics ni tooltips. */
 .marcador-punto__id {

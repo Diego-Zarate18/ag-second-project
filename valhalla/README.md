@@ -72,6 +72,19 @@ powershell -ExecutionPolicy Bypass -File valhalla\contorno.ps1
 ```
 No está verificado contra el límite oficial del INEGI.
 
+## Calles de Suchiapa (mapa y aviso de distancia)
+`frontend/datos/calles_suchiapa.geojson` son las calles de OpenStreetMap por las que se puede ir en auto
+(`highway=motorway…service` y sus `_link`; sin las de acceso `no`/`private`), recortadas a la caja del
+municipio de Suchiapa + 2 km (−93.260, 16.477, −93.022, 16.713), simplificadas a ~5 m y con 5 decimales
+(3,011 líneas, 12,226 vértices, 254 KB). La interfaz las dibuja desde el zoom 14 y calcula con ellas a
+cuántos metros de la calle queda cada punto (aviso a más de 100 m; no bloquea). **Es una estimación:**
+no es exactamente la red de Valhalla (que además usa, por ejemplo, `track`). Fuera de esa caja no se
+estima. Para regenerarlas (osmium en Docker, como el contorno):
+```powershell
+powershell -ExecutionPolicy Bypass -File valhalla\calles.ps1
+```
+`scripts/comparar_calles.py` compara esa distancia con `/locate` de Valhalla.
+
 ## Qué no se versiona
 `valhalla/fuente/`, `valhalla/custom_files/` (tiles, `valhalla.json`, recorte) y cualquier
 `*.osm.pbf`: están en `.gitignore`.

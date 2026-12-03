@@ -156,8 +156,7 @@ export function crearGraficaAptitud(lienzo, { total, enVivo = false }) {
           grid: { color: "rgba(15, 15, 15, 0.08)" },
           border: { display: false },
           stack: "aptitud", stackWeight: 100,
-          // Partido: solo las marcas de los extremos llevan número; la de en medio es solo guía.
-          ticks: { color: SECUNDARIO, font: MONO, callback: (v, i) => (partido && i === 1 ? "" : v.toFixed(desdeCero ? 1 : 2)) },
+          ticks: { color: SECUNDARIO, font: MONO, callback: (v) => v.toFixed(desdeCero ? 1 : 2) },
           afterBuildTicks: (eje) => { eje.ticks = marcasY(eje.min, eje.max, desdeCero).map((value) => ({ value })); },
           afterFit: (eje) => { if (partido) eje.width = 52; }, // las bandas comparten el ancho de las etiquetas; un solo eje queda como antes
           title: tituloEje("Aptitud"), // una línea; «más alto es mejor» va en el aria-label del lienzo (R0.4)

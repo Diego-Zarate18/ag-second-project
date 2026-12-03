@@ -6,7 +6,7 @@ import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../grafi
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
 import {
-  anunciar, esc, fmtAptitud, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
+  anunciar, esc, estadoComparar, fmtAptitud, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
   prefiereSinMovimiento,
 } from "../util.js";
 
@@ -16,13 +16,14 @@ let grafica = null;
 export function montar(contexto) {
   ctx = contexto;
   ctx.indicacion.className = "leyenda vidrio capa-flotante";
-  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span><span id="leyenda-acceso" hidden><i class="m-acceso"></i>Acceso sin calle</span>${mapa.hayTerritorio ? '<span><i class="m-territorio"></i>Suchiapa</span>' : ""}
+  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span><span id="leyenda-acceso" hidden><i class="m-acceso"></i>Acceso sin calle</span>${mapa.hayTerritorio ? '<span><i class="m-territorio"></i>Suchiapa</span>' : ""}${mapa.htmlConmutadorCalles()}
     ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
       <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
       <button class="boton boton--secundario boton--chico boton--icono-chico" type="button" id="boton-pausa" aria-label="Pausar recorrido" title="Pausar recorrido" disabled>${icono("pause")}</button>
       <button class="boton boton--secundario boton--chico" type="button" id="boton-repetir">${icono("rotate-ccw")}Repetir recorrido</button>
       ${htmlVelocidad()}
     </span>`}`;
+  mapa.enlazarConmutadorCalles(ctx.indicacion);
   ctx.indicacion.hidden = false;
   ctx.indicacion.querySelector("#boton-repetir")?.addEventListener("click", reproducir);
   ctx.indicacion.querySelector("#boton-pausa")?.addEventListener("click", () => pintarPausa(!enPausa));
@@ -125,6 +126,12 @@ function htmlSelector() {
     </div>`;
 }
 
+function htmlComparar() {
+  const c = estadoComparar(estado.resultado.soluciones.length);
+  if (!estado.resultado.soluciones.length) return "";
+  return `<div class="panel__pie"><button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar"${c.desactivado ? ' disabled aria-disabled="true" aria-describedby="ayuda-comparar"' : ""}>${icono("table")}${c.texto}</button>${c.ayuda ? `<p class="t-etiqueta" id="ayuda-comparar">${c.ayuda}</p>` : ""}</div>`;
+}
+
 function htmlCamion(camion, i, capacidadMaxima) {
   const estilo = mapa.ESTILOS_RUTA[i % mapa.ESTILOS_RUTA.length];
   const vehiculo = estado.escenario.vehicles.find((v) => v.vehicle_id === camion.vehicle_id);
@@ -170,7 +177,7 @@ function pintar({ animar }) {
     </div>
     <ul class="lista-tarjetas" role="list" style="margin:0;padding:0;list-style:none;gap:8px">${s.camiones.map((c, i) => htmlCamion(c, i, capacidadMaxima)).join("")}</ul>
     ${s.no_enviados.length ? `<p class="t-etiqueta">No enviados: ${s.no_enviados.map((id) => `${esc(id)} ${esc(nombreTipo(estado.escenario.vehicles.find((v) => v.vehicle_id === id)?.vehicle_type).toLowerCase())}`).join(" · ")}</p>` : ""}
-    ${estado.resultado.soluciones.length > 1 ? `<div class="panel__pie"><button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar">${icono("table")}Comparar las ${estado.resultado.soluciones.length} soluciones</button></div>` : ""}`;
+    ${htmlComparar()}`;
 
   const selector = ctx.izq.querySelector(".selector-solucion");
   selector?.addEventListener("click", (e) => {

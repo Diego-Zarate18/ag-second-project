@@ -1,82 +1,57 @@
-# Reporte · Tarea 10 · Cobertura del mapa y puntos identificables
+# Reporte · Tarea 12 · Medir por qué con más puntos las soluciones se parecen más
 
-**Estado:** hecha · 2026-12-02 · rama `development` (sin push)
+**Estado:** hecha · 2026-12-03 · rama `development` (sin push)
 
 ## Resumen
-1. El recorte de Valhalla ahora cubre la zona del escenario del usuario más 3 km, unida con la caja anterior: `-93.46,16.27,-92.86,16.77`. La caja vive en un solo archivo, `valhalla/caja.txt`, que leen `preparar.ps1` y la API. **REQUIERE REVISIÓN HUMANA**
-2. Reconstrucción: los tiles tardaron 31.7 min y todo el proceso 34.5 min (más de los 30 min previstos). El recorte pasó de 2.4 a 6.3 MB y los tiles pesan 9.2 MB.
-3. Los totales del escenario del usuario subieron (de 711 a 1,815 km en la solución 1) porque antes Valhalla movía los puntos de fuera del recorte a la calle más cercana dentro de él, hasta 17 km. Ahora cada punto queda en su calle real.
-4. Depósito del usuario: antes las rutas salían de una calle a 7,442 m; ahora salen de una a 1,966 m, la misma que da `localizar`. Sigue lejos de una calle (ver Dudas).
-5. La API bloquea el depósito y los puntos que estén fuera de la caja. Usa `punto_sin_conexion` con `detalle.fuera_del_mapa`. La interfaz los marca con un anillo y desactiva «Ejecutar». **REQUIERE REVISIÓN HUMANA**
-6. La interfaz distingue dos casos: «fuera de Suchiapa (aviso)», que deja ejecutar, y «fuera del mapa de Valhalla (no se puede calcular)», que bloquea.
-7. Cada parada a más de `DISTANCIA_ACCESO_MIN_M` (10 m) de su calle tiene un tramo punteado con el tooltip «Acceso sin calle: X m». El camión lo cruza dentro de su tiempo de servicio. Paradas con tramo: 41 antes y 40 después.
-8. Al pasar el cursor o el foco por una tarjeta de camión o por su etiqueta V#, ese camión se resalta y los demás bajan a 20 % (150 ms; sin transición si se pide movimiento reducido).
-9. Cada punto muestra su ID desde el zoom 12 y lleva el color de su camión. En la animación pasa de «pendiente» (solo contorno) a «atendido» (relleno), con un pulso de 200 ms. El tooltip incluye la hora de llegada.
-10. `pytest`: 172 pasan. Node: 67 pasan en 12 archivos. La demo no cambió. Motor, `datos/` y contrato sin cambios. Servidor y Valhalla apagados.
+1. Solo se midió: el motor, el contrato, el grafo y `datos/` quedan intactos (diff vacío). Script nuevo: `scripts/medir_tamano.py`; cifras y análisis en `docs/diversidad-de-soluciones.md` §5.
+2. Escenarios: el mayor del usuario tiene **49 puntos** (no 69). Con él y semilla fija se armaron 20, 30, 42 y 49 (muestras de esos puntos) y 55 y 69 (más puntos nuevos sobre calles). Se corrieron 10 semillas por tamaño, 200 × 600, matrices reales de Valhalla: 60 corridas, más 20 del 42 original para H4. Se repitieron las 80 y dieron lo mismo.
+3. Hecho principal: **con 55 y 69 puntos salen 1.3 y 1.0 soluciones** (con 20 a 42 salen 3.0; con 49, 2.6). Las candidatas que mueven el mínimo del 20 % bajan de 48.7 % (20 puntos) a 0.0 % (69), y la mediana de puntos movidos se queda en 3.4 mientras n se triplica.
+4. **H1 confirmada**, con matiz: lo que mejor lo explica no es n sino `n × (camiones − 1)` (ρ = −0.84 frente a −0.75 de n). Con archivo de 1000, con 69 puntos las soluciones suben de 1.0 a 2.3 y la Solución 1 no cambia.
+5. **H2 descartada:** con más puntos la población converge **más tarde** (gen. 76 con 42 puntos, 161 con 69), y al final todas colapsan igual (1 a 3 repartos).
+6. **H3 en parte:** con 69 puntos, mínimo 14 (el 20 %) → 1.0; mínimo 8 → 2.0; mínimo 5 → 3.0. Pero 5 de 69 es el 7 %, menos que el 12 % que el usuario ya rechazó.
+7. **H4 confirmada:** los mismos 42 puntos dan 3.0 soluciones con las matrices viejas y 1.6 con las nuevas. La zona pesa tanto como el tamaño. Límite: 55 y 69 incluyen puntos generados.
+8. Hallazgos nuevos: la forma canónica no ve el colapso (200 formas frente a 1–3 repartos) y las candidatas usan casi los mismos camiones que la mejor.
+9. **Recomendación (REQUIERE REVISIÓN HUMANA): archivo de 1000** (una constante). 69 puntos: 1.0 → 2.3 soluciones; 42 de matrices nuevas: 1.6 → 3.0; sin cambio en la Solución 1 ni en el tiempo medible. Nichos (3.2 veces más lento, pérdida 2.27 %) y bajar el mínimo quedan como alternativas con sus cifras.
+10. `pytest` 172 en verde con Valhalla encendido y 74 pruebas de Node en verde. Valhalla ya estaba encendido al empezar; **lo apagué**. Commits: `docs: soluciones con más puntos` y este reporte.
 
-## Tabla por parte
+## Parte B · Tabla por tamaño (10 corridas cada uno, mínimo del motor = 20 %)
+| Puntos | Camiones S1 | Espacio (puntos × cam.) | Soluciones (media; 0/1/2/3) | Con 12 % | Con 30 % | Candidatas | Mediana movidos | Mín./máx. | Vecinas ≤ 3 | Mueven ≥ mínimo | Gen. ≤ 2 repartos | Gen. 1 reparto | Tiempo (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 2.0 | 40 | 3.0 (0/0/0/10) | 3.0 | 3.0 | 300 | 3.4 | 1/11 | 51 % | 48.7 % | nunca | nunca | 23 |
+| 30 | 3.0 | 90 | 3.0 (0/0/0/10) | 3.0 | 2.9 | 300 | 4.6 | 1/18 | 39 % | 38.9 % | 78 (6/10) | 234 (2/10) | 37 |
+| 42 | 4.0 | 168 | 3.0 (0/0/0/10) | 3.0 | 1.8 | 300 | 6.0 | 1/24 | 34 % | 29.2 % | 76 (10/10) | 114 (7/10) | 29 |
+| 49 (el del usuario) | 4.0 | 196 | 2.6 (0/1/2/7) | 3.0 | 1.8 | 300 | 6.4 | 1/19 | 31 % | 23.8 % | 76 (9/10) | 112 (8/10) | 54 |
+| 55 | 5.0 | 275 | 1.3 (0/7/3/0) | 2.8 | 1.0 | 300 | 3.4 | 1/14 | 56 % | 0.2 % | 109 (10/10) | 117 (8/10) | 39 |
+| 69 | 6.0 | 414 | 1.0 (0/10/0/0) | 2.0 | 1.0 | 300 | 3.4 | 1/10 | 56 % | 0.0 % | 161 (8/10) | 208 (2/10) | 54 |
 
-| Parte | Qué se hizo | Resultado |
+Histograma, diversidad por generación, distancias entre las elegidas, camiones y mínimos fijos (5, 8, 14): en el documento, §5.2. Tiempos con 8 procesos a la vez: orden de magnitud, no al segundo.
+
+## Veredicto (REQUIERE REVISIÓN HUMANA)
+| Hipótesis | Veredicto | Dato |
 |---|---|---|
-| A · Caja de Valhalla | Nuevo `valhalla/caja.txt`. `preparar.ps1 -Caja` lo usa por defecto y lo reescribe al recortar. `README` con la caja nueva y la sección «Repetir o cambiar la caja». Tiles reconstruidos. | Commit `1c8cc15`. Antes y después en la tabla de abajo. **REQUIERE REVISIÓN HUMANA** |
-| B · Bloqueo fuera de la caja | `valhalla.py`: `CAJA` (leída de `caja.txt`) y `fuera_del_mapa(escenario)`, donde el borde cuenta como dentro. `ejecuciones.py`: `problemas_previos` (reglas del motor + caja; solo en modo real). La usan `/api/validar` y `/api/ejecuciones`. Interfaz: anillo `.marcador--fuera-mapa`, dos bloques de aviso en Escenario y «Fuera del mapa de Valhalla» en la vista de errores. | Commit `0afccdf`. Pruebas: centro, esquinas, sur, este, depósito, lectura de la caja, API real que bloquea, demo que no revisa. Captura `t10-fuera-bloqueado.png`. **REQUIERE REVISIÓN HUMANA** |
-| C · Acceso a cada parada | `animacion.js`: `accesosDeParadas` (usa el mismo vértice donde se detiene el camión) y `posicionConAcceso` con paradas: calle → marcador → calle en las fracciones de `ACCESO_PARADA_ANIMACION` (0.2) del servicio. `mapa.js` dibuja un tramo por parada. Leyenda «Acceso sin calle». | Commit `58f955a`. 41 paradas con tramo antes de A (máx. P22 17,332 m) y 40 después (máx. P27 3,090 m). Pruebas en `pruebas/paradas.test.mjs`. |
-| D · Resalte por camión | Clases `capa-camion camion-i` en rutas, tramos, etiquetas y puntos. `resaltarCamion(i)` con `.mapa--resaltando`. Tarjetas con `tabindex="0"`; etiqueta V# con teclado; anillos de foco. | Commit `58f955a`. Captura `t10-resalte.png`. Con 9+ camiones no se agregan colores: lo identifican la etiqueta V#, el resalte y el tooltip. |
-| E · ID y color en cada punto | `ZOOM_ETIQUETAS = 12`; ID en Geist Mono de 11 px con halo claro. Los puntos usan el relleno y el borde del estilo de su camión. Estados `pendiente` → `atendido` con el pulso `::after` (200 ms, `--curva-salida`); «Repetir recorrido» los reinicia. Tooltip «V# · parada k de n · llega HH:MM». Los puntos sin camión dicen «sin atender». Función pura `paradasAtendidas`. | Commit `3badec6`. Capturas `t10-solucion-1/2/3.png` y `t10-recorrido-mitad.png`. Escenario usa el mismo marcador; Comparar no tiene marcadores. |
-| F · Comprobación | Modo real con el escenario del usuario (3 soluciones), demo, pruebas y limpieza. | 6 capturas en `ai/handoff/capturas/` (carpeta sin versionar). Diff vacío en `backend/siruga/genetico`, `datos/`, `ai/contrato.md` y el grafo. |
+| H1 · Archivo saturado de vecinas | Confirmada (con matiz) | ≥ mínimo: 48.7 % → 0.0 %; mediana 3.4 con n de 20 a 69; archivo de 1000: 0.0 % → 3.7 % y 1.0 → 2.3 soluciones |
+| H2 · Convergencia más temprana con más puntos | Descartada | ≤ 2 repartos en gen. 76 (42) y 161 (69); colapso final igual |
+| H3 · El 20 % exige demasiado a n grande | Confirmada en parte | 69 puntos: mín. 5 → 3.0, 8 → 2.0, 14 → 1.0; pero 5 es el 7 % |
+| H4 · Zona, no tamaño | Confirmada | 42 puntos: 3.0 (viejas) frente a 1.6 (nuevas) |
+| N1 · `n × (camiones − 1)` explica mejor que n | Nueva, correlación | ρ = −0.84 |
+| N2 · La forma canónica no ve el colapso | Nueva | 200 formas / 1–3 repartos |
+| N3 · Sin alternativas con otro número de camiones | Nueva | 2.2–6.0 camiones por candidata frente a 2–6 de la mejor |
 
-## Antes y después (escenario del usuario, semilla 1)
-
-| | Antes (tiles viejos) | Después (tiles nuevos) |
-|---|---|---|
-| Soluciones factibles | 3 | 1 (sin semilla, en el navegador: 3) |
-| Solución 1: tiempo | 2,506.94 min | 4,938.8 min |
-| Solución 1: costo | $26,060.68 | $58,782.46 |
-| Solución 1: distancia | 710.97 km | 1,814.73 km |
-| Camiones usados | 6 de 12 | 11 de 12 |
-| Depósito → calle (`localizar`) | 1,966 m | 1,966 m |
-| Depósito → inicio de la ruta (geometría) | 7,442 m | 1,966 m |
-| Paradas con tramo de acceso (>10 m) | 41 | 40 |
-| Matriz / motor | 1.9 s / 51.9 s | 6.3 s / 104 s |
-
-Soluciones 2 y 3 antes: 2,498.49 min, $26,131.75, 716.36 km y 2,530.24 min, $26,423.81, 711.05 km. En el navegador, sin semilla, la solución 1 dio 82 h 11 min, $59,293, 1,816.0 km y 11 de 12 camiones.
-
-**Reconstrucción:** tiles en 31.7 min, total 34.5 min. Fue lenta por la escritura en el disco montado de Windows. Recorte de 2.4 MB → 6.3 MB; `valhalla_tiles` 9.2 MB + `.tar` 9.2 MB; `custom_files` de 137 MB → 152 MB. `max_matrix_location_pairs` sigue en 10000.
-
-**Demo:** las matrices de la demo con los tiles nuevos son idénticas a las guardadas (`scripts/salida/matrices_demo_suchiapa_e7b44b6c.json`: 0 de 2,209 celdas distintas), así que sus resultados no cambian. En modo demo no se dibujan tramos de acceso.
-
-## Umbrales y regla de bloqueo · **REQUIERE REVISIÓN HUMANA**
-- Caja: `-93.46,16.27,-92.86,16.77` (oeste, sur, este, norte), en `valhalla/caja.txt`.
-- Bloqueo: una ubicación cuyo valor sea menor que el límite sur u oeste, o mayor que el límite norte o este, no se calcula. El borde cuenta como dentro. Solo se aplica en modo real.
-- `DISTANCIA_ACCESO_MIN_M = 10` (de la Tarea 09), `ACCESO_PARADA_ANIMACION = 0.2`, `ZOOM_ETIQUETAS = 12`.
-
-## Diferencias con Figma (nodo 5:450)
-- Figma no muestra IDs junto a los puntos; aquí se agregan porque la tarea lo pide.
-- Figma no tiene estados «pendiente» ni «atendido», ni un resalte por camión.
-- Los tramos de acceso por parada usan el estilo punteado del acceso al depósito (Tarea 09).
-- El tooltip sigue la forma de Figma («V3 · llega 10:52») y agrega «parada k de n».
-- `/figma-code-connect`: «No published components found»; no hay nada que conectar.
+## Opciones (ninguna aplicada; REQUIERE REVISIÓN HUMANA)
+| Opción | Soluciones | Pérdida % (media; máx.) | Entre pares | Dónde no se sabe |
+|---|---|---|---|---|
+| A. Mínimo más bajo (5, o ½ ruta típica) | 69: 3.0 (5) / 2.8 (½ ruta) | 0.13; 0.57 | 5.4; 5 | Si se ven distintas en el mapa |
+| **B. Archivo de 1000 (recomendada)** | 69: 2.3 · 55: 2.9 · 42 nuevas: 3.0 | 0.93; 1.61 (69) | 16.3; 14 (69) | Más de 69 puntos; memoria |
+| C. Archivo con nichos (< 5 movidos) | 42 nuevas: 3.0 | 2.27; 5.62 | 10.0; 8 | 55 y 69 (no terminó una corrida en 30 min); 3.2 veces más lento |
+| Sin medir: penalizar repartos repetidos, torneo menor, islas | — | — | — | Todo su efecto |
 
 ## Dudas
-- El problema del depósito fuera de la caja usa `punto_sin_conexion` con `point_id: null`, porque los códigos del contrato son cerrados.
-- El cruce del acceso de una parada ocurre dentro de su tiempo de servicio y no detiene el reloj (a diferencia del depósito). Así no se agregan minutos.
-- Con la semilla 1 solo quedó 1 solución factible después de A; sin semilla salieron 3.
-- Hay puntos a 2–3 km de la calle más cercana de OSM (P27 a 3,090 m). El depósito sigue a 1,966 m de una calle: conviene moverlo o revisar OSM en esa zona.
-- `ZOOM_ETIQUETAS` quedó en 12 (no 13): en 13 el escenario del usuario no cabe en pantalla y no se verían los IDs. En las zonas densas algunos IDs se tocan con etiquetas V#.
-- Revisión `/impeccable`:
-  - El anillo naranja «fuera de Suchiapa» está en 32 de los 42 puntos del usuario y compite con el color del camión.
-  - En los estilos claros (ruta blanca), «pendiente» y «atendido» se distinguen sobre todo por el borde.
-  - El anillo «fuera del mapa» se distingue poco a tamaño normal; el mensaje del panel es el que avisa.
-  - Solo son hallazgos; no se cambió el diseño.
-- La API en modo demo no revisa la caja. En modo demo, el aviso «fuera de Suchiapa» menciona Valhalla.
-- No se encontraron puntos sin atender en soluciones factibles; el tooltip «sin atender» solo se probó por construcción.
-- Los commits 2 a 4 se armaron con versiones intermedias de los archivos que comparten (`mapa.js`, `vistas.css`, `config.js`, `animacion.js`). El árbol del commit 3 pasó las pruebas de Node por sí solo; el del commit 2 no se probó aparte.
+- **No hay escenario de 69 puntos.** El mayor es el de 49 (`datos/siruga-escenario-2026-12-03 (1).json`, sin versionar; no lo toqué ni lo agregué al commit). Como los tamaños 55 y 69 los generé yo, no pude separar «más puntos» de «puntos generados». Los puntos nuevos están sobre calles, dentro de la caja y de la zona de los del usuario (± 0.03°), con kilos tomados al azar de los existentes. La flota (13) y la jornada no se escalaron: todos alcanzaron. Si el usuario tiene el de 69, convendría repetir ese tamaño con él.
+- Ese escenario trae población 300 × 800, cruza 0.9 y mutación 0.4; usé 200 × 600, 0.85 y 0.20 como pide la tarea.
+- «Gen. 0» es la población inicial (la que entra a la generación 1).
+- `pytest` con Valhalla **apagado**: 5 pruebas de `test_api.py` fallan y 4 de `test_valhalla.py` se saltan porque piden Valhalla (con Valhalla encendido, 172 en verde). No toqué código del backend.
+- Las opciones B y C se probaron solo en memoria (escritas en el script); no están en el motor. Con nichos solo se midió el 42 con matrices nuevas (10 corridas).
+- Los commits no llevan coautores, como pide `CLAUDE.md`.
 
 ## Skills
-- `/ponytail` (full): todo el trabajo.
-- `/figma-design-to-code`: lectura del nodo 5:450.
-- `/animate`: pulso de 200 ms y resalte de 150 ms.
-- `/ui-ux-pro-max`: el color no es la única señal, contraste y foco.
-- `/improve-animations`: sin hallazgos.
-- `/impeccable`: revisión breve (ver Dudas).
-- `/figma-code-connect`: sin componentes publicados.
+`/ponytail` en nivel full. No hay interfaz, así que `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations`, `/figma-design-to-code` y `/figma-code-connect` no aplican.
