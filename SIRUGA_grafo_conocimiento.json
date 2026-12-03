@@ -20,7 +20,7 @@
       "valor_generado": "Valor de referencia generado para el proyecto, acordado con el profesor; se puede cambiar en la interfaz.",
       "corregido_v2_3": "Elemento modificado o agregado en la actualización 2.3 (decisiones del 26 de noviembre de 2026)."
     },
-    "graph_version": "2.5",
+    "graph_version": "2.6",
     "previous_version": "1.0 (2026-11-15): monoobjetivo, minimizar solo la distancia total, sin tráfico ni hora de salida.",
     "changelog_v2_3": [
       "La hora de salida deja de ser un gen: la calcula un decodificador que prueba todas las salidas permitidas para cada ruta. Se elimina la mutación de cambio de hora.",
@@ -40,6 +40,10 @@
     ],
     "previous_version_2_4": "2.4 (2026-11-29)",
     "updated_date": "2026-12-02",
+    "changelog_v2_6": [
+      "BC-R21: el archivo de candidatas sube de 300 a 1000. Con más puntos y más camiones el de 300 se llenaba de vecinas casi iguales de la mejor y salían 1 o 2 soluciones (Tarea 12: con 69 puntos, 1.0 soluciones; con 1000, 2.3; con 42 puntos y la zona ampliada, 1.6 → 3.0). Aplicado en la Tarea 13 (docs/diversidad-de-soluciones.md §5). El mínimo sigue en el 20 %: un 12 % se probó y se revirtió porque las soluciones se parecían demasiado.",
+      "No se garantiza que siempre salgan tres: con 69 puntos 2 de 10 corridas dan una sola solución. La regla promete que, si hay tres, sean distintas."
+    ],
     "changelog_v2_5": [
       "Estado real del código: las deudas TD-06 a TD-22 que estaban «pendientes» quedan resueltas o implementadas (Tareas 01 a 08), salvo TD-17.",
       "BC-R21: el mínimo de puntos movidos deja de ser 3 fijo y pasa a ser el 20 % de los puntos de recolección (redondeado, nunca menos de 3); el archivo de candidatas pasa de 30 a 300. Medido en la Tarea 07 y aplicado en la Tarea 08 (docs/diversidad-de-soluciones.md).",
@@ -4110,7 +4114,7 @@
       },
       {
         "id": "BC-R21",
-        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Una candidata cuenta como distinta si mueve de ruta al menos el 20 % de los puntos de recolección (redondeado, nunca menos de 3) frente a cada solución ya elegida. Se baja por la lista de soluciones factibles ordenada por aptitud (archivo de las 300 mejores, una por reparto) y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
+        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Una candidata cuenta como distinta si mueve de ruta al menos el 20 % de los puntos de recolección (redondeado, nunca menos de 3) frente a cada solución ya elegida. Se baja por la lista de soluciones factibles ordenada por aptitud (archivo de las 1000 mejores, una por reparto) y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
         "node": "forma_canonica_solucion",
         "evidence": "Tarea 07 (medición) y Tarea 08 (aplicación): con 42 puntos, 3 soluciones en 5 de 5 semillas, 10.1 puntos movidos de media, pérdida de aptitud media 0.42 % (máx. 1.31 %), Solución 1 sin cambios. Ver docs/diversidad-de-soluciones.md."
       }
@@ -4189,7 +4193,7 @@
       "feasibility_rule": "Una solución válida siempre gana a una inválida; entre válidas gana la de menor F; entre inválidas, la de menor F penalizada.",
       "pruning": "Se juntan padres e hijos, se eliminan las soluciones repetidas (misma forma canónica) y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
       "elitism": "Queda garantizado por la poda: como se conservan las mejores de padres e hijos, la mejor solución encontrada nunca se pierde.",
-      "best_archive": "Mantener las 300 mejores soluciones válidas de toda la ejecución, una por reparto (antes 30: solo había retoques de la mejor). Las tres mejores se eligen de ahí con BC-R21 (mínimo de puntos movidos = 20 % de los puntos, nunca menos de 3).",
+      "best_archive": "Mantener las 1000 mejores soluciones válidas de toda la ejecución, una por reparto (antes 30 y luego 300: se llenaba de retoques de la mejor al crecer el número de puntos). Las tres mejores se eligen de ahí con BC-R21 (mínimo de puntos movidos = 20 % de los puntos, nunca menos de 3).",
       "mutation_type_selection": "Uniforme, 1/4 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro.",
       "penalty_note": "Las soluciones penalizadas dominan la curva de peor aptitud y la hacen irregular; es esperado y se documenta.",
       "canonical_form": "Dos soluciones son la misma si tienen las mismas secuencias de puntos hechas por camiones equivalentes (misma capacidad, consumo y costos), sin importar el orden de los bloques ni el identificador de los camiones. Las horas de salida se derivan de las rutas, por lo que no intervienen. Reparto: el conjunto de rutas vistas como grupos de puntos, sin orden; dos soluciones tienen el mismo reparto si sus grupos coinciden."
@@ -4213,7 +4217,7 @@
       "penalty_lambda": 10,
       "stop_criterion": "número fijo de generaciones (500)",
       "note": "Valores por defecto; el usuario puede cambiarlos en la interfaz y el código no debe fijarlos.",
-      "best_archive_size": 300,
+      "best_archive_size": 1000,
       "min_moved_points_share": 0.2,
       "min_moved_points_floor": 3,
       "sensitivity_note": "Tarea 05: torneo y λ evaluados con 5 semillas; se conservan 3 y 10 (ai/handoff/historial/sensibilidad-05.md)."
