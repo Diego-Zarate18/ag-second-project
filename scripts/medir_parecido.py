@@ -15,6 +15,7 @@ ejecución es la misma: solo cambia la selección final de ``motor.elegir_mejore
 from __future__ import annotations
 
 import argparse
+import contextlib
 import itertools
 import json
 import sys
@@ -25,10 +26,22 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "backend"))
 
 from siruga import motor  # noqa: E402
+from siruga.genetico import algoritmo  # noqa: E402
 from siruga.diversidad import mismo_reparto, puntos_movidos, rutas_identicas, tramos_compartidos  # noqa: E402
 
 UMBRAL_DIFERENCIA_PCT = 1.0  # una variable «difiere» si cambia más de 1 %
 VARIABLES = (("tiempo_min", "tiempo"), ("costo_mxn", "costo"), ("distancia_km", "distancia"))
+
+
+@contextlib.contextmanager
+def archivo_en_memoria(tamano: int | None):
+    """Cambia ``TAMANO_ARCHIVO_CANDIDATAS`` solo mientras dura el bloque (None: no cambia nada)."""
+    original = algoritmo.TAMANO_ARCHIVO_CANDIDATAS
+    algoritmo.TAMANO_ARCHIVO_CANDIDATAS = tamano or original
+    try:
+        yield
+    finally:
+        algoritmo.TAMANO_ARCHIVO_CANDIDATAS = original
 
 
 def _pct(a: float, b: float) -> float:
@@ -80,6 +93,7 @@ def main() -> None:
     fuente.add_argument("--valhalla", help="URL de Valhalla; pide las matrices como la API")
     p.add_argument("--semillas", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     p.add_argument("--calibrar", type=int, nargs="+", metavar="MINIMO", help="valores de MIN_PUNTOS_MOVIDOS a comparar")
+    p.add_argument("--archivo", type=int, metavar="N", help="tamaño del archivo de candidatas (solo en memoria; hoy 30)")
     args = p.parse_args()
 
     escenario = json.loads(Path(args.escenario).read_text(encoding="utf-8"))
@@ -103,7 +117,8 @@ def main() -> None:
     motor.elegir_mejores = espia
     for semilla in args.semillas:
         inicio = time.perf_counter()
-        resultado = motor.ejecutar(escenario, matrices, semilla=semilla)
+        with archivo_en_memoria(args.archivo):
+            resultado = motor.ejecutar(escenario, matrices, semilla=semilla)
         segundos = time.perf_counter() - inicio
         print(f"### Semilla {semilla} · {len(resultado['soluciones'])} soluciones de {len(capturadas)} candidatas · "
               f"{segundos:.1f} s\n")
