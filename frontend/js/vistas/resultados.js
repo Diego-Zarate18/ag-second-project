@@ -6,7 +6,7 @@ import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../grafi
 import * as mapa from "../mapa.js";
 import { abrirComparar } from "./comparar.js";
 import {
-  anunciar, esc, fmtAptitud, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
+  anunciar, esc, estadoComparar, fmtAptitud, fmtDinero, fmtDuracion, fmtKg, fmtKm, fmtNumero, horaDeMinutos, icono, ilustracionCamion, nombreTipo,
   prefiereSinMovimiento,
 } from "../util.js";
 
@@ -125,6 +125,12 @@ function htmlSelector() {
     </div>`;
 }
 
+function htmlComparar() {
+  const c = estadoComparar(estado.resultado.soluciones.length);
+  if (!estado.resultado.soluciones.length) return "";
+  return `<div class="panel__pie"><button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar"${c.desactivado ? ' disabled aria-disabled="true" aria-describedby="ayuda-comparar"' : ""}>${icono("table")}${c.texto}</button>${c.ayuda ? `<p class="t-etiqueta" id="ayuda-comparar">${c.ayuda}</p>` : ""}</div>`;
+}
+
 function htmlCamion(camion, i, capacidadMaxima) {
   const estilo = mapa.ESTILOS_RUTA[i % mapa.ESTILOS_RUTA.length];
   const vehiculo = estado.escenario.vehicles.find((v) => v.vehicle_id === camion.vehicle_id);
@@ -170,7 +176,7 @@ function pintar({ animar }) {
     </div>
     <ul class="lista-tarjetas" role="list" style="margin:0;padding:0;list-style:none;gap:8px">${s.camiones.map((c, i) => htmlCamion(c, i, capacidadMaxima)).join("")}</ul>
     ${s.no_enviados.length ? `<p class="t-etiqueta">No enviados: ${s.no_enviados.map((id) => `${esc(id)} ${esc(nombreTipo(estado.escenario.vehicles.find((v) => v.vehicle_id === id)?.vehicle_type).toLowerCase())}`).join(" · ")}</p>` : ""}
-    ${estado.resultado.soluciones.length > 1 ? `<div class="panel__pie"><button class="boton boton--secundario boton--ancho boton--alto boton--comparar" type="button" id="boton-comparar">${icono("table")}Comparar las ${estado.resultado.soluciones.length} soluciones</button></div>` : ""}`;
+    ${htmlComparar()}`;
 
   const selector = ctx.izq.querySelector(".selector-solucion");
   selector?.addEventListener("click", (e) => {

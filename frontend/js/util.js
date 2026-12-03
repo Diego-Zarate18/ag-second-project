@@ -146,3 +146,10 @@ export function leerNumero(texto) {
   if (!/^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^-?\.\d+$/.test(limpio)) return null;
   return Number(limpio.replace(/,/g, ""));
 }
+
+/** Estado del botón «Comparar» según cuántas soluciones salieron (Tarea 11): siempre visible con resultado; sin 2 o más, apagado y con la razón. */
+export const estadoComparar = (n) => ({
+  texto: n < 2 ? "Comparar las soluciones" : `Comparar las ${n} soluciones`,
+  desactivado: n < 2,
+  ayuda: n === 1 ? "Solo se encontró 1 solución. Ejecuta de nuevo para obtener más." : "",
+});
