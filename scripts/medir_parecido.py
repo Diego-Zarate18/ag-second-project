@@ -9,7 +9,7 @@ Uso, desde la raíz del repositorio:
     python scripts/medir_parecido.py --escenario datos/ejemplo_escenario.json --matrices datos/ejemplo_matrices.json
     python scripts/medir_parecido.py --escenario datos/demo_suchiapa.json --valhalla http://localhost:8002
 
-Con ``--calibrar 1 2 3 5`` agrega, por semilla, qué saldría con cada ``MIN_PUNTOS_MOVIDOS`` (la
+Con ``--calibrar 1 2 3 5`` agrega, por semilla, qué saldría con cada mínimo de puntos movidos (la
 ejecución es la misma: solo cambia la selección final de ``motor.elegir_mejores``).
 """
 from __future__ import annotations
@@ -92,8 +92,8 @@ def main() -> None:
     fuente.add_argument("--matrices", help="archivo de matrices (contrato §2)")
     fuente.add_argument("--valhalla", help="URL de Valhalla; pide las matrices como la API")
     p.add_argument("--semillas", type=int, nargs="+", default=[1, 2, 3, 4, 5])
-    p.add_argument("--calibrar", type=int, nargs="+", metavar="MINIMO", help="valores de MIN_PUNTOS_MOVIDOS a comparar")
-    p.add_argument("--archivo", type=int, metavar="N", help="tamaño del archivo de candidatas (solo en memoria; hoy 30)")
+    p.add_argument("--calibrar", type=int, nargs="+", metavar="MINIMO", help="mínimos de puntos movidos a comparar (hoy: min_puntos_movidos)")
+    p.add_argument("--archivo", type=int, metavar="N", help="tamaño del archivo de candidatas (solo en memoria; hoy 300)")
     args = p.parse_args()
 
     escenario = json.loads(Path(args.escenario).read_text(encoding="utf-8"))
@@ -124,7 +124,7 @@ def main() -> None:
               f"{segundos:.1f} s\n")
         print("\n".join(resumen(escenario, resultado)) + "\n")
         if args.calibrar:
-            print("Calibración de `MIN_PUNTOS_MOVIDOS`:\n")
+            print("Calibración del mínimo de puntos movidos:\n")
             print("\n".join(calibracion(capturadas, args.calibrar)) + "\n")
     motor.elegir_mejores = elegir
 

@@ -12,7 +12,7 @@ from siruga.genetico import algoritmo
 from siruga.genetico.algoritmo import Archivo, individuo, inicial_azar, inicial_heuristico, metricas
 from siruga.genetico.operadores import MUTACIONES, cruzar, insertar, reparar
 from siruga.diversidad import puntos_movidos
-from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS, MOVIMIENTOS_REPARACION_POR_PUNTO, TAMANO_TORNEO
+from siruga.genetico.parametros import MOVIMIENTOS_REPARACION_POR_PUNTO, TAMANO_TORNEO, min_puntos_movidos
 from siruga.simulacion import ErrorConectividad, Instancia
 from siruga.tiempo import minutos
 
@@ -148,23 +148,29 @@ def test_resultado_valida_contra_el_contrato(resultado):
     assert [g["generacion"] for g in resultado["evolucion"]] == list(range(1, 31))
 
 
-def test_hasta_tres_soluciones_con_reparto_distinto_y_ordenadas(resultado):
+@pytest.mark.parametrize("n, minimo", [(5, 3), (10, 3), (15, 3), (34, 7), (42, 8), (46, 9), (100, 20)])
+def test_minimo_de_puntos_movidos_es_el_20_por_ciento_con_piso_de_3(n, minimo):
+    assert min_puntos_movidos(n) == minimo
+
+
+def test_hasta_tres_soluciones_con_reparto_distinto_y_ordenadas(resultado, ejemplo):
     soluciones = resultado["soluciones"]
     assert 1 <= len(soluciones) <= 3
     assert [s["rango"] for s in soluciones] == list(range(1, len(soluciones) + 1))
     aptitudes = [s["aptitud"] for s in soluciones]
     assert aptitudes == sorted(aptitudes, reverse=True)
     for a, b in itertools.combinations(soluciones, 2):  # BC-R21
-        assert puntos_movidos(a, b) >= MIN_PUNTOS_MOVIDOS
+        assert puntos_movidos(a, b) >= min_puntos_movidos(len(ejemplo[0]["collection_points"]))
 
 
 def test_la_primera_es_la_mejor_del_archivo(ejemplo, monkeypatch):
     esc, m = ejemplo
     vistas = []
     original = motor.elegir_mejores
-    monkeypatch.setattr(motor, "elegir_mejores", lambda c, k: vistas.append(c) or original(c, k))
+    monkeypatch.setattr(motor, "elegir_mejores", lambda c, k: vistas.append((c, k)) or original(c, k))
     r = motor.ejecutar(esc, m, semilla=11)
-    [candidatas] = vistas
+    [(candidatas, minimo)] = vistas
+    assert minimo == 7  # 34 puntos × 20 %
     assert r["soluciones"][0]["aptitud"] == max(c["aptitud"] for c in candidatas)
     assert all(c["retraso_min"] == 0 for s in candidatas for c in s["camiones"])  # ninguna penalizada
 

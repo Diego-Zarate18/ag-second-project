@@ -14,7 +14,7 @@ from siruga.decodificador import EPS
 from siruga.diversidad import puntos_movidos
 from siruga.evaluacion import datos_ruta, fijar_referencias
 from siruga.genetico.algoritmo import Individuo, metricas, optimizar
-from siruga.genetico.parametros import MIN_PUNTOS_MOVIDOS
+from siruga.genetico.parametros import min_puntos_movidos
 from siruga.simulacion import Instancia, litros_y_costo, recorrer, regreso
 from siruga.tiempo import hhmm
 from siruga.validacion import validar
@@ -149,7 +149,8 @@ def ejecutar(escenario: dict, matrices: dict, al_progresar=None, semilla: int | 
                  "evolucion": evolucion}
     if archivo.mejores:
         return {"estado": "con_solucion", **resultado, "mejor_no_valida": None,
-                "soluciones": elegir_mejores([_solucion(inst, ind, 0) for ind in archivo.mejores], MIN_PUNTOS_MOVIDOS)}
+                "soluciones": elegir_mejores([_solucion(inst, ind, 0) for ind in archivo.mejores],
+                                              min_puntos_movidos(len(escenario["collection_points"])))}
     # BC-R20: «no se encontró solución válida», sin afirmar que no exista.
     mejor = _solucion(inst, min(poblacion, key=lambda i: i.ev.clave), 1)
     return {"estado": "sin_solucion_valida", **resultado, "soluciones": [],

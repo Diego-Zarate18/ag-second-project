@@ -36,7 +36,7 @@ CUBETAS = (("1", 1, 1), ("2", 2, 2), ("3", 3, 3), ("4", 4, 4), ("5–9", 5, 9), 
 
 
 def correr(escenario: dict, matrices: dict, semilla: int, archivo: int) -> dict:
-    """Una corrida con el archivo dado: candidatas (todas, ordenadas), soluciones elegidas con el mínimo actual y tiempo."""
+    """Una corrida con el archivo dado: candidatas (todas, ordenadas), soluciones elegidas con ``min_puntos_movidos`` y tiempo."""
     capturadas: list[dict] = []
     elegir = motor.elegir_mejores
 
