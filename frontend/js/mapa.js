@@ -16,6 +16,7 @@ let capaRutas;
 let marcadorDeposito = null;
 let marcadorTemporal = null;
 const marcadores = new Map(); // point_id → marcador
+let fueraMapa = { deposito: false, puntos: [] }; // lo que la API marcó fuera del mapa de Valhalla (Tarea 10, B)
 let recorrido = null; // { cuadro, camiones: Map(vehicle_id → marcador), reloj, siguiente } mientras se anima
 const manejadores = {};
 
@@ -88,7 +89,7 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
   marcadores.clear();
   marcadorDeposito = null;
   if (escenario.depot) {
-    const icono = L.divIcon({ className: `marcador-deposito${claseFuera(fuera?.deposito)}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
+    const icono = L.divIcon({ className: `marcador-deposito${claseFuera(fuera?.deposito)}${fueraMapa.deposito ? " marcador--fuera-mapa" : ""}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
     marcadorDeposito = L.marker([escenario.depot.latitude, escenario.depot.longitude], {
       icon: icono, draggable: editable, keyboard: false, title: "Depósito", zIndexOffset: 1000,
     }).addTo(capaPuntos);
@@ -96,7 +97,10 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
   }
   for (const punto of escenario.collection_points) {
     const marcador = L.marker([punto.latitude, punto.longitude], {
-      icon: L.divIcon({ className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}`, iconSize: [12, 12] }),
+      icon: L.divIcon({
+        className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}${fueraMapa.puntos.includes(punto.point_id) ? " marcador--fuera-mapa" : ""}`,
+        iconSize: [12, 12],
+      }),
       draggable: editable,
       keyboard: false,
       title: `${punto.point_id} · ${fmtKg(punto.waste_demand_kg)}`,
@@ -108,6 +112,16 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
     });
     marcadores.set(punto.point_id, marcador);
   }
+}
+
+/**
+ * Anillo de aviso en el depósito y los puntos fuera del mapa de Valhalla (`fuera` = fueraDelMapa de los
+ * problemas de la API). Se recuerda para los siguientes dibujos del escenario.
+ */
+export function marcarFueraDelMapa(fuera) {
+  fueraMapa = fuera;
+  marcadorDeposito?.getElement()?.classList.toggle("marcador--fuera-mapa", fuera.deposito);
+  for (const [id, marcador] of marcadores) marcador.getElement()?.classList.toggle("marcador--fuera-mapa", fuera.puntos.includes(id));
 }
 
 /** Lo que ocupa cada lado sobre el mapa (variables CSS que publica paneles.js). */

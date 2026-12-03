@@ -127,9 +127,12 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .marcador-deposito { width: 50px !important; height: 50px !important; margin: -21px 0 0 -25px !important; }
 .marcador-deposito img { width: 50px; height: 50px; display: block; }
 /* Fuera del límite de Suchiapa (Tarea 09, D): anillo de aviso; no bloquea. */
+/* Fuera del mapa de Valhalla (Tarea 10, B): el mismo anillo; ese sí bloquea «Ejecutar». */
+.aviso-territorio { display: flex; flex-direction: column; gap: 8px; }
 .aviso-territorio:empty { display: none; }
-.marcador-punto.marcador--fuera { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
-.marcador-deposito.marcador--fuera img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
+.marcador-punto.marcador--fuera, .marcador-punto.marcador--fuera-mapa { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
+.marcador-deposito.marcador--fuera img, .marcador-deposito.marcador--fuera-mapa img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
+
 .leaflet-marker-draggable { cursor: grab; }
 .etiqueta-ruta { width: auto !important; height: auto !important; }
 .etiqueta-ruta .chip { transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }

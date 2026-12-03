@@ -109,6 +109,12 @@ def aviso_deposito(deposito: dict, rutas: Any) -> str | None:
             "Muévelo a una calle si quieres más precisión.")
 
 
+def problemas_previos(escenario: dict, motor: Any, rutas: Any) -> list[dict]:
+    """Reglas del motor y, en modo real, ubicaciones fuera del mapa de Valhalla (Tarea 10, Parte B)."""
+    fuera = getattr(rutas, "fuera_del_mapa", None)  # el modo demo (líneas rectas) no tiene mapa
+    return motor.validar(escenario) + (fuera(escenario) if fuera else [])
+
+
 def _coordenadas(escenario: dict, motor: Any) -> dict[str, tuple[float, float]]:
     # El motor de mentira trae coordenadas de respaldo (su resultado fijo usa los ids del ejemplo).
     coords = dict(getattr(motor, "COORDENADAS_RESPALDO", {}))
@@ -139,7 +145,7 @@ def tuberia(ejecucion: Ejecucion, motor: Any, rutas: Any) -> None:
 
     try:
         canal.publicar("fase", {"fase": "validando"})
-        problemas = motor.validar(escenario)
+        problemas = problemas_previos(escenario, motor, rutas)
         if problemas:
             return fallar("escenario_imposible", "El escenario no cumple las reglas.", problemas)
         aviso = aviso_deposito(escenario["depot"], rutas)
