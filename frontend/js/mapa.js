@@ -1,7 +1,15 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { CONFIG } from "../config.js";
-import { fraccionRecorrido, pausar, posicion, prepararRuta, reanudar, servicioMin } from "./animacion.js";
-import { esc, fmtKg, icono, prefiereSinMovimiento } from "./util.js";
+import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M, ZOOM_ETIQUETAS } from "../config.js";
+import {
+  accesoDeRuta, accesosDeParadas, fraccionRecorrido, paradasAtendidas, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos,
+  servicioMin, tramosAcceso,
+} from "./animacion.js";
+import { fueraDe } from "./territorio.js";
+import { esc, fmtKg, fmtNumero, icono, prefiereSinMovimiento } from "./util.js";
+
+// Límite municipal de Suchiapa (OSM, Tarea 09 D). Si no carga, el mapa sigue igual, sin contorno ni avisos.
+const limite = await fetch("datos/suchiapa.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const territorio = limite?.features?.[0]?.geometry?.coordinates ?? null; // MultiPolygon [lng, lat]
 
 let mapa;
 let capaPuntos;
@@ -9,6 +17,7 @@ let capaRutas;
 let marcadorDeposito = null;
 let marcadorTemporal = null;
 const marcadores = new Map(); // point_id → marcador
+let fueraMapa = { deposito: false, puntos: [] }; // lo que la API marcó fuera del mapa de Valhalla (Tarea 10, B)
 let recorrido = null; // { cuadro, camiones: Map(vehicle_id → marcador), reloj, siguiente } mientras se anima
 const manejadores = {};
 
@@ -32,13 +41,42 @@ export function iniciar(elemento) {
     attribution: CONFIG.mapa.atribucion,
   }).addTo(mapa);
   mapa.attributionControl.setPosition("bottomleft").setPrefix(false);
+  dibujarTerritorio();
   capaRutas = L.layerGroup().addTo(mapa);
   capaPuntos = L.layerGroup().addTo(mapa);
   mapa.on("click", (e) => manejadores.clicMapa?.(e.latlng));
+  // IDs de los puntos (Tarea 10, E): por debajo de ZOOM_ETIQUETAS se encimarían; siguen en el tooltip.
+  const etiquetas = () => elemento.classList.toggle("mapa--sin-etiquetas", mapa.getZoom() < ZOOM_ETIQUETAS);
+  mapa.on("zoomend", etiquetas);
+  etiquetas();
   document.getElementById("zoom-mas").addEventListener("click", () => mapa.zoomIn());
   document.getElementById("zoom-menos").addEventListener("click", () => mapa.zoomOut());
   return mapa;
 }
+
+/**
+ * Contorno fino del municipio y máscara gris suave fuera de él, en su propio panel debajo de rutas y
+ * puntos, sin interacción (no tapa clics ni tooltips) y sin animación.
+ */
+function dibujarTerritorio() {
+  if (!territorio) return;
+  mapa.createPane("territorio").style.zIndex = 350; // debajo de overlayPane (400), donde van las rutas
+  const renderer = L.svg({ pane: "territorio" });
+  const aLatLng = (anillo) => anillo.map(([lng, lat]) => [lat, lng]);
+  const mundo = [[-90, -360], [-90, 360], [90, 360], [90, -360]];
+  L.polygon([mundo, ...territorio.map((poligono) => aLatLng(poligono[0]))], {
+    renderer, interactive: false, stroke: false, fillColor: "#0f0f0f", fillOpacity: 0.06, // --tinta-06
+  }).addTo(mapa);
+  L.polygon(territorio.map((poligono) => poligono.map(aLatLng)), {
+    renderer, interactive: false, fill: false, color: "#808080", weight: 1.5, opacity: 1, // --tenue
+    attribution: "© OpenStreetMap",
+  }).addTo(mapa);
+}
+
+export const hayTerritorio = Boolean(territorio);
+
+/** Lo que queda fuera de Suchiapa ({deposito, puntos}), o null si no hay límite cargado. */
+export const fueraDeSuchiapa = (escenario) => (territorio ? fueraDe(escenario, territorio) : null);
 
 /** clicMapa(latlng), moverPunto(id, latlng), moverDeposito(latlng), clicPunto(id) */
 export function alEvento(nombre, fn) {
@@ -50,11 +88,13 @@ export function aPantalla(latlng) {
 }
 
 export function dibujarEscenario(escenario, { editable = false } = {}) {
+  const fuera = fueraDeSuchiapa(escenario);
+  const claseFuera = (si) => (si ? " marcador--fuera" : "");
   capaPuntos.clearLayers();
   marcadores.clear();
   marcadorDeposito = null;
   if (escenario.depot) {
-    const icono = L.divIcon({ className: "marcador-deposito", html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
+    const icono = L.divIcon({ className: `marcador-deposito${claseFuera(fuera?.deposito)}${fueraMapa.deposito ? " marcador--fuera-mapa" : ""}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
     marcadorDeposito = L.marker([escenario.depot.latitude, escenario.depot.longitude], {
       icon: icono, draggable: editable, keyboard: false, title: "Depósito", zIndexOffset: 1000,
     }).addTo(capaPuntos);
@@ -62,7 +102,11 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
   }
   for (const punto of escenario.collection_points) {
     const marcador = L.marker([punto.latitude, punto.longitude], {
-      icon: L.divIcon({ className: "marcador-punto", iconSize: [12, 12] }),
+      icon: L.divIcon({
+        className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}${fueraMapa.puntos.includes(punto.point_id) ? " marcador--fuera-mapa" : ""}`,
+        html: `<span class="marcador-punto__id" aria-hidden="true">${esc(punto.point_id)}</span>`,
+        iconSize: [12, 12],
+      }),
       draggable: editable,
       keyboard: false,
       title: `${punto.point_id} · ${fmtKg(punto.waste_demand_kg)}`,
@@ -74,6 +118,16 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
     });
     marcadores.set(punto.point_id, marcador);
   }
+}
+
+/**
+ * Anillo de aviso en el depósito y los puntos fuera del mapa de Valhalla (`fuera` = fueraDelMapa de los
+ * problemas de la API). Se recuerda para los siguientes dibujos del escenario.
+ */
+export function marcarFueraDelMapa(fuera) {
+  fueraMapa = fuera;
+  marcadorDeposito?.getElement()?.classList.toggle("marcador--fuera-mapa", fuera.deposito);
+  for (const [id, marcador] of marcadores) marcador.getElement()?.classList.toggle("marcador--fuera-mapa", fuera.puntos.includes(id));
 }
 
 /** Lo que ocupa cada lado sobre el mapa (variables CSS que publica paneles.js). */
@@ -105,13 +159,30 @@ export function quitarTemporal() {
   marcadorTemporal = null;
 }
 
+// Clases que dibujarRutas y el recorrido ponen a los marcadores de los puntos.
+const CLASE_DE_RUTA = /^(r\d|capa-camion|camion-\d+|pendiente|atendido)$/;
+
 export function limpiarRutas() {
   detenerRecorrido();
+  resaltarCamion(null);
   capaRutas.clearLayers();
   for (const marcador of marcadores.values()) {
-    marcador.getElement()?.classList.remove("r0", "r1", "r2", "r3", "r4");
+    const elemento = marcador.getElement();
+    for (const clase of [...(elemento?.classList ?? [])]) if (CLASE_DE_RUTA.test(clase)) elemento.classList.remove(clase);
     marcador.unbindTooltip();
   }
+}
+
+/**
+ * Resalta un camión (índice en la solución): su ruta, sus puntos, su etiqueta y sus accesos al 100 %; lo
+ * demás atenuado (Tarea 10, D). null quita el resalte. La transición de 150 ms está en CSS.
+ */
+export function resaltarCamion(indice) {
+  const contenedor = mapa?.getContainer();
+  if (!contenedor) return;
+  contenedor.classList.toggle("mapa--resaltando", indice !== null);
+  for (const nodo of contenedor.querySelectorAll(".capa-camion.resaltado")) nodo.classList.remove("resaltado");
+  if (indice !== null) for (const nodo of contenedor.querySelectorAll(`.camion-${indice}`)) nodo.classList.add("resaltado");
 }
 
 function puntoMedio(linea) {
@@ -133,22 +204,49 @@ function animarTrazo(capa) {
   }, { once: true });
 }
 
-/** Dibuja las rutas de una solución (con geometría) con su estilo, etiqueta «V#» y paradas. */
+const latlngDeposito = (escenario) => (escenario.depot ? [escenario.depot.latitude, escenario.depot.longitude] : null);
+
+/** Tramo de acceso: recta punteada fina del marcador a la calle; no es ruta evaluada (no se anima ni lleva borde). */
+function dibujarAcceso(desde, { punto, metros }, className = "") {
+  L.polyline([desde, punto], { color: "#4d4d4d", weight: 2, opacity: 1, dashArray: "2 5", lineCap: "round", className }) // --secundario
+    .bindTooltip(`Acceso sin calle: ${fmtNumero(metros)} m (no entra en distancia ni tiempo)`, { className: "tooltip-punto", sticky: true })
+    .addTo(capaRutas);
+}
+
+/**
+ * Dibuja las rutas de una solución (con geometría) con su estilo, etiqueta «V#» y paradas, y los tramos
+ * de acceso al depósito y a cada parada debajo de todo. Devuelve {deposito: tramos del depósito ([] si no
+ * hay), paradas: cuántas paradas tienen tramo}.
+ */
 export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
   limpiarRutas();
-  const demandas = new Map(escenario.collection_points.map((p) => [p.point_id, p.waste_demand_kg]));
+  const deposito = latlngDeposito(escenario);
+  const tramos = deposito ? tramosAcceso(deposito, solucion.camiones.map((c) => c.geometria || []).filter((g) => g.length > 1), DISTANCIA_ACCESO_MIN_M) : [];
+  for (const tramo of tramos) dibujarAcceso(deposito, tramo); // primero: queda debajo de las rutas
+  const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
+  let paradasConAcceso = 0;
   solucion.camiones.forEach((camion, i) => {
     const estilo = ESTILOS_RUTA[i % ESTILOS_RUTA.length];
     const linea = camion.geometria || [];
     if (linea.length < 2) return;
-    const opciones = { lineCap: "round", lineJoin: "round", interactive: false };
+    const capa = `capa-camion camion-${i}`; // para el resalte por camión (Parte D)
+    const coordenadas = camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null));
+    for (const acceso of accesosDeParadas(linea, coordenadas, DISTANCIA_ACCESO_MIN_M)) {
+      if (!acceso) continue;
+      dibujarAcceso(acceso.marcador, { punto: acceso.calle, metros: acceso.metros }, capa);
+      paradasConAcceso++;
+    }
+    const opciones = { lineCap: "round", lineJoin: "round", interactive: false, className: capa };
     const borde = L.polyline(linea, { ...opciones, color: estilo.borde, weight: 10, opacity: 1 }).addTo(capaRutas);
     const relleno = L.polyline(linea, { ...opciones, color: estilo.relleno, weight: 5, opacity: 1, dashArray: estilo.discontinua }).addTo(capaRutas);
-    L.marker(puntoMedio(linea), {
-      icon: L.divIcon({ className: "etiqueta-ruta", html: `<span class="chip chip--ruta ${estilo.chip}">${esc(camion.vehicle_id)}</span>`, iconSize: null }),
-      interactive: false,
-      keyboard: false,
+    const etiqueta = L.marker(puntoMedio(linea), {
+      icon: L.divIcon({ className: `etiqueta-ruta ${capa}`, html: `<span class="chip chip--ruta ${estilo.chip}">${esc(camion.vehicle_id)}</span>`, iconSize: null }),
+      keyboard: true, // enfocable: con el teclado también resalta su camión
+      title: `Resaltar la ruta de ${camion.vehicle_id}`,
     }).addTo(capaRutas);
+    etiqueta.on("mouseover", () => resaltarCamion(i)).on("mouseout", () => resaltarCamion(null));
+    etiqueta.getElement()?.addEventListener("focus", () => resaltarCamion(i));
+    etiqueta.getElement()?.addEventListener("blur", () => resaltarCamion(null));
     if (animar) {
       animarTrazo(borde);
       animarTrazo(relleno);
@@ -156,14 +254,22 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
     camion.puntos.forEach((id, k) => {
       const marcador = marcadores.get(id);
       if (!marcador) return;
-      marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`);
+      marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`, "capa-camion", `camion-${i}`);
+      const llegada = camion.llegadas?.[k] ? ` · llega ${esc(camion.llegadas[k])}` : "";
       marcador.bindTooltip(
-        `${esc(id)} · ${fmtKg(demandas.get(id) ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
+        `${esc(id)} · ${fmtKg(puntos.get(id)?.waste_demand_kg ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}${llegada}</span>`,
         { className: "tooltip-punto", direction: "right", offset: [10, 0] },
       );
     });
     marcadorDeposito?.setZIndexOffset(1000);
   });
+  // Un punto sin camión (no debería pasar en una solución factible) queda neutro y lo dice su tooltip.
+  const atendidos = new Set(solucion.camiones.flatMap((c) => c.puntos));
+  for (const [id, marcador] of marcadores) {
+    if (atendidos.has(id)) continue;
+    marcador.bindTooltip(`${esc(id)} · sin atender<span class="mono">ningún camión pasa por este punto</span>`, { className: "tooltip-punto", direction: "right", offset: [10, 0] });
+  }
+  return { deposito: tramos, paradas: paradasConAcceso };
 }
 
 export function resaltarPunto(id) {
@@ -176,13 +282,14 @@ export function detenerRecorrido() {
   if (!recorrido) return;
   cancelAnimationFrame(recorrido.cuadro);
   for (const marcador of recorrido.camiones.values()) marcador.remove();
+  for (const marcador of marcadores.values()) marcador.getElement()?.classList.remove("pendiente", "atendido");
   recorrido = null;
 }
 
-function marcadorCamion(estilo, id, latlng) {
+function marcadorCamion(estilo, id, latlng, capa) {
   return L.marker(latlng, {
     icon: L.divIcon({
-      className: "camion-recorrido",
+      className: `camion-recorrido ${capa}`,
       html: `<span class="camion-recorrido__insignia" style="--relleno:${estilo.relleno};--borde:${estilo.borde}">${icono("truck")}</span>`,
       iconSize: [28, 28],
     }),
@@ -201,33 +308,50 @@ function marcadorCamion(estilo, id, latlng) {
 export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTerminar } = {}) {
   detenerRecorrido();
   const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
-  const rutas = solucion.camiones.map((camion, i) => ({
-    id: camion.vehicle_id,
-    estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
-    ruta: prepararRuta(
-      camion,
-      camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null)),
-      camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0)),
-    ),
-  })).filter((r) => r.ruta.geometria.length > 1);
+  const deposito = latlngDeposito(escenario);
+  const rutas = solucion.camiones.map((camion, i) => {
+    const coordenadas = camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null));
+    return {
+      acceso: deposito ? accesoDeRuta(deposito, camion.geometria, DISTANCIA_ACCESO_MIN_M) : { salida: null, regreso: null },
+      paradas: accesosDeParadas(camion.geometria, coordenadas, DISTANCIA_ACCESO_MIN_M),
+      id: camion.vehicle_id,
+      capa: `capa-camion camion-${i}`,
+      estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
+      nodos: camion.puntos.map((id) => marcadores.get(id)?.getElement()), // mismo orden que las paradas
+      atendidas: 0,
+      ruta: prepararRuta(camion, coordenadas, camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0))),
+    };
+  }).filter((r) => r.ruta.geometria.length > 1);
   if (!rutas.length) return null;
   const inicio = Math.min(...rutas.map((r) => r.ruta.salida));
   const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
+  const eventos = rutas.flatMap(({ ruta, acceso }) => [acceso.salida && ruta.salida, acceso.regreso && ruta.regreso]).filter((h) => h !== null);
+  const pausa = eventos.length ? Math.min(ACCESO_ANIMACION.fraccion, ACCESO_ANIMACION.maximoTotal / new Set(eventos).size) : 0;
+  // Tarea 10, E: los puntos empiezan pendientes (contorno) y se rellenan cuando su camión llega al marcador.
+  for (const nodo of rutas.flatMap((r) => r.nodos)) {
+    nodo?.classList.remove("atendido");
+    nodo?.classList.add("pendiente");
+  }
   const camiones = new Map();
   let minutoPrevio = null;
   const cuadro = (ahora) => {
     if (recorrido?.camiones !== camiones || recorrido.reloj.pausaDesde !== null) return; // detenido o en pausa
     recorrido.reloj.arranque ??= ahora;
     const f = fraccionRecorrido(recorrido.reloj, ahora, duracionS * 1000);
-    const t = inicio + (fin - inicio) * f; // reloj lineal: la jornada avanza a ritmo constante
-    for (const { id, estilo, ruta } of rutas) {
-      const lugar = posicion(ruta, t);
+    // Reloj lineal (la jornada avanza a ritmo constante) que se detiene mientras un camión cruza su acceso.
+    const reloj = relojConAccesos(f, inicio, fin, eventos, pausa);
+    const { t } = reloj;
+    for (const r of rutas) {
+      const { id, estilo, ruta, acceso, paradas, capa } = r;
+      const lugar = posicionConAcceso(ruta, deposito, acceso, reloj, paradas, ACCESO_PARADA_ANIMACION);
       const marcador = camiones.get(id);
       if (!lugar) {
         marcador?.remove(); // aún no sale
         camiones.delete(id);
       } else if (marcador) marcador.setLatLng(lugar);
-      else camiones.set(id, marcadorCamion(estilo, id, lugar));
+      else camiones.set(id, marcadorCamion(estilo, id, lugar, capa));
+      const atendidas = paradasAtendidas(ruta, t, paradas, ACCESO_PARADA_ANIMACION);
+      for (; r.atendidas < atendidas; r.atendidas++) r.nodos[r.atendidas]?.classList.replace("pendiente", "atendido");
     }
     const minuto = Math.floor(t);
     if (minuto !== minutoPrevio) alReloj?.((minutoPrevio = minuto));

@@ -8,10 +8,17 @@ Valhalla propio en Docker que responde matrices y rutas de Suchiapa. Lo usa
   `valhalla.json`. Los límites de servicio no tienen variable de entorno: se editan en
   `custom_files/valhalla.json` y se reinicia el contenedor (documentación consultada el
   2026-11-29: `docker/README.md` del repositorio de Valhalla).
-- **Mapa:** extracto de México de Geofabrik recortado a Suchiapa con `osmium extract`.
-- **Caja:** oeste −93.29, sur 16.44, este −92.99, norte 16.74. El municipio está entre
-  16°29' y 16°42' N y entre 93°02' y 93°15' O (INEGI); se agregan unos 4 km de margen para
-  la carretera a Tuxtla y los depósitos fuera del centro. Se cambia con `-Caja`.
+- **Mapa:** extracto de México de Geofabrik recortado a la zona de trabajo con `osmium extract`.
+- **Caja (zona de trabajo):** oeste −93.46, sur 16.27, este −92.86, norte 16.77, guardada en
+  `valhalla/caja.txt` (una sola fuente: la usan `preparar.ps1` y la API). Es la unión de
+  Suchiapa con margen (la caja anterior, −93.29 a −92.99 y 16.44 a 16.74: municipio del INEGI
+  16°29'–16°42' N y 93°02'–93°15' O, más ~4 km) y el rectángulo de todos los puntos y el
+  depósito de `datos/siruga-escenario-2026-12-03.json` más 3 km, redondeado hacia fuera a dos
+  decimales. Abarca Suchiapa, Tuxtla Gutiérrez y Chiapa de Corzo (Tarea 10).
+- **Fuera de la caja no se calcula:** Valhalla mandaría el punto a la calle más cercana dentro
+  del recorte y los totales saldrían más bajos de lo real. La API (modo real) devuelve el
+  problema «fuera del mapa de Valhalla (no se puede calcular)» y la interfaz bloquea «Ejecutar».
+  Fuera de Suchiapa pero dentro de la caja solo es aviso.
 - **Límites:** `service_limits.auto.max_matrix_location_pairs = 10000` (100×100; por defecto
   2500, justo 50×50) y `max_locations = 100` para rutas (por defecto 20).
 
@@ -44,6 +51,26 @@ docker compose -f valhalla\docker-compose.yml down      # apagar
 ```
 Para reconstruir todo, por ejemplo con otra caja o un extracto nuevo:
 `valhalla\preparar.ps1 -Reconstruir`.
+
+### Repetir o cambiar la caja
+1. Calcula la caja nueva (oeste,sur,este,norte): el rectángulo de los puntos y el depósito del
+   escenario, más 3 km (≈0.027° de latitud y ≈0.028° de longitud a 16.5° N), unido con la caja
+   de Suchiapa, y redondeado hacia fuera a dos decimales.
+2. Reconstruye con ella; el script la guarda en `valhalla\caja.txt` al recortar (así la API
+   bloquea con la misma caja):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File valhalla\preparar.ps1 -Reconstruir -Caja "-93.46,16.27,-92.86,16.77"
+   ```
+   Sin `-Caja` usa la de `caja.txt`. Reinicia la API para que lea la caja nueva.
+
+## Contorno de Suchiapa (mapa)
+`frontend/datos/suchiapa.geojson` es el límite municipal de OpenStreetMap (relación
+`boundary=administrative`, `name=Suchiapa`, `admin_level=6`), simplificado a unos 20 m. Para
+regenerarlo (osmium en Docker, como el recorte):
+```powershell
+powershell -ExecutionPolicy Bypass -File valhalla\contorno.ps1
+```
+No está verificado contra el límite oficial del INEGI.
 
 ## Qué no se versiona
 `valhalla/fuente/`, `valhalla/custom_files/` (tiles, `valhalla.json`, recorte) y cualquier

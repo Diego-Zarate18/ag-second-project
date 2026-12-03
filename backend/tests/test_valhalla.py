@@ -183,6 +183,36 @@ def test_valhalla_caido_es_servicio_no_disponible():
         cliente_con(caido).geometria([(16.6, -93.1), (16.61, -93.1)])
 
 
+@pytest.mark.parametrize("calle, aviso", [
+    ((16.6244, -93.1031), None),  # sobre la calle
+    ((16.6244, -93.1031 + 0.0009), None),  # ~96 m: bajo el umbral de 100 m
+    ((16.6244 + 0.0018, -93.1031), "El depósito está a 200 m de la calle más cercana"),
+    (None, None),  # sin calle: lo informa la matriz, no el aviso
+])
+def test_aviso_de_deposito_lejos_de_la_calle(calle, aviso):
+    """Tarea 09, Parte B: aviso (no problema) con /locate simulado."""
+    from siruga.api.ejecuciones import aviso_deposito
+
+    def manejador(peticion):
+        assert peticion.url.path == "/locate"
+        assert json.loads(peticion.content)["locations"] == [{"lat": 16.6244, "lon": -93.1031}]
+        return httpx.Response(200, json=[{"edges": [{"correlated_lat": calle[0], "correlated_lon": calle[1]}]
+                                          if calle else None}])
+
+    texto = aviso_deposito(DEPOSITO, cliente_con(manejador))
+    if aviso is None:
+        assert texto is None
+    else:
+        assert texto.startswith(aviso) and "Muévelo a una calle" in texto
+
+
+def test_aviso_de_deposito_no_aplica_en_modo_demo():
+    from siruga.api.ejecuciones import aviso_deposito
+    from siruga.motor_demo import RutasDemo
+
+    assert aviso_deposito(DEPOSITO, RutasDemo()) is None
+
+
 # -- integración (requieren Valhalla) --------------------------------------------
 def _valhalla_vivo():
     return ClienteValhalla(timeout=2).estado()
@@ -262,3 +292,37 @@ def test_integracion_distancia_dibujada_coincide_con_la_matriz():
              (deposito["latitude"], deposito["longitude"])]
     matriz = sum(m["distancia_km"][i][(i + 1) % 4] for i in range(4))
     assert km(cliente.geometria(orden)) == pytest.approx(matriz, rel=0.03)
+
+
+CAJA = (-93.46, 16.27, -92.86, 16.77)
+
+
+@pytest.mark.parametrize("lat, lon, fuera", [
+    (16.6244, -93.1031, False),  # centro de Suchiapa
+    (16.27, -93.46, False),  # esquina suroeste: el borde cuenta como dentro
+    (16.77, -92.86, False),  # esquina noreste
+    (16.2699, -93.1, True),  # al sur
+    (16.6, -92.8599, True),  # al este
+])
+def test_fuera_del_mapa_de_valhalla(lat, lon, fuera):
+    """Tarea 10, Parte B: un punto fuera de la caja de los tiles es problema; dentro o en el borde, no."""
+    from siruga.valhalla import fuera_del_mapa
+
+    escenario = {"depot": DEPOSITO, "collection_points": [{"point_id": "P07", "latitude": lat, "longitude": lon}]}
+    problemas = fuera_del_mapa(escenario, CAJA)
+    assert [p["point_id"] for p in problemas] == (["P07"] if fuera else [])
+    if fuera:
+        assert problemas[0]["codigo"] == "punto_sin_conexion"
+        assert "fuera del mapa de Valhalla (no se puede calcular)" in problemas[0]["mensaje"]
+
+
+def test_deposito_fuera_del_mapa_de_valhalla():
+    from siruga.valhalla import CAJA as CAJA_ARCHIVO
+    from siruga.valhalla import fuera_del_mapa
+
+    problemas = fuera_del_mapa({"depot": {"latitude": 17.0, "longitude": -93.1}, "collection_points": []}, CAJA)
+    assert len(problemas) == 1 and problemas[0]["point_id"] is None
+    assert problemas[0]["mensaje"].startswith("El depósito está fuera del mapa de Valhalla")
+    assert problemas[0]["detalle"] == {"fuera_del_mapa": True, "caja": list(CAJA)}
+    assert len(CAJA_ARCHIVO) == 4  # valhalla/caja.txt se lee bien
+    assert fuera_del_mapa({"depot": None, "collection_points": []}, CAJA) == []

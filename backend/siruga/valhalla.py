@@ -8,11 +8,16 @@ que se evaluó. La dirección del servicio sale de ``SIRUGA_VALHALLA_URL`` (por 
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 URL_POR_DEFECTO = "http://localhost:8002"
+# Caja de los tiles (oeste, sur, este, norte): la escribe valhalla/preparar.ps1 al recortar el mapa.
+# Fuera de ella Valhalla acerca el punto a la calle más cercana dentro del recorte y los totales salen
+# más bajos de lo real, así que la API no calcula (Tarea 10, Parte B).
+CAJA = tuple(float(x) for x in (Path(__file__).resolve().parents[2] / "valhalla" / "caja.txt").read_text().split(","))
 TIEMPO_ESPERA_S = 60.0
 # Camino más corto en distancia (contrato §2); el tráfico lo aplica el algoritmo, no Valhalla.
 OPCIONES_COSTEO: dict[str, Any] = {"costing": "auto", "costing_options": {"auto": {"shortest": True}}}
@@ -199,3 +204,20 @@ def matrices(deposito: dict, puntos: list[dict]) -> dict:
 
 def geometria(ubicaciones_en_orden: list[tuple[float, float]]) -> list[list[float]]:
     return _cliente().geometria(ubicaciones_en_orden)
+
+
+def localizar(ubicaciones: list[tuple[float, float]]) -> list[dict | None]:
+    return _cliente().localizar(ubicaciones)
+
+
+def fuera_del_mapa(escenario: dict, caja: tuple[float, ...] = CAJA) -> list[dict]:
+    """Problema ``punto_sin_conexion`` por el depósito y cada punto fuera de ``caja`` (el borde cuenta como dentro)."""
+    oeste, sur, este, norte = caja
+    fuera = lambda u: not (sur <= u["latitude"] <= norte and oeste <= u["longitude"] <= este)  # noqa: E731
+    ubicaciones = [(None, "El depósito", escenario.get("depot"))]
+    ubicaciones += [(p["point_id"], p["point_id"], p) for p in escenario.get("collection_points", [])]
+    return [{
+        "codigo": "punto_sin_conexion", "point_id": pid, "vehicle_id": None,
+        "mensaje": f"{nombre} está fuera del mapa de Valhalla (no se puede calcular). Muévelo dentro de la zona de trabajo.",
+        "detalle": {"fuera_del_mapa": True, "caja": list(caja)},
+    } for pid, nombre, u in ubicaciones if u and fuera(u)]

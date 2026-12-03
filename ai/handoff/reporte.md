@@ -1,73 +1,82 @@
-# Reporte · Tarea 06b · Gráfica de aptitud con eje partido
+# Reporte · Tarea 10 · Cobertura del mapa y puntos identificables
 
-**Estado:** hecha
+**Estado:** hecha · 2026-12-02 · rama `development` (sin push)
 
-## Resumen (10 líneas)
-1. La gráfica ahora parte el eje en dos bandas en un solo lienzo de Chart.js: Mejor y Promedio arriba (acercado), Peor abajo con su propia escala.
-2. Proporciones 64 / 10 / 16 con un hueco entre bandas (tercer eje apilado vacío) y el símbolo «≈» dibujado en el lienzo; sale en el PNG.
-3. Cada serie se recorta a su banda (Chart.js ya recorta al área de su propio eje): el Promedio de las primeras generaciones no invade el hueco ni la banda de abajo.
-4. Se partió con la regla que ya existía (`UMBRAL_PEOR`); `peorFuera` pasó a llamarse `partido`. Si los tres valores caben juntos, queda un solo eje como antes. «Ver desde 0» no cambió.
-5. Función nueva `rangoBandaPeor` en `ejes.js`: de 0 al máximo de la Peor (sin el primer 10 %) + 12 %, redondeado a 0.01 hacia afuera, mínimo 0.02.
-6. En vivo las dos bandas solo se amplían; de «partido» a «un eje» es un solo salto y nunca de uno a partido. Corrida sintética de 600 generaciones: 4 cambios de rango.
-7. Separación Mejor–Promedio (gen. 300): 41 px en Resultados (antes ~4) y 56 px en vivo (antes ~5). La Peor se ve completa dentro de su banda.
-8. Quité la marca «Peor ↓ …» (`marcaPeorFuera`, `rangoPeor`, `textoPeorFuera`). `aria-label` y título del PNG nuevos.
-9. Node: 51 pruebas en verde; `pytest`: 152 pasaron; `git diff --stat -- backend datos` vacío. Nada se tocó en el motor ni en los datos.
-10. API, servidores y Valhalla apagados. Sin `push`. Los datos de la «Peor baja» son **sintéticos** (ver Parte C).
+## Resumen
+1. El recorte de Valhalla ahora cubre la zona del escenario del usuario más 3 km, unida con la caja anterior: `-93.46,16.27,-92.86,16.77`. La caja vive en un solo archivo, `valhalla/caja.txt`, que leen `preparar.ps1` y la API. **REQUIERE REVISIÓN HUMANA**
+2. Reconstrucción: los tiles tardaron 31.7 min y todo el proceso 34.5 min (más de los 30 min previstos). El recorte pasó de 2.4 a 6.3 MB y los tiles pesan 9.2 MB.
+3. Los totales del escenario del usuario subieron (de 711 a 1,815 km en la solución 1) porque antes Valhalla movía los puntos de fuera del recorte a la calle más cercana dentro de él, hasta 17 km. Ahora cada punto queda en su calle real.
+4. Depósito del usuario: antes las rutas salían de una calle a 7,442 m; ahora salen de una a 1,966 m, la misma que da `localizar`. Sigue lejos de una calle (ver Dudas).
+5. La API bloquea el depósito y los puntos que estén fuera de la caja. Usa `punto_sin_conexion` con `detalle.fuera_del_mapa`. La interfaz los marca con un anillo y desactiva «Ejecutar». **REQUIERE REVISIÓN HUMANA**
+6. La interfaz distingue dos casos: «fuera de Suchiapa (aviso)», que deja ejecutar, y «fuera del mapa de Valhalla (no se puede calcular)», que bloquea.
+7. Cada parada a más de `DISTANCIA_ACCESO_MIN_M` (10 m) de su calle tiene un tramo punteado con el tooltip «Acceso sin calle: X m». El camión lo cruza dentro de su tiempo de servicio. Paradas con tramo: 41 antes y 40 después.
+8. Al pasar el cursor o el foco por una tarjeta de camión o por su etiqueta V#, ese camión se resalta y los demás bajan a 20 % (150 ms; sin transición si se pide movimiento reducido).
+9. Cada punto muestra su ID desde el zoom 12 y lleva el color de su camión. En la animación pasa de «pendiente» (solo contorno) a «atendido» (relleno), con un pulso de 200 ms. El tooltip incluye la hora de llegada.
+10. `pytest`: 172 pasan. Node: 67 pasan en 12 archivos. La demo no cambió. Motor, `datos/` y contrato sin cambios. Servidor y Valhalla apagados.
 
-## Por parte
-| Parte | Hecho |
-|---|---|
-| A | `graficas.js`: ejes apilados `yPeor`, `yHueco` y `y` (Chart.js apila de abajo hacia arriba en el orden declarado, por eso `y` va al final). Al partir se cambia `yAxisID` de la Peor y los pesos; al volver, la Peor regresa a `y` y los otros dos ejes no ocupan lugar. Plugin `corteEje` dibuja el «≈». Un solo lienzo. **REQUIERE REVISIÓN HUMANA** |
-| B | `aria-label` «…; la peor aptitud se muestra en una banda aparte con otra escala». Título del PNG «Evolución de aptitud · Eje partido». Corte `#4d4d4d` (8.1:1) y etiquetas igual que antes |
-| C | Ver abajo. Datos: `frontend/pruebas/evolucion_sintetica_peor_baja.json` (**sintética**) |
-| D | `ejes.test.mjs` (banda de la Peor: 0.002–0.028, plana, pocas generaciones; en vivo solo se amplía; un solo salto) y `datos.test.mjs` (evolución congelada con `Object.freeze`, valores sin redondeo, cuadro del cursor con el `peor` real) |
+## Tabla por parte
 
-## Regla que decide el corte y rangos — REQUIERE REVISIÓN HUMANA
-- `UMBRAL_PEOR = 0.3` y `rangoEntre` / `rangoBandaPeor` en `frontend/js/ejes.js`. La regla no cambió; solo pasa de «dejar fuera» a «partir».
-- Con la corrida real de la demo (Peor 0.25–0.48) la regla también parte, y la banda de abajo queda de 0 a 0.54 con la Peor dentro. Se ve bien, pero ahí partir no era necesario; decidir si se quiere otra regla.
-
-## Mediciones (px entre centros de trazo, gen. 300; tamaños fijos 440 × 203 y 560 × 268)
-| Dato | Antes | Después |
+| Parte | Qué se hizo | Resultado |
 |---|---|---|
-| Separación Mejor–Promedio, Resultados | ~4 px | **41.2 px** (≥ 18; Figma ≈ 20) |
-| Separación Mejor–Promedio, en vivo | ~5 px | **56.3 px** (≥ 25) |
-| La Peor | fuera de escala | visible en su banda (y 165.8 dentro de 155.4–187), sin invadir el hueco |
-| Ejemplo (`ejemplo_resultado.json`) | un solo eje | un solo eje, 12.2 px, igual que antes |
-| 50 generaciones | – | partido, 16.5 px |
-| En vivo, cambios del rango (600 gen.) | – | 4 |
+| A · Caja de Valhalla | Nuevo `valhalla/caja.txt`. `preparar.ps1 -Caja` lo usa por defecto y lo reescribe al recortar. `README` con la caja nueva y la sección «Repetir o cambiar la caja». Tiles reconstruidos. | Commit `1c8cc15`. Antes y después en la tabla de abajo. **REQUIERE REVISIÓN HUMANA** |
+| B · Bloqueo fuera de la caja | `valhalla.py`: `CAJA` (leída de `caja.txt`) y `fuera_del_mapa(escenario)`, donde el borde cuenta como dentro. `ejecuciones.py`: `problemas_previos` (reglas del motor + caja; solo en modo real). La usan `/api/validar` y `/api/ejecuciones`. Interfaz: anillo `.marcador--fuera-mapa`, dos bloques de aviso en Escenario y «Fuera del mapa de Valhalla» en la vista de errores. | Commit `0afccdf`. Pruebas: centro, esquinas, sur, este, depósito, lectura de la caja, API real que bloquea, demo que no revisa. Captura `t10-fuera-bloqueado.png`. **REQUIERE REVISIÓN HUMANA** |
+| C · Acceso a cada parada | `animacion.js`: `accesosDeParadas` (usa el mismo vértice donde se detiene el camión) y `posicionConAcceso` con paradas: calle → marcador → calle en las fracciones de `ACCESO_PARADA_ANIMACION` (0.2) del servicio. `mapa.js` dibuja un tramo por parada. Leyenda «Acceso sin calle». | Commit `58f955a`. 41 paradas con tramo antes de A (máx. P22 17,332 m) y 40 después (máx. P27 3,090 m). Pruebas en `pruebas/paradas.test.mjs`. |
+| D · Resalte por camión | Clases `capa-camion camion-i` en rutas, tramos, etiquetas y puntos. `resaltarCamion(i)` con `.mapa--resaltando`. Tarjetas con `tabindex="0"`; etiqueta V# con teclado; anillos de foco. | Commit `58f955a`. Captura `t10-resalte.png`. Con 9+ camiones no se agregan colores: lo identifican la etiqueta V#, el resalte y el tooltip. |
+| E · ID y color en cada punto | `ZOOM_ETIQUETAS = 12`; ID en Geist Mono de 11 px con halo claro. Los puntos usan el relleno y el borde del estilo de su camión. Estados `pendiente` → `atendido` con el pulso `::after` (200 ms, `--curva-salida`); «Repetir recorrido» los reinicia. Tooltip «V# · parada k de n · llega HH:MM». Los puntos sin camión dicen «sin atender». Función pura `paradasAtendidas`. | Commit `3badec6`. Capturas `t10-solucion-1/2/3.png` y `t10-recorrido-mitad.png`. Escenario usa el mismo marcador; Comparar no tiene marcadores. |
+| F · Comprobación | Modo real con el escenario del usuario (3 soluciones), demo, pruebas y limpieza. | 6 capturas en `ai/handoff/capturas/` (carpeta sin versionar). Diff vacío en `backend/siruga/genetico`, `datos/`, `ai/contrato.md` y el grafo. |
 
-Las bandas miden 71 % / 11 % / 18 % del área (64:10:16 normalizado), igual a las de Figma (74 : 12 : 18 de 104 px).
+## Antes y después (escenario del usuario, semilla 1)
 
-## Diezmado (solo medir)
-Con la corrida sintética (600 gen., ruido blanco) `lttb` dibuja 150 puntos del Promedio: rango real 0.4801–0.515, dibujado 0.4801–0.5149 (no se pierde ningún extremo), pero la desviación estándar pasa de 0.0106 a 0.0132: **exagera** la oscilación porque `lttb` elige los puntos más extremos. Con datos reales suaves esto casi no se nota. No se tocó `PUNTOS_MAX_GRAFICA`.
+| | Antes (tiles viejos) | Después (tiles nuevos) |
+|---|---|---|
+| Soluciones factibles | 3 | 1 (sin semilla, en el navegador: 3) |
+| Solución 1: tiempo | 2,506.94 min | 4,938.8 min |
+| Solución 1: costo | $26,060.68 | $58,782.46 |
+| Solución 1: distancia | 710.97 km | 1,814.73 km |
+| Camiones usados | 6 de 12 | 11 de 12 |
+| Depósito → calle (`localizar`) | 1,966 m | 1,966 m |
+| Depósito → inicio de la ruta (geometría) | 7,442 m | 1,966 m |
+| Paradas con tramo de acceso (>10 m) | 41 | 40 |
+| Matriz / motor | 1.9 s / 51.9 s | 6.3 s / 104 s |
 
-## Diferencias con la referencia de Figma
-- El MCP de Figma no se consultó otra vez; se usó `docs/diseno/10-grafica-eje-partido.png`.
-- Las etiquetas del eje de arriba son 2 (máximo y mínimo) con guía en medio, como en la propuesta. El título «Aptitud» sigue en el eje (no aparece en el dibujo de Figma).
-- El «≈» está 42 px a la izquierda del borde derecho del eje (a la izquierda de las etiquetas, para no taparlas); en Figma son dos trazos de 6 px en el borde izquierdo.
-- Los dibujos son de lienzo de página temporal (440 × 203 y 560 × 268), no de la tarjeta completa en pantalla, salvo el recorrido abajo.
-- Con un solo eje, el lienzo mide ~6 px menos de margen izquierdo que antes (48.7 contra 55.2 px). No se encontró la causa (la forma de apilar escalas de Chart.js); no hay cortes de texto.
+Soluciones 2 y 3 antes: 2,498.49 min, $26,131.75, 716.36 km y 2,530.24 min, $26,423.81, 711.05 km. En el navegador, sin semilla, la solución 1 dio 82 h 11 min, $59,293, 1,816.0 km y 11 de 12 camiones.
 
-## Parte C · Peor 0.01 contra 0.43
-- Corrí el motor real (Valhalla encendido, demo de 46 puntos, 200 × 600): Peor 0.25–0.48, igual que `evolucion_real.json`. Por eso **no** guardé `evolucion_real_peor_baja.json`: no tiene la Peor baja.
-- En el código, `peor` es la aptitud del último según `ev.clave` antes de la poda (`metricas` en `genetico/algoritmo.py`). Una Peor de 0.01 corresponde a un hijo inválido con penalización; la demo no produce hijos así. No pude confirmar qué difiere en la corrida del usuario (escenario, flota más justa o matrices distintas); no cambié el motor.
-- Hice `evolucion_sintetica_peor_baja.json` (Mejor 0.505–0.527, Promedio 0.48–0.515 tras las primeras generaciones, Peor 0.002–0.028). **Es sintética**, hecha con una semilla fija; las pruebas lo dicen en el nombre.
+**Reconstrucción:** tiles en 31.7 min, total 34.5 min. Fue lenta por la escritura en el disco montado de Windows. Recorte de 2.4 MB → 6.3 MB; `valhalla_tiles` 9.2 MB + `.tar` 9.2 MB; `custom_files` de 137 MB → 152 MB. `max_matrix_location_pairs` sigue en 10000.
+
+**Demo:** las matrices de la demo con los tiles nuevos son idénticas a las guardadas (`scripts/salida/matrices_demo_suchiapa_e7b44b6c.json`: 0 de 2,209 celdas distintas), así que sus resultados no cambian. En modo demo no se dibujan tramos de acceso.
+
+## Umbrales y regla de bloqueo · **REQUIERE REVISIÓN HUMANA**
+- Caja: `-93.46,16.27,-92.86,16.77` (oeste, sur, este, norte), en `valhalla/caja.txt`.
+- Bloqueo: una ubicación cuyo valor sea menor que el límite sur u oeste, o mayor que el límite norte o este, no se calcula. El borde cuenta como dentro. Solo se aplica en modo real.
+- `DISTANCIA_ACCESO_MIN_M = 10` (de la Tarea 09), `ACCESO_PARADA_ANIMACION = 0.2`, `ZOOM_ETIQUETAS = 12`.
+
+## Diferencias con Figma (nodo 5:450)
+- Figma no muestra IDs junto a los puntos; aquí se agregan porque la tarea lo pide.
+- Figma no tiene estados «pendiente» ni «atendido», ni un resalte por camión.
+- Los tramos de acceso por parada usan el estilo punteado del acceso al depósito (Tarea 09).
+- El tooltip sigue la forma de Figma («V3 · llega 10:52») y agrega «parada k de n».
+- `/figma-code-connect`: «No published components found»; no hay nada que conectar.
 
 ## Dudas
-- Si la regla de corte debe cambiar para que la corrida demo (Peor 0.43) no se parta. Hoy se parte.
-- Qué escenario usó el usuario para ver Peor ≈ 0.01.
-- El recorrido de 1280 × 720 y 1440 × 900 se hizo en la app en modo demo (un solo eje, sin errores de consola, «Ver desde 0» funciona) y en la real (partido, sin errores). No hubo 300 y 600 generaciones en la app completa con la Peor baja: solo en la página temporal.
-- No descargué el PNG con el botón real; llamé a `descargar()` y guardé el Blob de salida. Capturas en `ai/handoff/capturas/t06b-*.png` (no versionadas).
-- El `git commit` mostró un aviso de saltos de línea (LF→CRLF) en `graficas.js`; no cambié nada.
+- El problema del depósito fuera de la caja usa `punto_sin_conexion` con `point_id: null`, porque los códigos del contrato son cerrados.
+- El cruce del acceso de una parada ocurre dentro de su tiempo de servicio y no detiene el reloj (a diferencia del depósito). Así no se agregan minutos.
+- Con la semilla 1 solo quedó 1 solución factible después de A; sin semilla salieron 3.
+- Hay puntos a 2–3 km de la calle más cercana de OSM (P27 a 3,090 m). El depósito sigue a 1,966 m de una calle: conviene moverlo o revisar OSM en esa zona.
+- `ZOOM_ETIQUETAS` quedó en 12 (no 13): en 13 el escenario del usuario no cabe en pantalla y no se verían los IDs. En las zonas densas algunos IDs se tocan con etiquetas V#.
+- Revisión `/impeccable`:
+  - El anillo naranja «fuera de Suchiapa» está en 32 de los 42 puntos del usuario y compite con el color del camión.
+  - En los estilos claros (ruta blanca), «pendiente» y «atendido» se distinguen sobre todo por el borde.
+  - El anillo «fuera del mapa» se distingue poco a tamaño normal; el mensaje del panel es el que avisa.
+  - Solo son hallazgos; no se cambió el diseño.
+- La API en modo demo no revisa la caja. En modo demo, el aviso «fuera de Suchiapa» menciona Valhalla.
+- No se encontraron puntos sin atender en soluciones factibles; el tooltip «sin atender» solo se probó por construcción.
+- Los commits 2 a 4 se armaron con versiones intermedias de los archivos que comparten (`mapa.js`, `vistas.css`, `config.js`, `animacion.js`). El árbol del commit 3 pasó las pruebas de Node por sí solo; el del commit 2 no se probó aparte.
 
 ## Skills
-`/ponytail` (full). `/ui-ux-pro-max`, `/impeccable`, `/animate`, `/improve-animations`, `/figma-design-to-code`, `/figma-code-connect`: no usadas; el cambio es de cálculo y de ejes del lienzo, sin diseño nuevo ni animaciones nuevas, y no se tocó Figma ni Code Connect.
-
-## Ajustes posteriores — REQUIERE REVISIÓN HUMANA
-- **Símbolo «≈» quitado a propósito** (commit `da355fd`): las dos líneas atravesadas en el eje no se querían. El hueco entre bandas se queda.
-- **Anotación del pie:** con el eje partido, `#nota-eje` dice «Eje partido» en lugar de «Eje acercado» (reemplaza, no suma); con un solo eje sigue «Eje acercado» y con «Ver desde 0» no se muestra. «Eje partido · escalas distintas» **no cabe**: en Resultados (pie de 402 px) el grupo derecho se salía 44 px; en vivo el pie ya iba lleno. Por eso el pie dice «Eje partido» (una línea, sin desbordar, medido a 402 y 518 px) y «escalas distintas» queda en el `title` de la nota. El `aria-label` y el título del PNG no dependían de ese texto y no cambiaron.
-- **Regla del corte corregida (`ejes.js`):** la banda de la Peor va de su mínimo a su máximo (sin el primer 10 %), margen 12 %, a 0.01 hacia afuera, mínimo 0.02 y no menor que 0. Solo se parte si su máximo queda por debajo del mínimo de la banda de arriba; si se tocan o se cruzan, un solo eje con las tres líneas. `UMBRAL_PEOR` no cambió. En vivo las bandas solo se amplían; si al ampliarse se tocan, pasan a un solo eje (un solo salto, nunca de uno a partido).
-- **Discrepancia con lo pedido:** con Peor 0.002–0.028 la regla literal da 0.00 a **0.04** (0.028 + 12 % de 0.026 = 0.0311 → 0.04), no 0.03. Con máximo 0.026 sí sale 0.00–0.03. No cambié el redondeo; hay que decidir si se quiere. La serie sintética (máx. 0.0279) también da 0.04.
-- Con la Peor real de la demo (0.25–0.48) y Mejor/Promedio en 0.51–0.53 ya no se parte: queda un solo eje.
-- Pruebas: Node 52 en verde, `pytest` 152; `git diff --stat -- backend datos` vacío.
-- **Banda de la Peor con sus dos marcas:** con la banda de ~18–21 px Chart.js ocultaba una de las dos etiquetas por `autoSkip` (comprobado: `ticks` quedaba en 1 a 440 × 130–160). `yPeor.ticks.autoSkip: false` lo corrige sin tocar bandas, hueco ni fuente; se ven «0.00» y el máximo, junto a «0.47»/«0.48» de la banda de arriba sin taparse. Prueba: `banda_peor.test.mjs` (revisa el código, no el lienzo). Capturas `t06c-*.png`.
+- `/ponytail` (full): todo el trabajo.
+- `/figma-design-to-code`: lectura del nodo 5:450.
+- `/animate`: pulso de 200 ms y resalte de 150 ms.
+- `/ui-ux-pro-max`: el color no es la única señal, contraste y foco.
+- `/improve-animations`: sin hallazgos.
+- `/impeccable`: revisión breve (ver Dudas).
+- `/figma-code-connect`: sin componentes publicados.

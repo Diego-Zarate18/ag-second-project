@@ -1,6 +1,6 @@
 // Vista 05 · Resultados: hasta 3 soluciones, totales, camiones enviados y rutas por calle en el mapa.
 // Al terminar la ejecución (no al recargar) los camiones recorren sus rutas con el reloj de la jornada.
-import { VELOCIDADES_ANIMACION } from "../../config.js";
+import { DISTANCIA_AVISO_DEPOSITO_M, VELOCIDADES_ANIMACION } from "../../config.js";
 import { estado, emitir, guardarSesion } from "../estado.js";
 import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
@@ -16,7 +16,7 @@ let grafica = null;
 export function montar(contexto) {
   ctx = contexto;
   ctx.indicacion.className = "leyenda vidrio capa-flotante";
-  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span>
+  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span><span id="leyenda-acceso" hidden><i class="m-acceso"></i>Acceso sin calle</span>${mapa.hayTerritorio ? '<span><i class="m-territorio"></i>Suchiapa</span>' : ""}
     ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
       <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
       <button class="boton boton--secundario boton--chico boton--icono-chico" type="button" id="boton-pausa" aria-label="Pausar recorrido" title="Pausar recorrido" disabled>${icono("pause")}</button>
@@ -130,7 +130,7 @@ function htmlCamion(camion, i, capacidadMaxima) {
   const vehiculo = estado.escenario.vehicles.find((v) => v.vehicle_id === camion.vehicle_id);
   const uso = camion.capacidad_kg ? Math.min(camion.carga_kg / camion.capacidad_kg, 1) : 0;
   return `
-    <li class="tarjeta-camion">
+    <li class="tarjeta-camion" data-camion="${i}" tabindex="0">
       ${ilustracionCamion(camion.capacidad_kg, capacidadMaxima)}
       <div class="tarjeta-camion__cuerpo">
         <div class="tarjeta-camion__fila">
@@ -185,8 +185,26 @@ function pintar({ animar }) {
     elegir((estado.solucion + paso + n) % n);
   });
   ctx.izq.querySelector("#boton-comparar")?.addEventListener("click", () => abrirComparar(elegir));
-  mapa.dibujarRutas(s, estado.escenario, { animar });
+  const { deposito: tramos, paradas } = mapa.dibujarRutas(s, estado.escenario, { animar });
+  ctx.indicacion.querySelector("#leyenda-acceso").hidden = !tramos.length && !paradas;
+  // Tarea 10, D: pasar el ratón o el foco por la tarjeta de un camión lo resalta en el mapa.
+  for (const tarjeta of ctx.izq.querySelectorAll(".tarjeta-camion")) {
+    const indice = Number(tarjeta.dataset.camion);
+    tarjeta.addEventListener("mouseenter", () => mapa.resaltarCamion(indice));
+    tarjeta.addEventListener("focus", () => mapa.resaltarCamion(indice));
+    tarjeta.addEventListener("mouseleave", () => mapa.resaltarCamion(null));
+    tarjeta.addEventListener("blur", () => mapa.resaltarCamion(null));
+  }
+  // Tarea 09, Parte B: el contrato no tiene avisos; la distancia sale de la geometría (empieza en la calle
+  // que Valhalla eligió para el depósito, la misma que /locate).
+  const metros = Math.max(0, ...tramos.map((x) => x.metros));
+  if (metros > DISTANCIA_AVISO_DEPOSITO_M) {
+    ctx.izq.querySelector(".panel__encabezado").insertAdjacentHTML("afterend", `<div class="aviso aviso--advertencia">${icono("alert-triangle")}<div class="aviso__textos"><p class="aviso__mensaje">${esc(mensajeDepositoLejos(metros))}</p></div></div>`);
+  }
 }
+
+export const mensajeDepositoLejos = (metros) =>
+  `El depósito está a ${fmtNumero(metros)} m de la calle más cercana; las rutas salen desde esa calle. Muévelo a una calle si quieres más precisión.`;
 
 /** Cambia la solución mostrada (también desde «Comparar»). */
 export function elegir(indice) {

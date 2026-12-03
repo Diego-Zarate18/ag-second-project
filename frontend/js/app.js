@@ -7,6 +7,7 @@ import * as mapa from "./mapa.js";
 import * as paneles from "./paneles.js";
 import { bloqueoEjecutar, conPalomita, escenarioVacio, esVacio, pasoHabilitado } from "./pasos.js";
 import { errorValor, fmtValor } from "./valores.js";
+import { fueraDelMapa } from "./territorio.js";
 import { normalizarTipos } from "./tipos.js";
 import { anunciar, debounce, fmtKg, fmtNumero, fmtTranscurrido, icono, leerNumero, notificar } from "./util.js";
 import * as escenario from "./vistas/escenario.js";
@@ -206,7 +207,11 @@ async function arrancar() {
 
   on("paso", mostrarVista);
   on("escenario", alCambiarEscenario);
-  on("validacion", () => { pintarCta(); pintarEstado(); });
+  on("validacion", () => {
+    pintarCta();
+    pintarEstado();
+    if (!estado.validacion.pendiente) mapa.marcarFueraDelMapa(fueraDelMapa(estado.validacion.problemas)); // Tarea 10, B
+  });
   on("ejecucion", pintarBarra);
   on("resultado", pintarBarra);
   on("progreso", pintarEstado);

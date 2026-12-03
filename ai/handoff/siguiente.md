@@ -1,82 +1,64 @@
-# Tarea 06b · Gráfica de aptitud: eje partido en dos bandas (Mejor y Promedio arriba, Peor abajo)
+# Tarea 10 · Cobertura del mapa y puntos identificables
 
-**Estado:** hecha
+**Estado:** lista
 **Escrita:** 2026-12-02 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
-**Grafo:** 2.4 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**)
-**Skills:** `/ponytail` (nivel full). Para la interfaz usa las de CLAUDE.md (regla 8) que existan en la sesión; las que no existan, hazlas a mano y dilo en el reporte. Figma es la fuente visual: **no lo modifiques**.
-**Dispositivo:** Node, pytest y navegador. Valhalla es opcional (ver Parte C).
+**Grafo:** 2.5 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**; si una parte lo necesita, no lo cambies: anótalo en «Dudas»)
+**Skills:** `/ponytail` (nivel full). Interfaz: las de CLAUDE.md (regla 8) que existan en la sesión, en especial `/animate` y `/improve-animations` para la Parte E; las que no existan, hazlas a mano y dilo.
+**Dispositivo:** necesita Valhalla para comprobar (Windows con Docker Desktop). Reconstruir los tiles puede tardar: mide cuánto y repórtalo.
 
-Es **una sola tarea con un único propósito**: que en la gráfica de aptitud se vean **las tres líneas** (Mejor, Promedio y Peor) **y separadas**, como en la propuesta aprobada en Figma. **No se cambia ningún dato ni ningún cálculo del motor.**
+**No cambia el algoritmo, el contrato ni la forma de calcular.** Cambia qué mapa usa Valhalla (A), qué puntos se aceptan (B) y cómo se ven los puntos y los camiones (C, D, E).
 
-## Contexto (por qué la Tarea 06 no bastó)
-La Tarea 06 acercó el eje a Mejor y Promedio y dejó la Peor **fuera de escala** con una marca de texto. El usuario quiere ver las tres líneas. Con datos reales (Mejor ≈ 0.53, Promedio ≈ 0.50, Peor ≈ 0.01) un eje lineal único no puede mostrar las tres separadas, así que se **parte el eje en dos bandas**, cada una con su propia escala. La Peor es un dato correcto (se mide antes de la poda e incluye hijos inválidos con penalización): **no se toca**.
+## El problema (medido por el chat de diseño)
+- En `datos/siruga-escenario-2026-12-03.json` **18 de 42 puntos** caen fuera del recorte de Valhalla (oeste −93.29, sur 16.44, este −92.99, norte 16.74; municipio + ~4 km). Los más lejanos: P34 (15.0 km fuera), P22 (14.3), P09 (10.9), P16 (10.3), P23 (9.9). Medido en línea recta, no con Valhalla.
+- Valhalla no falla: manda cada punto a la calle más cercana **dentro del recorte**. Entonces distancia, tiempo y costo se calculan hasta esa calle y no hasta el punto real: **los totales salen más bajos de lo que serían**.
+- Al depósito le pasa igual: está a ~0.5 km del borde oeste del recorte y Valhalla lo manda a una calle a 7.4 km (reporte 09). Probablemente las calles cercanas quedaron cortadas.
+- En el mapa solo se colorea el tramo de la ruta: los puntos no se ven de qué camión son, no tienen ID visible y la animación se detiene en ellos sin señal clara. Los 5 estilos de ruta se repiten con 9 o más camiones.
 
 ## Lectura obligatoria
-1. `CLAUDE.md`, `ai/README.md`.
-2. `frontend/js/graficas.js`, `frontend/js/ejes.js`, `frontend/pruebas/ejes.test.mjs`, `frontend/pruebas/datos.test.mjs`.
-3. `ai/handoff/historial/06-grafica-eje-acercado.md` y `reporte-06.md` (lo que ya se hizo: `UMBRAL_PEOR`, `peorFuera`, plugin `marcaPeorFuera`).
-4. **Referencia visual: `docs/diseno/10-grafica-eje-partido.png`** (a la izquierda, «Hoy»; a la derecha, **«Propuesta»**, la que se implementa). Está en Figma, archivo `wKo4YY7ojVWUc3SnUS6O9q`, frame `67:603` (propuesta `67:649`, hoy `67:608`). El MCP de Figma no respondió en la tarea anterior (Dev Mode apagado): intenta leerlo con `/figma-design-to-code`; si no responde, usa el PNG y dilo. Los datos del dibujo son **de ejemplo con la forma de una corrida real**, no una corrida.
+`CLAUDE.md`, `ai/prompt-universal.md`, `ai/README.md`, `SIRUGA_grafo_conocimiento.json` (TD-23, BC-R15, zona y `visual_direction`), `ai/contrato.md`, `valhalla/README.md`, `valhalla/preparar.ps1`, `valhalla/contorno.ps1`, `docs/` sobre el mapa, `ai/handoff/historial/reporte-09.md` y Figma `5:450` (Resultados) con `/figma-design-to-code`. Lee Figma directamente, no solo imágenes.
 
-## La propuesta (medidas del Figma, tarjeta de Resultados 440 × 203, área de curvas de 116 px)
-| Elemento | Medida |
-|---|---|
-| Banda de arriba (Mejor y Promedio) | de y 6 a y 80 (74 px, ≈ 64 % del área). Escala acercada (`rango` sin Peor de `ejes.js`), 2 marcas en el eje (máximo y mínimo; en el ejemplo 0.54 y 0.47) y línea guía intermedia |
-| Hueco con corte | de y 80 a y 92 (12 px, ≈ 10 %), con el símbolo de corte «≈» a la izquierda: dos trazos diagonales cortos (x 0 a 6, y 82 a 90), 1.2 px, `#4d4d4d` |
-| Banda de abajo (Peor) | de y 92 a y 110 (18 px, ≈ 16 %). Escala propia: de 0 al máximo de la Peor con margen, redondeada a 0.01 (en el ejemplo 0.00 y 0.03); 2 marcas |
-| Etiquetas del eje | 24 px de ancho, alineadas a la derecha, Geist Mono 10 px, como las actuales |
-| Guías | `rgba(15, 15, 15, 0.08)`, 1 px, en los límites de cada banda |
-| Trazos | los de siempre: Mejor 2.5 px `#0f0f0f`, Promedio 1.5 px `#6b6b6b`, Peor 1.5 px `#808080` `[3, 2]` |
+## Reglas
+1. Ningún resultado del motor cambia para un escenario que ya estaba dentro de la zona (diff vacío en `backend/siruga/genetico`, `datos/` y contrato). El **escenario del usuario sí cambiará** sus distancias y costos en la Parte A: es lo esperado y se reporta antes/después.
+2. Colores: solo tokens existentes; si falta uno, dilo en «Dudas».
+3. Valores con nombre en `config.js` / constantes de Python; sin números mágicos.
+4. Servidores y Valhalla apagados al terminar.
 
-En la tarjeta en vivo (560 × 268, curvas de 170 px) conserva **las mismas proporciones** (64 % / 10 % / 16 %).
+## Parte A · Que Valhalla cubra la zona de trabajo
+1. Calcula el rectángulo que contiene **todos los puntos y el depósito** de `datos/siruga-escenario-2026-12-03.json` más un margen de 3 km, y únelo con el recorte actual. La zona de trabajo es **Suchiapa con margen y el área de ese escenario** (hasta Tuxtla y Chiapa de Corzo); no abarques más.
+2. `preparar.ps1` debe aceptar la caja con `-Caja`; su valor por defecto pasa a la nueva (sigue como parámetro). Reconstruye los tiles (`-Reconstruir`) y **mide el tiempo y el tamaño** en disco. Si la reconstrucción pasa de 30 min o el límite de matriz (`max_matrix_location_pairs`) no alcanza para 100×100, dilo y no lo subas sin anotarlo.
+3. Actualiza `valhalla/README.md` con la caja nueva y cómo repetirla.
+4. Con el escenario del usuario: corre la Solución 1 y reporta **antes y después** distancia total, tiempo y costo, y los metros del depósito a su calle (`localizar` y desde la geometría). Debe bajar de 7,442 m, o explica por qué no.
 
-## Reglas que no se rompen
-1. **Ningún dato cambia.** No se toca `backend/`, `datos/`, `ai/contrato.md` ni el JSON de resultados. `git diff --stat -- backend datos` debe quedar **vacío**. No se filtra, suaviza, recorta ni recalcula `mejor`, `promedio` ni `peor`.
-2. Cada serie se dibuja con su valor real en su banda. El cuadro del cursor muestra los tres valores reales (como hoy), esté la serie en la banda que esté.
-3. **Cuándo se parte:** con la regla ya existente (`UMBRAL_PEOR`, `peorFuera` → renómbralo `partido` si prefieres). Si los tres valores caben juntos (como `datos/ejemplo_resultado.json`), se dibuja **un solo eje como hoy**, sin partir. **«Ver desde 0» no cambia:** un solo eje de 0 a 0.6 con las tres líneas completas.
-4. No hay escala logarítmica, ni dos gráficas, ni dos lienzos: **un solo lienzo de Chart.js** (versión 4.6.2 en `frontend/vendor/chartjs`).
-5. Se mantienen los tamaños de tarjeta (440 × 203 y 560 × 268), los trazos, las curvas `monotone` y el resto de lo aprobado.
+## Parte B · Bloquear lo que Valhalla no cubre
+1. La API conoce la caja de Valhalla (una sola constante o leída de la configuración que ya use `valhalla/`; no la dupliques en tres lugares). Antes de calcular la matriz, en `validar`/tubería: si el depósito o algún punto cae **fuera de la caja**, devuelve el problema con la forma que ya usan los demás (id del punto y «fuera del mapa de Valhalla») y no ejecutes. Reutiliza lo de la Tarea 05 Parte D (puntos no ubicables).
+2. Estar fuera de **Suchiapa** sigue siendo solo aviso (Parte D de la Tarea 09). Distingue en el texto: «fuera de Suchiapa (aviso)» y «fuera del mapa de Valhalla (no se puede calcular)».
+3. La interfaz bloquea «Ejecutar» y marca esos puntos con el mismo anillo, con el mensaje del problema. Pruebas de `pytest` (sobre la caja, en el borde, fuera) y de Node.
 
----
+## Parte C · Tramo de acceso en cada punto
+1. Misma lógica y mismo estilo que el tramo del depósito (Tarea 09): si la ruta pasa a más de `DISTANCIA_ACCESO_MIN_M` del marcador de una parada, dibuja un tramo punteado recto entre el marcador y el punto de la geometría más cercano. Función pura en `animacion.js` o donde ya estén `accesoDeRuta`/`tramosAcceso`, reutilizando lo que haya; no cambies el contrato ni la geometría.
+2. Tooltip: «Acceso sin calle: X m» (no entra en distancia ni tiempo). En la animación, el camión cruza el tramo igual que en el depósito.
+3. Cuenta en el reporte cuántas paradas del escenario del usuario tienen tramo, antes y después de la Parte A.
 
-## Parte A · Dos ejes apilados en un solo lienzo
-1. Usa los ejes apilados de Chart.js 4 (`stack` y `stackWeight` en las escalas). `y` queda para Mejor y Promedio; agrega `yPeor` para la Peor (`yAxisID`). Cuando **no** se parte, la Peor va en `y` y `yPeor` se oculta (`display: false`); el cambio entre un modo y otro debe funcionar al vuelo.
-2. Proporciones 64 % / 10 % / 16 % (con el hueco). Si Chart.js no deja un hueco entre ejes apilados, consíguelo de la forma más simple (por ejemplo un tercer eje apilado vacío entre los dos, o `grace`), y dilo en el reporte.
-3. **Recorte por banda:** lo que cae fuera de su banda **no se pinta** ni en el hueco ni en la otra banda. Caso real: las primeras generaciones del Promedio quedan por debajo de la banda de arriba y no deben invadir el hueco ni la banda de abajo. Si Chart.js recorta solo con el área completa, usa un plugin que aplique `ctx.clip()` con el rectángulo de la banda de cada serie (en `beforeDatasetDraw`). Es un recorte visual: el dato no se mueve.
-4. **Rango de la banda de abajo** (función pura nueva en `ejes.js`): de 0 al máximo de `peor` (sin las primeras generaciones, mismo `IGNORAR`) más margen del 12 %, redondeado a 0.01 hacia afuera, con rango mínimo de 0.02.
-5. **En vivo:** las dos bandas **solo se amplían** (el mínimo solo baja, el máximo solo sube), igual que hoy; las marcas no deben brincar a cada generación. Si la regla pasa de «un eje» a «partido» durante la corrida, el cambio es un solo salto (al cruzar el 10 % de `total`, que ya recalcula el rango), no uno por generación.
-6. Quita la marca de texto «Peor ↓ …» (`marcaPeorFuera`) y su código: la banda de abajo la reemplaza. La marca de la generación actual (punto lima) sigue en Mejor.
-7. Dibuja el símbolo de corte «≈» y las guías en el lienzo (plugin), para que salgan en el PNG.
+## Parte D · Cada punto, de qué camión es
+1. Al cambiar de solución o camión en la lista, **resalta ese camión** (su ruta y sus puntos al 100 %; lo demás, atenuado) al pasar el ratón o con el foco del teclado sobre su tarjeta o su etiqueta «V#». Sin animación larga: transición de opacidad de 150 ms; con `prefers-reduced-motion`, sin transición.
+2. Con 9 camiones o más, los 5 estilos se repiten. Define un criterio para distinguirlos que no use color nuevo: por ejemplo, la etiqueta «V#» siempre visible y el resalte de arriba. Si propones otra cosa (una variante de trazo), justifícala en «Dudas»; no inventes colores.
 
-## Parte B · Textos, accesibilidad y PNG
-1. `aria-label` del lienzo cuando esté partido: «…; la peor aptitud se muestra en una banda aparte con otra escala».
-2. El título del PNG pasa a «Evolución de aptitud · Eje partido» (cuando esté partido) y el PNG sale con las dos bandas, el corte y las marcas.
-3. El pie no cambia. El botón «Ver desde 0» (y «Ver acercado») sigue igual.
-4. Contraste de las etiquetas y del corte ≥ 3:1 sobre el fondo de la tarjeta.
+## Parte E · Puntos coloreados e identificados en todo el proceso
+Pedido por el usuario: *«que en las rutas se coloreen todos los puntos… y que se muestren con su ID para identificarlos desde la carga de puntos hasta el trazado final».*
+1. **ID visible en todos los puntos**, todo el tiempo: al colocarlos, al cargar un escenario, en el mapa con resultados y durante la animación. Etiqueta pequeña (`P07`) junto al marcador, Geist Mono de 10–11 px, con halo claro para leerse sobre el mapa y las rutas. Debe poder leerse con 42 puntos; si a un zoom bajo se solapan, oculta las etiquetas por debajo de `ZOOM_ETIQUETAS` (constante en `config.js`) y dilo. No bloquea clics ni tooltips.
+2. **Antes de ejecutar:** marcador neutro (como hoy) más su ID. El punto fuera de Suchiapa o de Valhalla conserva su anillo de aviso.
+3. **Con resultados:** cada punto lleva el **relleno y el borde del estilo de su camión** (los mismos que la ruta), no solo el tramo de la ruta. La clase `r0…r4` que ya existe en `mapa.js` es el punto de partida. Un punto sin atender, si lo hubiera (no debería), se ve neutro con un aviso y se reporta.
+4. **En la animación:** cuando el camión llega a una parada, ese punto pasa de «pendiente» (contorno) a «atendido» (relleno del color del camión). Pulso corto de 200 ms con `ease-out` sobre `transform`/`opacity`; con `prefers-reduced-motion`, cambio sin pulso. Al «Repetir recorrido» vuelven a pendiente. Debe verse con exactitud en qué punto se detiene el camión (`/animate`: propósito = estado y continuidad espacial).
+5. El tooltip del punto ya dice «V# · parada k de n»; agrega la hora de llegada que ya exista en los datos, sin cálculos nuevos.
+6. Revisa los marcadores de las otras vistas (Escenario, Comparar) para que el ID y el color sean consistentes.
 
-## Parte C · Comprobar con datos reales
-1. En tus corridas reales la Peor ronda 0.01, pero `frontend/pruebas/evolucion_real.json` (demo, matrices `e7b44b6c`, semilla 42) la trae en 0.43 a 0.48. **Averigua por qué difieren** (matrices, semilla, escenario o versión del motor) y anótalo en «Dudas»; **no cambies el motor**. Si Valhalla está encendido, corre una evolución real con la demo (200 × 600) y guárdala como `frontend/pruebas/evolucion_real_peor_baja.json` (solo `evolucion`). Si no puedes, crea `frontend/pruebas/evolucion_sintetica_peor_baja.json` con la forma de la corrida del usuario (Mejor 0.505 a 0.527, Promedio ruidoso entre 0.48 y 0.515, Peor entre 0.002 y 0.028) y **dilo claramente** en el reporte y en el nombre de la prueba.
-2. Verifica en el navegador (modo demo para el flujo; para la forma real, una página temporal fuera del repositorio con `graficas.js`): Resultados y en vivo, partido, un solo eje y «Ver desde 0», con 50, 300 y 600 generaciones, a 1280 × 720 y 1440 × 900.
-3. **Mide y reporta** (px entre los centros de los trazos, generación 300):
+## Parte F · Comprobación
+1. Con `SIRUGA_MODO=real` y el escenario del usuario (42 puntos): capturas de las Soluciones 1, 2 y 3 en `ai/handoff/capturas/t10-*.png`, con zoom suficiente para leer los IDs y ver los colores de los puntos; una del recorrido a mitad (puntos atendidos y pendientes); una con el resalte de un camión; una con un punto fuera de la caja bloqueado.
+2. La demo sigue igual: sin avisos ni tramos nuevos y mismos resultados.
+3. `pytest` y todos los `*.test.mjs` en verde; pruebas nuevas de la caja (B), del tramo de acceso por punto (C) y del estado «atendido» (E, función pura de qué puntos ya atendidos a tiempo t).
+4. Servidores y Valhalla apagados; `git diff` vacío en motor, `datos/` y contrato.
 
-   | Dato | Hoy | Debe quedar |
-   |---|---|---|
-   | Separación Mejor–Promedio, Resultados (440 × 203) | ~4 px | **≥ 18 px** (Figma ≈ 20) |
-   | Separación Mejor–Promedio, en vivo (560 × 268) | ~5 px | **≥ 25 px** |
-   | La Peor | fuera de escala | **visible en su banda**, sin invadir el hueco |
-
-4. Con `ejemplo_resultado.json` la gráfica **debe verse como hoy**: un solo eje, tres líneas, sin corte.
-5. **Diezmado (solo medir, no cambiar):** compara los puntos que `lttb` dibuja del Promedio (`PUNTOS_MAX_GRAFICA = 150`) con las 600 generaciones reales y reporta si alguna oscilación real se pierde o se exagera. No toques `PUNTOS_MAX_GRAFICA` en esta tarea.
-
-## Parte D · Pruebas de que los datos no cambian
-1. Node: con la evolución congelada (`Object.freeze` profundo), `rangoEjeY`, el rango de la Peor, `ampliarRango` y `cargar`/`agregar` no la mutan (`JSON.stringify` idéntico antes y después) y los puntos de cada serie conservan cada valor sin redondeo.
-2. Node: el rango de la banda de abajo (casos: Peor 0.002–0.028, Peor plana, pocas generaciones) y que en vivo solo se amplía.
-3. Node: el cuadro del cursor devuelve el `peor` real aunque la serie esté en la banda de abajo.
-4. `pytest` completo igual que antes y `git diff --stat -- backend datos` vacío.
-5. Descarga el PNG partido y sin partir y revisa que se vean como la referencia.
-
-## Paso final · Comprobaciones y reporte
-- Node (todos los `*.test.mjs`) y `pytest` en verde; API y Valhalla apagados al final.
-- Capturas en `ai/handoff/capturas/t06b-*.png` (no se versionan): Resultados y en vivo, partido, un solo eje y desde 0, y el PNG descargado, junto a la referencia.
-- Commits sin coautores y sin `push`: `fix(interfaz): eje partido en dos bandas, la Peor visible en su banda`, `test(interfaz): la gráfica partida no altera los datos` y `docs(handoff): reporte tarea 06b`.
-- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tabla por parte, mediciones antes y después, diferencias con la referencia de Figma, dudas, skills usadas), cópialo a `ai/handoff/historial/reporte-06b.md` y cambia **Estado** de este archivo a «hecha». Escribe «REQUIERE REVISIÓN HUMANA» junto a la regla que decide cuándo se parte el eje y el cálculo de los rangos de las bandas.
+## Paso final · Reporte
+- Commits sin coautores y sin `push`: `feat(valhalla): cubre la zona del escenario del usuario`, `feat(api): bloquea puntos fuera del mapa de Valhalla`, `feat(interfaz): acceso a cada punto y resalte por camión`, `feat(interfaz): puntos con ID y color de su camión`, `docs(handoff): reporte tarea 10`.
+- `ai/handoff/reporte.md` (resumen de 10 líneas, tabla por parte A–F, **antes y después** de distancia/tiempo/costo y de los metros del depósito en el escenario del usuario, tiempo y tamaño de la reconstrucción de tiles, diferencias con Figma, dudas, skills), copia a `historial/reporte-10.md`, **Estado** «hecha». «REQUIERE REVISIÓN HUMANA» junto a la caja de Valhalla, los umbrales y la regla de bloqueo.

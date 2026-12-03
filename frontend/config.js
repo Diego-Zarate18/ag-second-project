@@ -67,6 +67,22 @@ export const VELOCIDADES_ANIMACION = {
   rapida: { nombre: "Rápida", segundos: 20 },
 };
 export const VELOCIDAD_ANIMACION_INICIAL = "normal";
+// Tramo de acceso (Tarea 09, TD-23): recta del marcador del depósito a la calle donde Valhalla empieza
+// la ruta. Se dibuja solo si esa calle queda a más de estos metros (por debajo no se distingue).
+export const DISTANCIA_ACCESO_MIN_M = 10;
+// Tarea 10, Parte C: en el recorrido, el camión cruza el acceso de una parada (calle ↔ marcador) en esta
+// fracción de su servicio al llegar y otra al irse. Valor de presentación: no suma minutos ni detiene el reloj.
+export const ACCESO_PARADA_ANIMACION = 0.2;
+// Tarea 10, Parte E: el ID de cada punto (P07) se ve junto al marcador desde este zoom; por debajo se
+// encima con 42 puntos repartidos entre Tuxtla y Chiapa de Corzo y se oculta (sigue en el tooltip).
+export const ZOOM_ETIQUETAS = 12;
+// Por encima de estos metros entre el depósito y su calle, Resultados avisa (no bloquea). Es la misma
+// constante que DISTANCIA_AVISO_DEPOSITO_M de backend/siruga/api/ejecuciones.py: cambia las dos.
+export const DISTANCIA_AVISO_DEPOSITO_M = 100;
+// En el recorrido animado el camión cruza el tramo de acceso con el reloj detenido (0 min): cada salida
+// o regreso con acceso toma esta fracción de la animación (0.015 × 40 s ≈ 0.6 s), y entre todos como
+// máximo `maximoTotal`. Valores de presentación, no datos.
+export const ACCESO_ANIMACION = { fraccion: 0.015, maximoTotal: 0.25 };
 // Gráfica de aptitud: como máximo se dibujan estas generaciones (reales, repartidas por igual, siempre
 // con la primera y la última; plugin «decimation» de Chart.js, algoritmo lttb). Valor de presentación:
 // con más, las curvas se amontonan en una banda gruesa (ronda 1, R11). Los datos completos no cambian.

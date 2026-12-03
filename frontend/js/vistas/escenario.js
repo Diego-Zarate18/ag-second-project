@@ -1,6 +1,7 @@
 // Vista 01 · Escenario: depósito y puntos sobre el mapa, con su basura estimada.
-import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
+import { estado, cambiarEscenario, irA, marcarHecho, on } from "../estado.js";
 import * as mapa from "../mapa.js";
+import { fueraDelMapa, mensajeFuera, mensajeFueraDelMapa } from "../territorio.js";
 import { esVacio, problemasPaso } from "../pasos.js";
 import { ayudaValor, errorValor, fmtValor } from "../valores.js";
 import { campo, esc, fmtCoord, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
@@ -14,6 +15,7 @@ const MODOS = [
 let modo = "agregar";
 let ctx;
 let ventana = null;
+let quitarOyente = null;
 
 export function montar(contexto) {
   ctx = contexto;
@@ -31,6 +33,7 @@ export function montar(contexto) {
       </div>
     </div>
     <p class="estado-deposito" id="estado-deposito"></p>
+    <div class="aviso-territorio" id="aviso-territorio" aria-live="polite"></div>
     <div class="fila">
       <div class="dato"><p class="dato__etiqueta">${icono("map-pin")}Puntos</p><p class="dato__valor" id="total-puntos"></p></div>
       <div class="dato"><p class="dato__etiqueta">${icono("weight")}Basura total</p><p class="dato__valor" id="total-basura"></p></div>
@@ -78,6 +81,7 @@ export function montar(contexto) {
   }, "escenario"));
   mapa.alEvento("clicPunto", (id) => editarPunto(id));
   document.addEventListener("siruga:editar-punto", alPedirEdicion);
+  quitarOyente = on("validacion", () => pintarAvisoTerritorio(estado.escenario)); // el bloqueo llega de la API
 
   refrescar(); // también pinta la indicación
 }
@@ -87,6 +91,7 @@ export function desmontar() {
   ctx.indicacion.hidden = true;
   for (const nombre of ["clicMapa", "moverPunto", "moverDeposito", "clicPunto"]) mapa.alEvento(nombre, null);
   document.removeEventListener("siruga:editar-punto", alPedirEdicion);
+  quitarOyente?.();
 }
 
 /** Se llama cuando el escenario cambió (aquí o al cargar un archivo). */
@@ -104,6 +109,7 @@ export function refrescar() {
   ctx.izq.querySelector("#siguiente-flota").disabled = problemas.length > 0;
   ctx.izq.querySelector("#motivo-flota").textContent = problemas.join(" · ");
   pintarIndicacion();
+  pintarAvisoTerritorio(escenario);
   const puntos = escenario.collection_points;
   ctx.izq.querySelector("#lista-puntos").innerHTML = puntos.length
     ? puntos.map((p) => `
@@ -114,6 +120,21 @@ export function refrescar() {
         <button class="boton boton--fantasma boton--icono" type="button" data-editar="${esc(p.point_id)}" aria-label="Editar ${esc(p.point_id)}">${icono("pencil")}</button>
       </div>`).join("") + (puntos.length > 7 ? `<p class="t-etiqueta lista-puntos__pie">${puntos.length} puntos · desplázate para ver el resto</p>` : "")
     : `<p class="t-etiqueta lista-puntos__pie">Aún no hay puntos. Elige «Agregar punto» y haz clic en el mapa.</p>`;
+}
+
+/**
+ * Fuera de Suchiapa: aviso, no bloquea (Tarea 09, D). Fuera del mapa de Valhalla: bloquea «Ejecutar»; lo
+ * dice la API en su validación (Tarea 10, B). Los dos marcan el punto con el mismo anillo.
+ */
+function pintarAvisoTerritorio(escenario) {
+  const fuera = mapa.fueraDeSuchiapa(escenario);
+  const texto = fuera ? mensajeFuera(fuera) : "";
+  const fueraMapa = estado.validacion.pendiente ? "" : mensajeFueraDelMapa(fueraDelMapa(estado.validacion.problemas));
+  const bloque = (titulo, mensaje) => `<div class="aviso aviso--advertencia">${icono("alert-triangle")}<div class="aviso__textos"><p class="aviso__titulo">${esc(titulo)}</p><p class="aviso__mensaje">${mensaje}</p></div></div>`;
+  ctx.izq.querySelector("#aviso-territorio").innerHTML = [
+    fueraMapa && bloque(fueraMapa, "No se puede ejecutar: muévelos dentro de la zona de trabajo (Suchiapa, Tuxtla y Chiapa de Corzo)."),
+    texto && bloque(texto, "Puedes ejecutar igual mientras estén dentro del mapa de Valhalla."),
+  ].filter(Boolean).join("");
 }
 
 function redondear(valor) {

@@ -84,6 +84,8 @@ const TITULOS = {
   punto_fuera_de_jornada: ["Un punto no alcanza a atenderse en la jornada", "clock"],
   punto_sin_conexion: ["Un punto no tiene camino por calle", "map-pin"],
 };
+// Tarea 10, B: mismo código que punto_sin_conexion (contrato cerrado), distinto motivo.
+const FUERA_DEL_MAPA = ["Fuera del mapa de Valhalla", "map-pin"];
 const NOMBRE_PASO = { escenario: "Escenario", flota: "Flota", algoritmo: "Algoritmo" };
 
 /** Destino para corregir un problema: { paso, punto, texto, icono }. Lo usa también la revisión previa. */
@@ -103,7 +105,7 @@ export function irAProblema(problema) {
 
 export function mostrarEscenarioImposible(problemas) {
   const filas = problemas.map((p, i) => {
-    const [titulo, nombreIcono] = TITULOS[p.codigo] || ["Hay un dato que corregir", "alert-triangle"];
+    const [titulo, nombreIcono] = (p.detalle?.fuera_del_mapa && FUERA_DEL_MAPA) || TITULOS[p.codigo] || ["Hay un dato que corregir", "alert-triangle"];
     const accion = accionDeProblema(p);
     return `
       <div class="problema">

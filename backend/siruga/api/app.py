@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from siruga import motor_demo, valhalla
-from siruga.api.ejecuciones import Registro
+from siruga.api.ejecuciones import Registro, problemas_previos
 from siruga.api.eventos import formato_sse
 from siruga.contrato import Escenario, RespuestaEjecucion, RespuestaValidar, Salud
 
@@ -103,15 +103,15 @@ def crear_app(modo: str | None = None) -> FastAPI:
 
     @app.post("/api/validar", response_model=RespuestaValidar)
     def validar(escenario: Escenario):
-        motor, _ = piezas()
-        problemas = motor.validar(escenario.model_dump(mode="json"))
+        motor, rutas = piezas()
+        problemas = problemas_previos(escenario.model_dump(mode="json"), motor, rutas)
         return {"ok": not problemas, "problemas": problemas}
 
     @app.post("/api/ejecuciones", status_code=202, response_model=RespuestaEjecucion)
     def crear_ejecucion(escenario: Escenario):
         motor, rutas = piezas()
         datos = escenario.model_dump(mode="json")
-        problemas = motor.validar(datos)
+        problemas = problemas_previos(datos, motor, rutas)
         if problemas:
             return JSONResponse(status_code=422, content={"problemas": problemas})
         return {"id": app.state.registro.iniciar(datos, motor, rutas).id}

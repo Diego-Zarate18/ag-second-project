@@ -12,6 +12,7 @@ Archivos de ejemplo del contrato (`ai/contrato.md` v1.2). Todos pasan los modelo
 | `ejemplo_problemas.json` | Respuesta de `POST /api/validar` con los dos problemas de la captura `07`. |
 | `ejemplo_eventos.jsonl` | Una ejecución completa de eventos SSE (§5), un evento por línea: `{"id", "event", "data"}`. |
 | `demo_suchiapa.json` | Escenario de demostración sobre calles reales: 46 puntos de 200 a 900 kg (19,600 kg en total), 5 camiones (38,000 kg). Lo genera `python scripts/generar_demo.py` con Valhalla encendido; calibrado en la Tarea 05 para que el cierre de las 14:00 importe (`scripts/medir_cierre.py`). |
+| `siruga-escenario-2026-12-03.json` | Escenario que guardó el usuario (42 puntos, 25,910 kg, 12 camiones, población 200 × 600): base de la medición de diversidad de las Tareas 07 y 08 (`docs/diversidad-de-soluciones.md`). No se edita. |
 
 `GET /api/ejemplo` («Cargar ejemplo») devuelve `demo_suchiapa.json` en modo real y
 `ejemplo_escenario.json` (34 puntos) en modo demo.

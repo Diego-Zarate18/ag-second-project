@@ -306,3 +306,21 @@ def test_estaticos_se_revalidan_en_cada_carga(cliente):
     assert primera.status_code == 200 and primera.headers["cache-control"] == "no-cache"
     segunda = cliente.get("/config.js", headers={"If-None-Match": primera.headers["etag"]})
     assert segunda.status_code == 304
+
+
+def test_modo_real_bloquea_puntos_fuera_del_mapa(modo_real, escenario):
+    # Tarea 10, Parte B: fuera de la caja de Valhalla no se calcula (validar, crear y la tubería).
+    escenario["collection_points"][0]["latitude"] = 17.5
+    pid = escenario["collection_points"][0]["point_id"]
+    cliente = TestClient(crear_app("real"))
+    validacion = cliente.post("/api/validar", json=escenario).json()
+    assert validacion["ok"] is False
+    assert [(p["codigo"], p["point_id"]) for p in validacion["problemas"]] == [("punto_sin_conexion", pid)]
+    respuesta = cliente.post("/api/ejecuciones", json=escenario)
+    assert respuesta.status_code == 422
+    assert "fuera del mapa de Valhalla" in respuesta.json()["problemas"][0]["mensaje"]
+
+
+def test_modo_demo_no_revisa_el_mapa_de_valhalla(cliente, escenario):
+    escenario["collection_points"][0]["latitude"] = 17.5  # sin Valhalla (líneas rectas) no hay mapa que cubrir
+    assert cliente.post("/api/validar", json=escenario).json()["ok"] is True

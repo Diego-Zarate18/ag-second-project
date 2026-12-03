@@ -96,6 +96,10 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .leyenda .m-deposito { width: 10px; height: 10px; border-radius: 3px; background: var(--tinta); }
 .leyenda .m-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
 .leyenda .m-ruta { width: 16px; height: 3px; border-radius: 2px; background: var(--tinta); }
+/* Tramo de acceso al depósito (Tarea 09): la misma muestra punteada fina que en el mapa. */
+.leyenda .m-acceso { width: 16px; height: 0; border-top: 2px dotted var(--secundario); }
+.leyenda span[hidden] { display: none; }
+.leyenda .m-territorio { width: 12px; height: 10px; border-radius: 3px; border: 1.5px solid var(--tenue); background: var(--tinta-06); }
 .leyenda__recorrido { gap: 10px !important; padding-left: 14px; border-left: 1px solid var(--tinta-10); }
 .leyenda .leyenda__reloj[hidden] { display: none; }
 .leyenda__reloj { min-width: 58px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -122,6 +126,39 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .marcador-nuevo { width: 22px !important; height: 22px !important; margin: -11px 0 0 -11px !important; border-radius: 50%; background: var(--lima); border: 2px solid var(--tinta); }
 .marcador-deposito { width: 50px !important; height: 50px !important; margin: -21px 0 0 -25px !important; }
 .marcador-deposito img { width: 50px; height: 50px; display: block; }
+/* Fuera del límite de Suchiapa (Tarea 09, D): anillo de aviso; no bloquea. */
+/* Fuera del mapa de Valhalla (Tarea 10, B): el mismo anillo; ese sí bloquea «Ejecutar». */
+.aviso-territorio { display: flex; flex-direction: column; gap: 8px; }
+.aviso-territorio:empty { display: none; }
+.marcador-punto.marcador--fuera, .marcador-punto.marcador--fuera-mapa { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
+.marcador-deposito.marcador--fuera img, .marcador-deposito.marcador--fuera-mapa img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
+
+/* ID de cada punto (Tarea 10, E): Geist Mono 11 px con halo claro, sin bloquear clics ni tooltips. */
+.marcador-punto__id {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  font: 500 11px/1 var(--fuente-mono); color: var(--tinta); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 2px var(--blanco), 0 0 2px var(--blanco), 0 0 3px var(--blanco), 0 0 4px var(--blanco);
+}
+.mapa--sin-etiquetas .marcador-punto__id { display: none; }
+
+/* Recorrido (Tarea 10, E): pendiente = contorno; atendido = relleno de su camión con un pulso de 200 ms
+   en un ::after (el marcador lo mueve Leaflet con transform). Sin pulso con movimiento reducido (componentes.css). */
+.marcador-punto.pendiente { background: var(--blanco); border: 2px solid var(--contorno, var(--tinta)); }
+.marcador-punto.r2 { --contorno: var(--ruta-gris); }
+.marcador-punto.r4 { --contorno: var(--grafito); }
+.marcador-punto.atendido::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--tinta); pointer-events: none;
+  opacity: 0; animation: pulso-atendido 200ms var(--curva-salida);
+}
+@keyframes pulso-atendido { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
+
+/* Resalte por camión (Tarea 10, D): lo que no es del camión resaltado queda atenuado; 150 ms de opacidad. */
+.capa-camion { --atenuado: 0.2; transition: opacity 150ms ease; }
+.capa-camion.ruta-dibujando { transition: stroke-dashoffset var(--dur-ruta) var(--curva-salida), opacity 150ms ease; }
+.mapa--resaltando .capa-camion:not(.resaltado) { opacity: var(--atenuado) !important; }
+.etiqueta-ruta:focus-visible { outline: none; }
+.etiqueta-ruta:focus-visible .chip { box-shadow: var(--anillo-foco); }
+.tarjeta-camion:focus-visible { outline: none; box-shadow: var(--anillo-foco); }
 .leaflet-marker-draggable { cursor: grab; }
 .etiqueta-ruta { width: auto !important; height: auto !important; }
 .etiqueta-ruta .chip { transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
