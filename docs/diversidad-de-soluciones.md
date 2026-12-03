@@ -103,4 +103,40 @@ Las opciones A y B cambian dos constantes del motor; la C, una. Ninguna cambia q
 
 ## 3. Ajustes y resultado
 
-*Pendiente: depende de la conclusión de la medición.*
+*Hecho en la Tarea 08 (2026-12-02). Corridas completas en `scripts/salida/medicion-08.md` (no se versiona) y en `ai/handoff/historial/reporte-08.md`.*
+
+### 3.1 Qué se cambió y por qué
+El usuario eligió la **opción A** de 2.6 el 2026-12-02: es la que da siempre tres soluciones separadas por 8 o más puntos con menos pérdida de aptitud. Se cambiaron dos cosas en `backend/siruga/genetico/parametros.py`, y nada más del motor:
+
+- **Archivo de candidatas: 30 → 300** (`TAMANO_ARCHIVO_CANDIDATAS`). Con 30 solo había retoques de la mejor (H1); con 300 ya hay candidatas que mueven 8 o más puntos.
+- **Mínimo de puntos movidos proporcional** (`min_puntos_movidos`): el **20 %** de los puntos de recolección, redondeado al entero más cercano y **nunca menos de 3** (el valor fijo anterior). Con 42 puntos da 8 (el valor medido en 2.2); con 46, 9; con 34, 7. El 20 % de un número entero nunca termina justo en .5, así que el redondeo de Python no cambia ningún caso. **REQUIERE REVISIÓN HUMANA**
+
+### 3.2 Antes y después
+*Escenario del usuario (42 puntos), semillas 1 a 5, 200 × 600, matrices de Valhalla. «Antes» es la fila archivo 30, mínimo 3 de 2.2; «después», el motor ya cambiado.*
+
+| | Soluciones (media; mín.) | Pérdida de aptitud de la 2 y la 3 (media; máx.) | Puntos movidos entre pares (media; mín.) | Tramos compartidos entre pares (media) |
+|---|---|---|---|---|
+| Antes (archivo 30, mínimo 3) | 3.0; 3 | 0.08 %; 0.13 % | 4.8; 3 | 34 de 48 (71 %) |
+| Después (archivo 300, mínimo 8) | 3.0; 3 | 0.42 %; 1.31 % | 10.1; 8 | 21 de 48 (44 %) |
+
+El «después» coincide cifra por cifra con la fila archivo 300, mínimo 8 de la Tarea 07 (aptitudes, pérdida, puntos movidos y tramos de cada semilla).
+
+Con los otros escenarios (no se midieron antes ni se calibró nada para ellos):
+
+| Escenario | Mínimo | Soluciones | Pérdida (media; máx.) | Puntos movidos (media; mín.) |
+|---|---|---|---|---|
+| `demo_suchiapa.json` (46 puntos) | 9 | 3 en las 5 semillas | 0.71 %; 1.49 % | 15.4; 9 |
+| `ejemplo_escenario.json` (34 puntos, matrices de ejemplo) | 7 | 3 en las 5 semillas | 0.56 %; 1.32 % | 10.7; 7 |
+
+### 3.3 Lo que no cambia
+- **La Solución 1:** en las 5 semillas tiene la misma aptitud, los mismos totales y el mismo reparto con archivo 30 y con archivo 300 (0.5201, 0.5201, 0.5181, 0.5178 y 0.5222, las mismas de 2.2).
+- **La búsqueda:** cruza, mutaciones, torneo, poda, siembra y evaluación son las mismas; solo cambia cuántas candidatas se guardan y cómo se eligen las tres.
+- **El tiempo:** con las mismas semillas, 43.5 s por corrida con archivo 30 y 44.7 s con 300 (+2.8 %, dentro del ruido del equipo: por semilla va de −10 % a +19 %).
+
+### 3.4 Límites conocidos
+- El 20 % se midió con 42 puntos. Con 34 y 46 puntos se reporta el resultado, pero no se calibró.
+- El escenario tiene un óptimo claro (H3): todas las semillas llegan al mismo plan. La 2 y la 3 son alternativas algo peores (hasta 1.3 % menos aptitud), no empates.
+- La población converge hacia la generación 50 (H4) y eso no se cambió: las alternativas salen del archivo, no de una búsqueda más diversa.
+
+### 3.5 Para la defensa
+Ahora las tres soluciones son distintas porque se eligen entre 300 candidatas y cada una debe cambiar de camión al menos el 20 % de los puntos: entre cualquier par se mueven en promedio 10.1 puntos (antes 4.8), y comparten el 44 % de los tramos en lugar del 71 %, con una pérdida media de aptitud de solo 0.42 %.
