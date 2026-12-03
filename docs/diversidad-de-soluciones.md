@@ -169,8 +169,8 @@ Ahora las tres soluciones son distintas porque se eligen entre 300 candidatas y 
 - Dejarlo y aceptar 1 o 2 soluciones, con el botón desactivado y su explicación (lo que hace la interfaz ahora).
 - Atacar la causa (más diversidad en la búsqueda, p. ej. más archivo o reiniciar parte de la población): toca el algoritmo y no se midió aquí.
 
-### 4.1 Decisión: mínimo del 12 %
-*El usuario eligió bajar el mínimo a 5 (con 42 puntos) el 2026-12-03.* `PROPORCION_MIN_PUNTOS_MOVIDOS` pasó de 0.20 a **0.12** (piso de 3 igual): con 42 puntos da 5; con 34, 4; con 46, 6. Es el único cambio al motor; el grafo (BC-R21) todavía dice 20 %.
+### 4.1 Prueba del mínimo del 12 % (revertida)
+*El 2026-12-03 se probó bajar el mínimo a 5 (con 42 puntos) y el usuario lo revirtió ese mismo día: con ese mínimo las tres soluciones se parecían demasiado en el mapa. Vuelve el 20 %.* Lo que sigue es la medición de esa prueba. `PROPORCION_MIN_PUNTOS_MOVIDOS` pasó de 0.20 a **0.12** (piso de 3 igual): con 42 puntos da 5; con 34, 4; con 46, 6. Fue el único cambio al motor, ya deshecho; el grafo (BC-R21) siempre dijo 20 %.
 
 Resultado con el escenario del usuario, semillas 1 a 5 (mismas matrices):
 

@@ -1,6 +1,6 @@
 # Reporte · Tarea 11 · Comparar las soluciones y calles visibles en el mapa
 
-**Actualización 2026-12-03:** el usuario eligió bajar el mínimo de puntos movidos a 5 con 42 puntos. Se cambió `PROPORCION_MIN_PUNTOS_MOVIDOS` de 0.20 a 0.12 en `backend/siruga/genetico/parametros.py` (42 → 5; 34 → 4; 46 → 6) y su prueba. Con las semillas 1 a 5 del escenario del usuario ahora salen 2, 3, 3, 3 y 3 soluciones (antes 1, 3, 1, 2, 1); pérdida de aptitud máxima 0.26 %. Detalle en `docs/diversidad-de-soluciones.md` §4.1. El grafo (BC-R21) sigue diciendo 20 %: no se editó, **REQUIERE REVISIÓN HUMANA** para actualizarlo. Las frases de abajo sobre «el algoritmo no se tocó» describen el estado antes de esta decisión.
+**Actualización 2026-12-03 (REVERTIDA el mismo día: las tres soluciones se parecían demasiado; el mínimo vuelve al 20 %, el grafo ya es correcto):** el usuario eligió bajar el mínimo de puntos movidos a 5 con 42 puntos. Se cambió `PROPORCION_MIN_PUNTOS_MOVIDOS` de 0.20 a 0.12 en `backend/siruga/genetico/parametros.py` (42 → 5; 34 → 4; 46 → 6) y su prueba. Con las semillas 1 a 5 del escenario del usuario ahora salen 2, 3, 3, 3 y 3 soluciones (antes 1, 3, 1, 2, 1); pérdida de aptitud máxima 0.26 %. Detalle en `docs/diversidad-de-soluciones.md` §4.1. El grafo (BC-R21) sigue diciendo 20 %: no se editó, **REQUIERE REVISIÓN HUMANA** para actualizarlo. Las frases de abajo sobre «el algoritmo no se tocó» describen el estado antes de esta decisión.
 
 **Estado:** hecha · 2026-12-03 · rama `development` (sin push)
 
