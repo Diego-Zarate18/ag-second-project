@@ -140,3 +140,31 @@ Con los otros escenarios (no se midieron antes ni se calibró nada para ellos):
 
 ### 3.5 Para la defensa
 Ahora las tres soluciones son distintas porque se eligen entre 300 candidatas y cada una debe cambiar de camión al menos el 20 % de los puntos: entre cualquier par se mueven en promedio 10.1 puntos (antes 4.8), y comparten el 44 % de los tramos en lugar del 71 %, con una pérdida media de aptitud de solo 0.42 %.
+
+## 4. Con la zona ampliada
+
+*Hecho en la Tarea 11 (2026-12-03) con `scripts/medir_zona.py`; no se cambió ningún valor del motor.* **REQUIERE REVISIÓN HUMANA** (causa de la solución única).
+
+**Qué se vio.** Con el escenario del usuario (`datos/siruga-escenario-2026-12-03.json`: 42 puntos, 12 camiones, 200 × 600) y las matrices de Valhalla **de la zona ampliada** (Tarea 10), el botón «Comparar las N soluciones» no aparecía porque `resultado.soluciones.length` era 1: la interfaz solo lo mostraba con 2 o más. No se había perdido el botón. (Las matrices de antes de ampliar la zona, guardadas en `scripts/salida/`, daban 3 soluciones en 4 de 4 semillas medidas, con candidatas que movían hasta 14–16 puntos; por eso la Tarea 08 no lo vio. Con las nuevas, la Solución 1 usa 11 de 12 camiones.)
+
+**Cuántas soluciones salen.** Una corrida por fila, archivo de 300 candidatas, mínimo `min_puntos_movidos` = 8 (el 20 % de 42). «Movidos» son los puntos que cada candidata cambia de camión frente a la mejor.
+
+| Semilla | Candidatas en el archivo | Movidos frente a la mejor (mediana) | Movidos (máx.) | Candidatas que mueven ≥ 8 | **Soluciones** | Con mínimo 3 / 5 / 6 | Pérdida de aptitud de la 2 y la 3 (%) |
+|---|---|---|---|---|---|---|---|
+| 1 | 300 | 3 | 6 | 0 | **1** | 3 / 2 / 2 | — |
+| 2 | 300 | 4 | 8 | 3 | **3** | 3 / 3 / 3 | 1.53; 1.85 |
+| 3 | 300 | 2 | 7 | 0 | **1** | 3 / 3 / 2 | — |
+| 4 | 300 | 3 | 8 | 1 | **2** | 3 / 3 / 3 | 0.26 |
+| 5 | 300 | 3 | 7 | 0 | **1** | 3 / 3 / 3 | — |
+| sin | 300 | 3 | 7 | 0 | **1** | 3 / 3 / 3 | — |
+| sin | 300 | 3 | 10 | 17 | **2** | 3 / 3 / 3 | 0.32 |
+| sin | 300 | 4 | 9 | 2 | **2** | 3 / 3 / 3 | 0.05 |
+| sin | 300 | 4 | 9 | 11 | **2** | 3 / 3 / 3 | 0.11 |
+| sin | 300 | 2 | 8 | 2 | **2** | 3 / 3 / 3 | 0.50 |
+
+**Causa (hipótesis confirmada en parte).** El archivo sí se llena (300 repartos factibles distintos en todas las corridas), pero con la zona ampliada son todos vecinos de la mejor: la mediana es de 2 a 4 puntos movidos y casi ninguno llega a 8. El filtro de BC-R21 los descarta por parecidos, no por infactibles. Con 11 de 12 camiones en uso y rutas más largas, casi cualquier cambio grande rompe la jornada o la capacidad, y el algoritmo converge a un solo plan (como en 2.4). En 10 corridas salió 1 solución cuatro veces, 2 cinco veces y 3 solo una vez; sin semilla ninguna dio 3.
+
+**Opciones (ninguna aplicada).** Cambian `min_puntos_movidos` (`backend/siruga/genetico/parametros.py`) y son decisión del usuario:
+- Bajar el mínimo al 12–14 % de los puntos (5 o 6 con 42): con 5 salen 3 soluciones en 9 de 10 corridas y con 3 en las 10, pero separadas por menos puntos (en 2.2 el 3 «casi no se nota» en el mapa).
+- Dejarlo y aceptar 1 o 2 soluciones, con el botón desactivado y su explicación (lo que hace la interfaz ahora).
+- Atacar la causa (más diversidad en la búsqueda, p. ej. más archivo o reiniciar parte de la población): toca el algoritmo y no se midió aquí.
