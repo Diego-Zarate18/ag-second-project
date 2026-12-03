@@ -20,7 +20,7 @@
       "valor_generado": "Valor de referencia generado para el proyecto, acordado con el profesor; se puede cambiar en la interfaz.",
       "corregido_v2_3": "Elemento modificado o agregado en la actualización 2.3 (decisiones del 26 de noviembre de 2026)."
     },
-    "graph_version": "2.4",
+    "graph_version": "2.5",
     "previous_version": "1.0 (2026-11-15): monoobjetivo, minimizar solo la distancia total, sin tráfico ni hora de salida.",
     "changelog_v2_3": [
       "La hora de salida deja de ser un gen: la calcula un decodificador que prueba todas las salidas permitidas para cada ruta. Se elimina la mutación de cambio de hora.",
@@ -37,6 +37,16 @@
       "Las tres mejores soluciones deben tener un reparto de puntos distinto entre sí, no solo otro orden de paradas ni otro camión idéntico (BC-R21, nueva). Se eligen bajando por la lista ordenada por aptitud, sin umbral de calidad; si no hay tres, se muestran las que haya.",
       "Salidas: gráficas de barras que comparan las soluciones en tiempo, costo y distancia; descarga de las gráficas como imagen; animación de los camiones al terminar el algoritmo; hora de llegada a cada punto en el resultado.",
       "La aptitud se informa con 4 decimales; la interfaz la muestra con 3."
+    ],
+    "previous_version_2_4": "2.4 (2026-11-29)",
+    "updated_date": "2026-12-02",
+    "changelog_v2_5": [
+      "Estado real del código: las deudas TD-06 a TD-22 que estaban «pendientes» quedan resueltas o implementadas (Tareas 01 a 08), salvo TD-17.",
+      "BC-R21: el mínimo de puntos movidos deja de ser 3 fijo y pasa a ser el 20 % de los puntos de recolección (redondeado, nunca menos de 3); el archivo de candidatas pasa de 30 a 300. Medido en la Tarea 07 y aplicado en la Tarea 08 (docs/diversidad-de-soluciones.md).",
+      "Demostración calibrada (TD-22): 46 puntos y 19,600 kg; el cierre de las 14:00 aprieta en las 5 semillas.",
+      "Sensibilidad (Tarea 05): torneo 2, 3 y 5 y λ = 1, 10 y 100; λ no cambia el resultado y torneo 5 es apenas mejor que 3 (diferencia menor a una desviación estándar). Se conservan torneo 3 y λ = 10.",
+      "Gráfica de aptitud: eje partido en dos bandas cuando la Peor queda lejos de Mejor y Promedio (Tareas 06 y 06b), sin cambiar datos.",
+      "Nueva deuda TD-23: el depósito fuera de calle hace que las rutas dibujadas no salgan del marcador del depósito."
     ]
   },
   "project": {
@@ -3911,14 +3921,15 @@
       "margin": "El extracto de OpenStreetMap incluye un margen alrededor del municipio, para depósitos fuera del centro y vías de acceso. El tamaño exacto del margen se define al preparar Valhalla (F4).",
       "why_small": "Un mapa pequeño hace que Valhalla cargue y responda rápido; a cambio, las rutas son cortas.",
       "demo_scenario_guidance": {
-        "status": "valor_de_ejemplo",
+        "status": "calibrado",
         "goal": "Que el cierre de la jornada apriete; si las rutas son cortas, la hora de salida deja de importar (RA-22).",
         "levers": [
           "Más puntos de recolección (del orden de 30 a 40).",
           "Más basura por punto, de modo que se necesiten varios camiones y los grandes salgan casi llenos."
         ],
         "reference_calculation": "Un camión grande lleno (12,000 kg) con 30 puntos pasa 3 min x 30 + 0.01 min/kg x 12,000 = 210 min (3.5 h) solo en servicio.",
-        "check": "Calibrar en F7 con la prueba de ruta larga: salir a las 9:00 debe incumplir el cierre en al menos una ruta."
+        "check": "Calibrar en F7 con la prueba de ruta larga: salir a las 9:00 debe incumplir el cierre en al menos una ruta.",
+        "result": "Tarea 05: 46 puntos, 19,600 kg (200 a 720 kg por punto), flota de 5 camiones (38,000 kg). Con 40 puntos el cierre no apretaba en 2 de 5 semillas; con 46 aprieta en las 5."
       }
     }
   },
@@ -4099,8 +4110,9 @@
       },
       {
         "id": "BC-R21",
-        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Se baja por la lista de soluciones factibles ordenada por aptitud y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
-        "node": "forma_canonica_solucion"
+        "statement": "Si se eligen las tres mejores soluciones, entonces cada una debe repartir los puntos entre las rutas de forma distinta a las ya elegidas: reordenar paradas, o cambiar un camión por otro equivalente, no cuenta como otra solución. Una candidata cuenta como distinta si mueve de ruta al menos el 20 % de los puntos de recolección (redondeado, nunca menos de 3) frente a cada solución ya elegida. Se baja por la lista de soluciones factibles ordenada por aptitud (archivo de las 300 mejores, una por reparto) y se toma la primera que cumpla; si no hay tres, se muestran las que haya.",
+        "node": "forma_canonica_solucion",
+        "evidence": "Tarea 07 (medición) y Tarea 08 (aplicación): con 42 puntos, 3 soluciones en 5 de 5 semillas, 10.1 puntos movidos de media, pérdida de aptitud media 0.42 % (máx. 1.31 %), Solución 1 sin cambios. Ver docs/diversidad-de-soluciones.md."
       }
     ]
   },
@@ -4177,7 +4189,7 @@
       "feasibility_rule": "Una solución válida siempre gana a una inválida; entre válidas gana la de menor F; entre inválidas, la de menor F penalizada.",
       "pruning": "Se juntan padres e hijos, se eliminan las soluciones repetidas (misma forma canónica) y se conservan las 200 mejores según la regla de factibilidad. Si después de quitar repetidas quedan menos de 200, se completan con soluciones nuevas al azar.",
       "elitism": "Queda garantizado por la poda: como se conservan las mejores de padres e hijos, la mejor solución encontrada nunca se pierde.",
-      "best_archive": "Mantener un conjunto mayor de las mejores soluciones válidas y distintas (forma canónica distinta) de toda la ejecución. Las tres mejores se eligen de ahí con BC-R21: la primera es la de mayor aptitud y cada una de las otras es la primera de la lista cuyo reparto de puntos difiere del de las ya elegidas.",
+      "best_archive": "Mantener las 300 mejores soluciones válidas de toda la ejecución, una por reparto (antes 30: solo había retoques de la mejor). Las tres mejores se eligen de ahí con BC-R21 (mínimo de puntos movidos = 20 % de los puntos, nunca menos de 3).",
       "mutation_type_selection": "Uniforme, 1/4 cada uno; si el tipo no aplica (p. ej., M1 en una ruta de un punto), se elige otro.",
       "penalty_note": "Las soluciones penalizadas dominan la curva de peor aptitud y la hacen irregular; es esperado y se documenta.",
       "canonical_form": "Dos soluciones son la misma si tienen las mismas secuencias de puntos hechas por camiones equivalentes (misma capacidad, consumo y costos), sin importar el orden de los bloques ni el identificador de los camiones. Las horas de salida se derivan de las rutas, por lo que no intervienen. Reparto: el conjunto de rutas vistas como grupos de puntos, sin orden; dos soluciones tienen el mismo reparto si sus grupos coinciden."
@@ -4200,7 +4212,11 @@
       "initial_heuristic_share": 0.2,
       "penalty_lambda": 10,
       "stop_criterion": "número fijo de generaciones (500)",
-      "note": "Valores por defecto; el usuario puede cambiarlos en la interfaz y el código no debe fijarlos."
+      "note": "Valores por defecto; el usuario puede cambiarlos en la interfaz y el código no debe fijarlos.",
+      "best_archive_size": 300,
+      "min_moved_points_share": 0.2,
+      "min_moved_points_floor": 3,
+      "sensitivity_note": "Tarea 05: torneo y λ evaluados con 5 semillas; se conservan 3 y 10 (ai/handoff/historial/sensibilidad-05.md)."
     },
     "generation_cycle": [
       "Seleccionar 200 padres por torneo de 3.",
@@ -4570,7 +4586,7 @@
     "work_split": {
       "status": "acordado",
       "date": "2026-11-29",
-      "note": "Método secuencial con ai/handoff: Tarea 01 (sistema: contrato, Valhalla, API en modo demo, 8 vistas, escenario de demostración) la hace Claude Code con ai/handoff/siguiente.md; se valida reporte.md y visualmente; luego Tarea 02 (algoritmo F1–F3 más integración y calibración TD-22) desde ai/handoff/proximas/02-algoritmo.md la hace el compañero con el prompt universal. El grafo y ai/contrato.md solo se editan desde el chat de diseño de Brian."
+      "note": "Método secuencial con ai/handoff: el chat de diseño escribe ai/handoff/siguiente.md, Claude Code la ejecuta y escribe reporte.md, el chat de diseño valida el reporte y el usuario valida visualmente. Tareas 01 a 08 hechas (sistema, algoritmo, resultados, flujo, cierre, gráfica, diversidad). El grafo y ai/contrato.md solo se editan desde el chat de diseño."
     }
   },
   "scope": {
@@ -4703,32 +4719,32 @@
       {
         "id": "TD-06",
         "topic": "Operadores genéticos que preserven todos los puntos",
-        "status": "Diseño acordado (cruza por rutas y cuatro mutaciones, con casos de borde definidos); implementación y pruebas pendientes."
+        "status": "Implementado y probado (Tarea 02; backend/tests/test_genetico.py)."
       },
       {
         "id": "TD-07",
         "topic": "Reparación o preservación de capacidades y jornada",
-        "status": "Diseño acordado (reparar capacidad, luego jornada moviendo el último punto, luego penalizar); implementación y pruebas pendientes."
+        "status": "Implementado y probado (Tarea 02)."
       },
       {
         "id": "TD-08",
         "topic": "Distinguir escenarios imposibles de fallos heurísticos",
-        "status": "Resuelto en diseño: dos mensajes distintos (escenario imposible y no se encontró solución válida); implementación pendiente."
+        "status": "Implementado: escenario imposible (problemas de validación) y sin solución válida (mejor_no_valida con violaciones) con vistas distintas."
       },
       {
         "id": "TD-09",
         "topic": "Manejo de matriz con conexiones nulas",
-        "status": "Validación obligatoria pendiente de implementación."
+        "status": "Implementado: celdas null → punto_sin_conexion; puntos sin calle o en calles aisladas (errores 154, 170, 171 de Valhalla) se señalan por su id (Tarea 05 y ajuste posterior)."
       },
       {
         "id": "TD-10",
         "topic": "Errores o indisponibilidad de servicios externos",
-        "status": "Manejo de errores pendiente de implementación."
+        "status": "Implementado: servicio_no_disponible por SSE y diálogo en la interfaz."
       },
       {
         "id": "TD-11",
         "topic": "Comprobar la optimalidad de rutas de Valhalla dentro de sus límites",
-        "status": "Pruebas de integración pendientes."
+        "status": "Pruebas de integración con Valhalla (marcador pytest valhalla); optimalidad absoluta no comprobada, se confía en Valhalla."
       },
       {
         "id": "TD-12",
@@ -4743,17 +4759,17 @@
       {
         "id": "TD-15",
         "topic": "Simulación del recorrido con cruce de franjas sin violar FIFO",
-        "status": "Diseño y pruebas pendientes."
+        "status": "Implementado y probado (backend/siruga/simulacion.py, test_simulacion.py)."
       },
       {
         "id": "TD-16",
         "topic": "Cálculo fijo de las referencias de normalización",
-        "status": "Resuelto en diseño: referencias de una solución determinista del vecino más cercano; implementación pendiente."
+        "status": "Implementado: referencias del vecino más cercano."
       },
       {
         "id": "TD-17",
         "topic": "Justificar los pesos de los objetivos",
-        "status": "Pesos iguales decididos; prueba de sensibilidad pendiente para documentar su efecto."
+        "status": "Pesos iguales decididos; la sensibilidad de los pesos sigue pendiente (la de la Tarea 05 fue de torneo y λ)."
       },
       {
         "id": "TD-18",
@@ -4763,22 +4779,27 @@
       {
         "id": "TD-19",
         "topic": "Límite de ubicaciones por matriz en la instancia de Valhalla",
-        "status": "Límite por confirmar en F4; con unos 40 puntos la matriz es de unos 41 x 41 y se puede ajustar en el Valhalla propio."
+        "status": "Resuelto: max_matrix_location_pairs = 10,000 (100 × 100) y max_locations = 100 en valhalla.json."
       },
       {
         "id": "TD-20",
         "topic": "El mapa debe dibujar el mismo camino que se evaluó",
-        "status": "Mismas opciones de Valhalla para matriz y geometría; prueba pendiente."
+        "status": "Resuelto: misma OPCIONES_COSTEO en matriz y ruta, con prueba en test_valhalla.py."
       },
       {
         "id": "TD-21",
         "topic": "Extracto de OpenStreetMap de Suchiapa con margen para Valhalla",
-        "status": "Pendiente en F4."
+        "status": "Resuelto: recorte de Suchiapa con margen (oeste −93.29, sur 16.44, este −92.99, norte 16.74), valhalla/preparar.ps1."
       },
       {
         "id": "TD-22",
         "topic": "Calibrar el escenario de demostración para que el cierre apriete",
-        "status": "Pendiente en F7."
+        "status": "Resuelto en la Tarea 05 (ver reference_values.zone.demo_scenario_guidance)."
+      },
+      {
+        "id": "TD-23",
+        "topic": "El depósito fuera de calle: las rutas dibujadas no salen del marcador",
+        "status": "Pendiente (Tarea 09). Valhalla acerca el depósito a la calle más cercana; la geometría empieza y termina ahí, no en el marcador. El tramo sin calle no entra en distancia ni tiempo."
       }
     ],
     "acceptance_tests": [
