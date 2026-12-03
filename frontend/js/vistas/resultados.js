@@ -1,6 +1,6 @@
 // Vista 05 · Resultados: hasta 3 soluciones, totales, camiones enviados y rutas por calle en el mapa.
 // Al terminar la ejecución (no al recargar) los camiones recorren sus rutas con el reloj de la jornada.
-import { VELOCIDADES_ANIMACION } from "../../config.js";
+import { DISTANCIA_AVISO_DEPOSITO_M, VELOCIDADES_ANIMACION } from "../../config.js";
 import { estado, emitir, guardarSesion } from "../estado.js";
 import { crearGraficaAptitud, enlazarBotonEje, htmlPanelGrafica } from "../graficas.js";
 import * as mapa from "../mapa.js";
@@ -187,7 +187,16 @@ function pintar({ animar }) {
   ctx.izq.querySelector("#boton-comparar")?.addEventListener("click", () => abrirComparar(elegir));
   const tramos = mapa.dibujarRutas(s, estado.escenario, { animar });
   ctx.indicacion.querySelector("#leyenda-acceso").hidden = !tramos.length;
+  // Tarea 09, Parte B: el contrato no tiene avisos; la distancia sale de la geometría (empieza en la calle
+  // que Valhalla eligió para el depósito, la misma que /locate).
+  const metros = Math.max(0, ...tramos.map((x) => x.metros));
+  if (metros > DISTANCIA_AVISO_DEPOSITO_M) {
+    ctx.izq.querySelector(".panel__encabezado").insertAdjacentHTML("afterend", `<div class="aviso aviso--advertencia">${icono("alert-triangle")}<div class="aviso__textos"><p class="aviso__mensaje">${esc(mensajeDepositoLejos(metros))}</p></div></div>`);
+  }
 }
+
+export const mensajeDepositoLejos = (metros) =>
+  `El depósito está a ${fmtNumero(metros)} m de la calle más cercana; las rutas salen desde esa calle. Muévelo a una calle si quieres más precisión.`;
 
 /** Cambia la solución mostrada (también desde «Comparar»). */
 export function elegir(indice) {

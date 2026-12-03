@@ -199,3 +199,7 @@ def matrices(deposito: dict, puntos: list[dict]) -> dict:
 
 def geometria(ubicaciones_en_orden: list[tuple[float, float]]) -> list[list[float]]:
     return _cliente().geometria(ubicaciones_en_orden)
+
+
+def localizar(ubicaciones: list[tuple[float, float]]) -> list[dict | None]:
+    return _cliente().localizar(ubicaciones)

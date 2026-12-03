@@ -70,6 +70,9 @@ export const VELOCIDAD_ANIMACION_INICIAL = "normal";
 // Tramo de acceso (Tarea 09, TD-23): recta del marcador del depósito a la calle donde Valhalla empieza
 // la ruta. Se dibuja solo si esa calle queda a más de estos metros (por debajo no se distingue).
 export const DISTANCIA_ACCESO_MIN_M = 10;
+// Por encima de estos metros entre el depósito y su calle, Resultados avisa (no bloquea). Es la misma
+// constante que DISTANCIA_AVISO_DEPOSITO_M de backend/siruga/api/ejecuciones.py: cambia las dos.
+export const DISTANCIA_AVISO_DEPOSITO_M = 100;
 // En el recorrido animado el camión cruza el tramo de acceso con el reloj detenido (0 min): cada salida
 // o regreso con acceso toma esta fracción de la animación (0.015 × 40 s ≈ 0.6 s), y entre todos como
 // máximo `maximoTotal`. Valores de presentación, no datos.

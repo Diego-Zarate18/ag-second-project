@@ -8,6 +8,7 @@ obteniendo_geometrias → terminado. El motor (real o de mentira) y el servicio 
 from __future__ import annotations
 
 import logging
+import math
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -17,6 +18,10 @@ from siruga.api.eventos import CanalEventos
 from siruga.valhalla import ServicioNoDisponible
 
 registro_log = logging.getLogger("siruga.api")
+
+# Tarea 09, Parte B (TD-23): si la calle más cercana al depósito queda a más de estos metros, se avisa
+# sin bloquear. Es la misma constante que DISTANCIA_AVISO_DEPOSITO_M de frontend/config.js.
+DISTANCIA_AVISO_DEPOSITO_M = 100
 
 
 @dataclass
@@ -77,6 +82,33 @@ def problemas_de_conexion(matrices: dict) -> list[dict]:
     return problemas
 
 
+def _metros(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Haversine en metros entre dos (lat, lon)."""
+    p1, p2 = math.radians(a[0]), math.radians(b[0])
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return 2 * 6371000.0 * math.asin(math.sqrt(h))
+
+
+def aviso_deposito(deposito: dict, rutas: Any) -> str | None:
+    """Aviso si el depósito está lejos de la calle donde Valhalla lo ubica (solo modo real: rutas con ``localizar``).
+
+    El contrato (v1.2) no tiene dónde mandar avisos: la API lo registra y la interfaz muestra el mismo
+    aviso calculado con la geometría del resultado.
+    """
+    localizar = getattr(rutas, "localizar", None)
+    if localizar is None:
+        return None
+    lugar = (deposito["latitude"], deposito["longitude"])
+    calle = localizar([lugar])[0]
+    if calle is None:  # sin calle cercana: lo informa la matriz (error 171/154)
+        return None
+    metros = round(_metros(lugar, (calle["lat"], calle["lon"])))
+    if metros <= DISTANCIA_AVISO_DEPOSITO_M:
+        return None
+    return (f"El depósito está a {metros:,} m de la calle más cercana; las rutas salen desde esa calle. "
+            "Muévelo a una calle si quieres más precisión.")
+
+
 def _coordenadas(escenario: dict, motor: Any) -> dict[str, tuple[float, float]]:
     # El motor de mentira trae coordenadas de respaldo (su resultado fijo usa los ids del ejemplo).
     coords = dict(getattr(motor, "COORDENADAS_RESPALDO", {}))
@@ -110,6 +142,9 @@ def tuberia(ejecucion: Ejecucion, motor: Any, rutas: Any) -> None:
         problemas = motor.validar(escenario)
         if problemas:
             return fallar("escenario_imposible", "El escenario no cumple las reglas.", problemas)
+        aviso = aviso_deposito(escenario["depot"], rutas)
+        if aviso:
+            registro_log.warning("Ejecución %s: %s", ejecucion.id, aviso)
 
         canal.publicar("fase", {"fase": "calculando_matriz"})
         matrices = rutas.matrices(escenario["depot"], escenario["collection_points"])

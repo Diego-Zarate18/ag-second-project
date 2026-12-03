@@ -183,6 +183,36 @@ def test_valhalla_caido_es_servicio_no_disponible():
         cliente_con(caido).geometria([(16.6, -93.1), (16.61, -93.1)])
 
 
+@pytest.mark.parametrize("calle, aviso", [
+    ((16.6244, -93.1031), None),  # sobre la calle
+    ((16.6244, -93.1031 + 0.0009), None),  # ~96 m: bajo el umbral de 100 m
+    ((16.6244 + 0.0018, -93.1031), "El depósito está a 200 m de la calle más cercana"),
+    (None, None),  # sin calle: lo informa la matriz, no el aviso
+])
+def test_aviso_de_deposito_lejos_de_la_calle(calle, aviso):
+    """Tarea 09, Parte B: aviso (no problema) con /locate simulado."""
+    from siruga.api.ejecuciones import aviso_deposito
+
+    def manejador(peticion):
+        assert peticion.url.path == "/locate"
+        assert json.loads(peticion.content)["locations"] == [{"lat": 16.6244, "lon": -93.1031}]
+        return httpx.Response(200, json=[{"edges": [{"correlated_lat": calle[0], "correlated_lon": calle[1]}]
+                                          if calle else None}])
+
+    texto = aviso_deposito(DEPOSITO, cliente_con(manejador))
+    if aviso is None:
+        assert texto is None
+    else:
+        assert texto.startswith(aviso) and "Muévelo a una calle" in texto
+
+
+def test_aviso_de_deposito_no_aplica_en_modo_demo():
+    from siruga.api.ejecuciones import aviso_deposito
+    from siruga.motor_demo import RutasDemo
+
+    assert aviso_deposito(DEPOSITO, RutasDemo()) is None
+
+
 # -- integración (requieren Valhalla) --------------------------------------------
 def _valhalla_vivo():
     return ClienteValhalla(timeout=2).estado()
