@@ -34,4 +34,5 @@ ai/
 - **Tarea 08** Opción A de la Tarea 07: archivo de 300 y mínimo de puntos movidos del 20 %; «después» en `docs/diversidad-de-soluciones.md`.
 - **Tarea 09** Las rutas salen y regresan al marcador del depósito (tramo de acceso y aviso si está lejos de la calle; TD-23). Hecha.
 - **Tarea 10** Cobertura del mapa de Valhalla, bloqueo de puntos fuera, acceso por punto, resalte por camión y puntos con ID y color. Hecha.
-- **Tarea 11** Botón de comparar con una sola solución y calles de Suchiapa con la distancia a la calle al colocar puntos.
+- **Tarea 11** Botón de comparar con una sola solución y calles de Suchiapa con la distancia a la calle al colocar puntos. Hecha.
+- **Tarea 12** Medir por qué con más puntos las soluciones se parecen más (solo medición y documento).
