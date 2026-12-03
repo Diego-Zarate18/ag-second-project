@@ -45,6 +45,15 @@ docker compose -f valhalla\docker-compose.yml down      # apagar
 Para reconstruir todo, por ejemplo con otra caja o un extracto nuevo:
 `valhalla\preparar.ps1 -Reconstruir`.
 
+## Contorno de Suchiapa (mapa)
+`frontend/datos/suchiapa.geojson` es el límite municipal de OpenStreetMap (relación
+`boundary=administrative`, `name=Suchiapa`, `admin_level=6`), simplificado a unos 20 m. Para
+regenerarlo (osmium en Docker, como el recorte):
+```powershell
+powershell -ExecutionPolicy Bypass -File valhalla\contorno.ps1
+```
+No está verificado contra el límite oficial del INEGI.
+
 ## Qué no se versiona
 `valhalla/fuente/`, `valhalla/custom_files/` (tiles, `valhalla.json`, recorte) y cualquier
 `*.osm.pbf`: están en `.gitignore`.

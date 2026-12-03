@@ -3,7 +3,12 @@ import { ACCESO_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M } from "../config.js";
 import {
   accesoDeRuta, fraccionRecorrido, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos, servicioMin, tramosAcceso,
 } from "./animacion.js";
+import { fueraDe } from "./territorio.js";
 import { esc, fmtKg, fmtNumero, icono, prefiereSinMovimiento } from "./util.js";
+
+// Límite municipal de Suchiapa (OSM, Tarea 09 D). Si no carga, el mapa sigue igual, sin contorno ni avisos.
+const limite = await fetch("datos/suchiapa.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const territorio = limite?.features?.[0]?.geometry?.coordinates ?? null; // MultiPolygon [lng, lat]
 
 let mapa;
 let capaPuntos;
@@ -34,6 +39,7 @@ export function iniciar(elemento) {
     attribution: CONFIG.mapa.atribucion,
   }).addTo(mapa);
   mapa.attributionControl.setPosition("bottomleft").setPrefix(false);
+  dibujarTerritorio();
   capaRutas = L.layerGroup().addTo(mapa);
   capaPuntos = L.layerGroup().addTo(mapa);
   mapa.on("click", (e) => manejadores.clicMapa?.(e.latlng));
@@ -41,6 +47,30 @@ export function iniciar(elemento) {
   document.getElementById("zoom-menos").addEventListener("click", () => mapa.zoomOut());
   return mapa;
 }
+
+/**
+ * Contorno fino del municipio y máscara gris suave fuera de él, en su propio panel debajo de rutas y
+ * puntos, sin interacción (no tapa clics ni tooltips) y sin animación.
+ */
+function dibujarTerritorio() {
+  if (!territorio) return;
+  mapa.createPane("territorio").style.zIndex = 350; // debajo de overlayPane (400), donde van las rutas
+  const renderer = L.svg({ pane: "territorio" });
+  const aLatLng = (anillo) => anillo.map(([lng, lat]) => [lat, lng]);
+  const mundo = [[-90, -360], [-90, 360], [90, 360], [90, -360]];
+  L.polygon([mundo, ...territorio.map((poligono) => aLatLng(poligono[0]))], {
+    renderer, interactive: false, stroke: false, fillColor: "#0f0f0f", fillOpacity: 0.06, // --tinta-06
+  }).addTo(mapa);
+  L.polygon(territorio.map((poligono) => poligono.map(aLatLng)), {
+    renderer, interactive: false, fill: false, color: "#808080", weight: 1.5, opacity: 1, // --tenue
+    attribution: "© OpenStreetMap",
+  }).addTo(mapa);
+}
+
+export const hayTerritorio = Boolean(territorio);
+
+/** Lo que queda fuera de Suchiapa ({deposito, puntos}), o null si no hay límite cargado. */
+export const fueraDeSuchiapa = (escenario) => (territorio ? fueraDe(escenario, territorio) : null);
 
 /** clicMapa(latlng), moverPunto(id, latlng), moverDeposito(latlng), clicPunto(id) */
 export function alEvento(nombre, fn) {
@@ -52,11 +82,13 @@ export function aPantalla(latlng) {
 }
 
 export function dibujarEscenario(escenario, { editable = false } = {}) {
+  const fuera = fueraDeSuchiapa(escenario);
+  const claseFuera = (si) => (si ? " marcador--fuera" : "");
   capaPuntos.clearLayers();
   marcadores.clear();
   marcadorDeposito = null;
   if (escenario.depot) {
-    const icono = L.divIcon({ className: "marcador-deposito", html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
+    const icono = L.divIcon({ className: `marcador-deposito${claseFuera(fuera?.deposito)}`, html: '<img src="img/deposito.svg" alt="">', iconSize: [50, 50] });
     marcadorDeposito = L.marker([escenario.depot.latitude, escenario.depot.longitude], {
       icon: icono, draggable: editable, keyboard: false, title: "Depósito", zIndexOffset: 1000,
     }).addTo(capaPuntos);
@@ -64,7 +96,7 @@ export function dibujarEscenario(escenario, { editable = false } = {}) {
   }
   for (const punto of escenario.collection_points) {
     const marcador = L.marker([punto.latitude, punto.longitude], {
-      icon: L.divIcon({ className: "marcador-punto", iconSize: [12, 12] }),
+      icon: L.divIcon({ className: `marcador-punto${claseFuera(fuera?.puntos.includes(punto.point_id))}`, iconSize: [12, 12] }),
       draggable: editable,
       keyboard: false,
       title: `${punto.point_id} · ${fmtKg(punto.waste_demand_kg)}`,

@@ -16,7 +16,7 @@ let grafica = null;
 export function montar(contexto) {
   ctx = contexto;
   ctx.indicacion.className = "leyenda vidrio capa-flotante";
-  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span><span id="leyenda-acceso" hidden><i class="m-acceso"></i>Acceso al depósito</span>
+  ctx.indicacion.innerHTML = `<span><i class="m-deposito"></i>Depósito</span><span><i class="m-punto"></i>Punto (${estado.escenario.collection_points.length})</span><span><i class="m-ruta"></i>Ruta</span><span id="leyenda-acceso" hidden><i class="m-acceso"></i>Acceso al depósito</span>${mapa.hayTerritorio ? '<span><i class="m-territorio"></i>Suchiapa</span>' : ""}
     ${prefiereSinMovimiento() ? "" : `<span class="leyenda__recorrido">
       <span class="leyenda__reloj mono" id="reloj-recorrido" hidden aria-hidden="true">${icono("clock")}<span></span></span>
       <button class="boton boton--secundario boton--chico boton--icono-chico" type="button" id="boton-pausa" aria-label="Pausar recorrido" title="Pausar recorrido" disabled>${icono("pause")}</button>

@@ -1,6 +1,7 @@
 // Vista 01 · Escenario: depósito y puntos sobre el mapa, con su basura estimada.
 import { estado, cambiarEscenario, irA, marcarHecho } from "../estado.js";
 import * as mapa from "../mapa.js";
+import { mensajeFuera } from "../territorio.js";
 import { esVacio, problemasPaso } from "../pasos.js";
 import { ayudaValor, errorValor, fmtValor } from "../valores.js";
 import { campo, esc, fmtCoord, fmtKg, fmtNumero, icono, leerNumero, marcarError, siguienteId } from "../util.js";
@@ -31,6 +32,7 @@ export function montar(contexto) {
       </div>
     </div>
     <p class="estado-deposito" id="estado-deposito"></p>
+    <div class="aviso-territorio" id="aviso-territorio" aria-live="polite"></div>
     <div class="fila">
       <div class="dato"><p class="dato__etiqueta">${icono("map-pin")}Puntos</p><p class="dato__valor" id="total-puntos"></p></div>
       <div class="dato"><p class="dato__etiqueta">${icono("weight")}Basura total</p><p class="dato__valor" id="total-basura"></p></div>
@@ -104,6 +106,7 @@ export function refrescar() {
   ctx.izq.querySelector("#siguiente-flota").disabled = problemas.length > 0;
   ctx.izq.querySelector("#motivo-flota").textContent = problemas.join(" · ");
   pintarIndicacion();
+  pintarAvisoTerritorio(escenario);
   const puntos = escenario.collection_points;
   ctx.izq.querySelector("#lista-puntos").innerHTML = puntos.length
     ? puntos.map((p) => `
@@ -114,6 +117,15 @@ export function refrescar() {
         <button class="boton boton--fantasma boton--icono" type="button" data-editar="${esc(p.point_id)}" aria-label="Editar ${esc(p.point_id)}">${icono("pencil")}</button>
       </div>`).join("") + (puntos.length > 7 ? `<p class="t-etiqueta lista-puntos__pie">${puntos.length} puntos · desplázate para ver el resto</p>` : "")
     : `<p class="t-etiqueta lista-puntos__pie">Aún no hay puntos. Elige «Agregar punto» y haz clic en el mapa.</p>`;
+}
+
+/** Aviso (no bloquea) si el depósito o algún punto cae fuera del límite de Suchiapa (Tarea 09, D). */
+function pintarAvisoTerritorio(escenario) {
+  const fuera = mapa.fueraDeSuchiapa(escenario);
+  const texto = fuera ? mensajeFuera(fuera) : "";
+  ctx.izq.querySelector("#aviso-territorio").innerHTML = texto
+    ? `<div class="aviso aviso--advertencia">${icono("alert-triangle")}<div class="aviso__textos"><p class="aviso__titulo">${esc(texto)}</p><p class="aviso__mensaje">Puedes ejecutar igual: las rutas se calculan hasta unos 4 km fuera del municipio.</p></div></div>`
+    : "";
 }
 
 function redondear(valor) {
