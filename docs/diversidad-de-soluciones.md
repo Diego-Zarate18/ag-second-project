@@ -134,6 +134,8 @@ Con los otros escenarios (no se midieron antes ni se calibró nada para ellos):
 - **El tiempo:** con las mismas semillas, 43.5 s por corrida con archivo 30 y 44.7 s con 300 (+2.8 %, dentro del ruido del equipo: por semilla va de −10 % a +19 %).
 
 ### 3.4 Límites conocidos
+*Nota (Tarea 13): el archivo de candidatas pasó de 300 a 1000; ver 5.6.*
+
 - El 20 % se midió con 42 puntos. Con 34 y 46 puntos se reporta el resultado, pero no se calibró.
 - El escenario tiene un óptimo claro (H3): todas las semillas llegan al mismo plan. La 2 y la 3 son alternativas algo peores (hasta 1.3 % menos aptitud), no empates.
 - La población converge hacia la generación 50 (H4) y eso no se cambió: las alternativas salen del archivo, no de una búsqueda más diversa.
@@ -283,5 +285,21 @@ Sin medir (no se probaron aquí): **penalizar repartos repetidos en la població
 - 10 semillas por tamaño; las diferencias de una décima en las medias no son firmes.
 - Los tamaños 55 y 69 usan puntos generados (5.1 y H4); no se separó ese efecto del tamaño.
 - Los tiempos salen de 8 a 14 procesos en paralelo; el orden de magnitud sirve, el segundo no.
-- No se midió la memoria del archivo de 1000.
+- La memoria se midió con una sola corrida (69 puntos, semilla 1), ver 5.6.
 - No se midió el aspecto en el mapa de las alternativas: eso lo decide el usuario mirándolas.
+
+### 5.6 Aplicado (Tarea 13)
+`TAMANO_ARCHIVO_CANDIDATAS` pasó de 300 a 1000 en `backend/siruga/genetico/parametros.py`; es el único cambio al motor (el 20 %, el piso de 3 y el resto igual). Semillas 1 a 10, matrices reales de Valhalla, una corrida a la vez (`scripts/medir_tamano.py`). Antes = archivo de 300 de la Tarea 12.
+
+| Escenario | Soluciones (media) antes → después | Pérdida % de la 2 y la 3 (media; máx.) antes → después | Movidos entre pares (media; mín.) después | Solución 1 igual |
+|---|---|---|---|---|
+| 42 puntos, matrices nuevas | 1.6 → **3.0** (10/10 con 3) | 0.70; 1.85 → 0.60; 1.85 | 8.4; 8 | 10 de 10 |
+| 49 puntos | 2.6 → **3.0** (10/10 con 3) | 0.80; 2.62 → 0.79; 2.62 | 11.1; 10 | 10 de 10 |
+| 69 puntos | 1.0 → **2.3** (0/2/3/5 corridas con 0/1/2/3 de más) | sin alternativas → 0.93; 1.61 | 16.3; 14 | 10 de 10 |
+
+Las cifras de la Tarea 12 se repiten (69: 1.0 → 2.3; 42 nuevas: 1.6 → 3.0; Solución 1 sin cambio).
+
+- **Tiempo del motor, 69 puntos, semillas 1 a 5, una corrida a la vez:** 32.9 s con 300 y 34.8 s con 1000 (+6 %, dentro del ruido: por semilla va de 30.1 a 47.2 s).
+- **Memoria, 69 puntos, semilla 1 (una corrida):** pico del proceso 56 MB con 300 y 70 MB con 1000 (+14 MB; el proceso ya usaba 25 MB antes del motor).
+- **Pruebas:** `pytest` 172 en verde con Valhalla encendido; ninguna prueba dependía de 300.
+- **No cambia:** con 69 puntos 2 de 10 corridas siguen con 1 sola solución; para llegar a 3 en todas haría falta bajar el mínimo (ver 5.4).
