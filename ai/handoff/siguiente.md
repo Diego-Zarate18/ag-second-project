@@ -1,64 +1,46 @@
-# Tarea 10 · Cobertura del mapa y puntos identificables
+# Tarea 11 · Comparar las soluciones y calles visibles en el mapa
 
 **Estado:** lista
-**Escrita:** 2026-12-02 · sesión de diseño
+**Escrita:** 2026-12-03 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
-**Grafo:** 2.5 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**; si una parte lo necesita, no lo cambies: anótalo en «Dudas»)
-**Skills:** `/ponytail` (nivel full). Interfaz: las de CLAUDE.md (regla 8) que existan en la sesión, en especial `/animate` y `/improve-animations` para la Parte E; las que no existan, hazlas a mano y dilo.
-**Dispositivo:** necesita Valhalla para comprobar (Windows con Docker Desktop). Reconstruir los tiles puede tardar: mide cuánto y repórtalo.
+**Grafo:** 2.5 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**; si una parte lo necesita, anótalo en «Dudas»)
+**Skills:** `/ponytail` (nivel full). Interfaz: las de CLAUDE.md (regla 8) que existan en la sesión; las que no existan, hazlas a mano y dilo.
+**Dispositivo:** necesita Valhalla encendido (Windows con Docker Desktop). **No reconstruyas tiles.**
 
-**No cambia el algoritmo, el contrato ni la forma de calcular.** Cambia qué mapa usa Valhalla (A), qué puntos se aceptan (B) y cómo se ven los puntos y los camiones (C, D, E).
-
-## El problema (medido por el chat de diseño)
-- En `datos/siruga-escenario-2026-12-03.json` **18 de 42 puntos** caen fuera del recorte de Valhalla (oeste −93.29, sur 16.44, este −92.99, norte 16.74; municipio + ~4 km). Los más lejanos: P34 (15.0 km fuera), P22 (14.3), P09 (10.9), P16 (10.3), P23 (9.9). Medido en línea recta, no con Valhalla.
-- Valhalla no falla: manda cada punto a la calle más cercana **dentro del recorte**. Entonces distancia, tiempo y costo se calculan hasta esa calle y no hasta el punto real: **los totales salen más bajos de lo que serían**.
-- Al depósito le pasa igual: está a ~0.5 km del borde oeste del recorte y Valhalla lo manda a una calle a 7.4 km (reporte 09). Probablemente las calles cercanas quedaron cortadas.
-- En el mapa solo se colorea el tramo de la ruta: los puntos no se ven de qué camión son, no tienen ID visible y la animación se detiene en ellos sin señal clara. Los 5 estilos de ruta se repiten con 9 o más camiones.
+**No cambia el algoritmo, el contrato ni los resultados.** Dos partes independientes: A arregla una inconsistencia y B agrega una ayuda visual para colocar puntos.
 
 ## Lectura obligatoria
-`CLAUDE.md`, `ai/prompt-universal.md`, `ai/README.md`, `SIRUGA_grafo_conocimiento.json` (TD-23, BC-R15, zona y `visual_direction`), `ai/contrato.md`, `valhalla/README.md`, `valhalla/preparar.ps1`, `valhalla/contorno.ps1`, `docs/` sobre el mapa, `ai/handoff/historial/reporte-09.md` y Figma `5:450` (Resultados) con `/figma-design-to-code`. Lee Figma directamente, no solo imágenes.
+`CLAUDE.md`, `ai/prompt-universal.md`, `ai/README.md`, `SIRUGA_grafo_conocimiento.json` (BC-R21, BC-R15, zona), `ai/contrato.md`, `docs/diversidad-de-soluciones.md`, `valhalla/README.md`, `valhalla/contorno.ps1`, `ai/handoff/historial/reporte-10.md` y Figma `5:450` (Resultados) y `26:98` (Escenario) con `/figma-design-to-code`. Lee Figma directamente, no solo imágenes.
 
-## Reglas
-1. Ningún resultado del motor cambia para un escenario que ya estaba dentro de la zona (diff vacío en `backend/siruga/genetico`, `datos/` y contrato). El **escenario del usuario sí cambiará** sus distancias y costos en la Parte A: es lo esperado y se reporta antes/después.
-2. Colores: solo tokens existentes; si falta uno, dilo en «Dudas».
-3. Valores con nombre en `config.js` / constantes de Python; sin números mágicos.
-4. Servidores y Valhalla apagados al terminar.
+## Parte A · Falta el botón «Comparar las N soluciones»
+**Lo que observó el usuario:** con su escenario ya no aparece el botón de abajo del panel de Resultados, el que abría la vista con las gráficas de las 3 mejores soluciones (costo, tiempo, camiones…). Su captura muestra el panel hasta «No enviados: V6 · V13 · V17 · V19» y nada debajo.
 
-## Parte A · Que Valhalla cubra la zona de trabajo
-1. Calcula el rectángulo que contiene **todos los puntos y el depósito** de `datos/siruga-escenario-2026-12-03.json` más un margen de 3 km, y únelo con el recorte actual. La zona de trabajo es **Suchiapa con margen y el área de ese escenario** (hasta Tuxtla y Chiapa de Corzo); no abarques más.
-2. `preparar.ps1` debe aceptar la caja con `-Caja`; su valor por defecto pasa a la nueva (sigue como parámetro). Reconstruye los tiles (`-Reconstruir`) y **mide el tiempo y el tamaño** en disco. Si la reconstrucción pasa de 30 min o el límite de matriz (`max_matrix_location_pairs`) no alcanza para 100×100, dilo y no lo subas sin anotarlo.
-3. Actualiza `valhalla/README.md` con la caja nueva y cómo repetirla.
-4. Con el escenario del usuario: corre la Solución 1 y reporta **antes y después** distancia total, tiempo y costo, y los metros del depósito a su calle (`localizar` y desde la geometría). Debe bajar de 7,442 m, o explica por qué no.
+**Lo que ya revisó el chat de diseño (comprobado en el código):** `resultados.js` muestra el botón **solo si `soluciones.length > 1`**, y el `git diff` de la Tarea 10 no tocó ni esa condición ni `.panel__pie`. Es decir, no se perdió el botón: lo más probable es que esta corrida **terminó con 1 sola solución**. El reporte 10 dice que con la semilla 1 «solo quedó 1 solución factible después de A; sin semilla salieron 3». **Es una inferencia; no se reprodujo.**
 
-## Parte B · Bloquear lo que Valhalla no cubre
-1. La API conoce la caja de Valhalla (una sola constante o leída de la configuración que ya use `valhalla/`; no la dupliques en tres lugares). Antes de calcular la matriz, en `validar`/tubería: si el depósito o algún punto cae **fuera de la caja**, devuelve el problema con la forma que ya usan los demás (id del punto y «fuera del mapa de Valhalla») y no ejecutes. Reutiliza lo de la Tarea 05 Parte D (puntos no ubicables).
-2. Estar fuera de **Suchiapa** sigue siendo solo aviso (Parte D de la Tarea 09). Distingue en el texto: «fuera de Suchiapa (aviso)» y «fuera del mapa de Valhalla (no se puede calcular)».
-3. La interfaz bloquea «Ejecutar» y marca esos puntos con el mismo anillo, con el mensaje del problema. Pruebas de `pytest` (sobre la caja, en el borde, fuera) y de Node.
+1. **Reproduce con el escenario del usuario** (`datos/siruga-escenario-2026-12-03.json`), modo real, en el navegador, **sin semilla**, 5 corridas, y también con las semillas 1 a 5 por la API: cuántas soluciones devuelve cada una (`resultado.soluciones.length`), y si la interfaz muestra o no el botón. Confirma o descarta la inferencia.
+2. **Si es solo 1 solución,** averigua por qué, sin cambiar el algoritmo: cuántas soluciones factibles distintas llegan a existir por corrida y cuántas descarta el filtro de diversidad (`min_puntos_movidos`, BC-R21). Hipótesis a comprobar: con 82 h y 11 de 12 camiones muchas combinaciones dejan de ser factibles y el archivo de candidatas se queda con 1. Reporta los números en una tabla corta, como en `docs/diversidad-de-soluciones.md` (agrega la sección 4 «Con la zona ampliada»). **Si la causa pide cambiar el algoritmo o el umbral, no lo cambies: propón la opción y déjala en «Dudas».**
+3. **Arregla la interfaz** (esto sí): el botón se ve **siempre** que haya resultado, para que el usuario no crea que se perdió. Con 2 o 3 soluciones, funciona como hoy. Con 1, está desactivado (`disabled`, con `aria-disabled`) y debajo dice, con la clase de texto auxiliar que ya exista: «Solo se encontró 1 solución. Ejecuta de nuevo para obtener más.» Sin color nuevo. Prueba de Node de la función pura que decide el estado del botón (0, 1, 2, 3 soluciones).
+4. Comprueba también el caso inverso: con 3 soluciones el botón sigue abriendo la vista Comparar y vuelve sin perder la selección.
 
-## Parte C · Tramo de acceso en cada punto
-1. Misma lógica y mismo estilo que el tramo del depósito (Tarea 09): si la ruta pasa a más de `DISTANCIA_ACCESO_MIN_M` del marcador de una parada, dibuja un tramo punteado recto entre el marcador y el punto de la geometría más cercano. Función pura en `animacion.js` o donde ya estén `accesoDeRuta`/`tramosAcceso`, reutilizando lo que haya; no cambies el contrato ni la geometría.
-2. Tooltip: «Acceso sin calle: X m» (no entra en distancia ni tiempo). En la animación, el camión cruza el tramo igual que en el depósito.
-3. Cuenta en el reporte cuántas paradas del escenario del usuario tienen tramo, antes y después de la Parte A.
+## Parte B · Calles de Suchiapa en el mapa
+**Pedido por el usuario:** *«que en Suchiapa pudieran pintarse o resaltarse las calles, para no estar adivinando y colocando puntos al azar… esto mismo aplicaría para los puntos.»* Hoy solo hay un aviso de «a X m de la calle» **después** de ejecutar.
 
-## Parte D · Cada punto, de qué camión es
-1. Al cambiar de solución o camión en la lista, **resalta ese camión** (su ruta y sus puntos al 100 %; lo demás, atenuado) al pasar el ratón o con el foco del teclado sobre su tarjeta o su etiqueta «V#». Sin animación larga: transición de opacidad de 150 ms; con `prefers-reduced-motion`, sin transición.
-2. Con 9 camiones o más, los 5 estilos se repiten. Define un criterio para distinguirlos que no use color nuevo: por ejemplo, la etiqueta «V#» siempre visible y el resalte de arriba. Si propones otra cosa (una variante de trazo), justifícala en «Dudas»; no inventes colores.
+**Idea (el chat de diseño no la ha medido; mide antes de decidir):** extraer las calles **por las que Valhalla puede ir en auto** del mismo `valhalla/fuente/mexico-latest.osm.pbf` y mostrarlas como capa, y calcular en el navegador, sin pedir nada a Valhalla, a cuántos metros queda de la calle más cercana un punto al colocarlo o moverlo.
 
-## Parte E · Puntos coloreados e identificados en todo el proceso
-Pedido por el usuario: *«que en las rutas se coloreen todos los puntos… y que se muestren con su ID para identificarlos desde la carga de puntos hasta el trazado final».*
-1. **ID visible en todos los puntos**, todo el tiempo: al colocarlos, al cargar un escenario, en el mapa con resultados y durante la animación. Etiqueta pequeña (`P07`) junto al marcador, Geist Mono de 10–11 px, con halo claro para leerse sobre el mapa y las rutas. Debe poder leerse con 42 puntos; si a un zoom bajo se solapan, oculta las etiquetas por debajo de `ZOOM_ETIQUETAS` (constante en `config.js`) y dilo. No bloquea clics ni tooltips.
-2. **Antes de ejecutar:** marcador neutro (como hoy) más su ID. El punto fuera de Suchiapa o de Valhalla conserva su anillo de aviso.
-3. **Con resultados:** cada punto lleva el **relleno y el borde del estilo de su camión** (los mismos que la ruta), no solo el tramo de la ruta. La clase `r0…r4` que ya existe en `mapa.js` es el punto de partida. Un punto sin atender, si lo hubiera (no debería), se ve neutro con un aviso y se reporta.
-4. **En la animación:** cuando el camión llega a una parada, ese punto pasa de «pendiente» (contorno) a «atendido» (relleno del color del camión). Pulso corto de 200 ms con `ease-out` sobre `transform`/`opacity`; con `prefers-reduced-motion`, cambio sin pulso. Al «Repetir recorrido» vuelven a pendiente. Debe verse con exactitud en qué punto se detiene el camión (`/animate`: propósito = estado y continuidad espacial).
-5. El tooltip del punto ya dice «V# · parada k de n»; agrega la hora de llegada que ya exista en los datos, sin cálculos nuevos.
-6. Revisa los marcadores de las otras vistas (Escenario, Comparar) para que el ID y el color sean consistentes.
+1. **Extracción.** `valhalla/calles.ps1` (como `contorno.ps1`): `osmium tags-filter` con `w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,service` y sus `_link`, recortado a la caja del **municipio de Suchiapa + 2 km** (no toda la caja de Valhalla, que incluye Tuxtla y pesaría mucho), y `osmium export` a GeoJSON. Un script de `scripts/` (biblioteca estándar, como `contorno_suchiapa.py`) simplifica con Douglas-Peucker de ~5 m y reduce decimales a 5. Salida: `frontend/datos/calles_suchiapa.geojson`.
+2. **Tamaño.** **Mide** líneas, vértices y KB. Tope de 1.5 MB. Si lo pasa, sube la tolerancia o quita `service`; dilo. Si aun así no cabe, propón la alternativa en «Dudas» (por ejemplo, partir en teselas por zoom) y no la hagas.
+3. **Dibujo.** Capa de líneas finas (1.5 px) con un color de token existente, **debajo de rutas y puntos y encima de la máscara**, sin interacción, con renderizador canvas si pesa menos. Aparece a partir de `ZOOM_CALLES` (en `config.js`, empieza en 14) y no tapa clics ni tooltips. Un conmutador «Calles» en la leyenda (activado por defecto) con la misma muestra de las demás entradas; solo se muestra en la vista Escenario y al colocar puntos, y se puede ocultar en Resultados si estorba a las rutas (decide y justifica). Atribución «© OpenStreetMap» ya existe.
+4. **Distancia a la calle, sin servidor.** Función pura en un archivo nuevo (por ejemplo `calles.js`): distancia en metros de un punto al segmento más cercano de la red (proyección plana local, suficiente a esta escala); índice espacial simple (cuadrícula) para no recorrer todos los segmentos cada vez.
+5. **Al colocar y mover puntos o el depósito:** el cursor muestra en vivo «a 35 m de la calle» (tooltip del marcador temporal). Si pasa de `DISTANCIA_AVISO_PUNTO_M` (constante, 100 m como la del depósito), el marcador del punto lleva el anillo de aviso ya existente y el panel Escenario lista «P07 está a 180 m de la calle». **Aviso, no bloquea.** Al cargar un escenario también se revisan todos los puntos y el depósito.
+6. **Ajustar a la calle (opcional, es decisión del usuario):** un botón «Ajustar a la calle» que mueve el punto al punto de la red más cercano **solo si el usuario lo pulsa**. No ajustes automáticamente: cambiaría las coordenadas que el usuario eligió. Si no cabe en la tarea sin crecerla, déjalo en «Dudas».
+7. **Pruebas de Node:** distancia a segmento (sobre el segmento, extremo, lejos, red vacía), el índice contra una búsqueda exhaustiva en 200 puntos al azar, el mensaje y el umbral.
+8. **No es la misma red que Valhalla.** Valhalla decide con su propia lista de calles y sentido; el aviso es una **estimación**. Compárala: para los 42 puntos del escenario del usuario y la demo, tabla con la distancia que calcula esta función y la que da `localizar` (la API), y la diferencia máxima. Reporta cuántos puntos quedarían en distinto lado del umbral de 100 m.
 
-## Parte F · Comprobación
-1. Con `SIRUGA_MODO=real` y el escenario del usuario (42 puntos): capturas de las Soluciones 1, 2 y 3 en `ai/handoff/capturas/t10-*.png`, con zoom suficiente para leer los IDs y ver los colores de los puntos; una del recorrido a mitad (puntos atendidos y pendientes); una con el resalte de un camión; una con un punto fuera de la caja bloqueado.
-2. La demo sigue igual: sin avisos ni tramos nuevos y mismos resultados.
-3. `pytest` y todos los `*.test.mjs` en verde; pruebas nuevas de la caja (B), del tramo de acceso por punto (C) y del estado «atendido» (E, función pura de qué puntos ya atendidos a tiempo t).
-4. Servidores y Valhalla apagados; `git diff` vacío en motor, `datos/` y contrato.
+## Parte C · Comprobación
+1. Capturas en `ai/handoff/capturas/t11-*.png`: botón desactivado con 1 solución y activo con 2 o 3; Escenario con calles y un punto colocándose con su distancia; un punto lejos de la calle con el aviso; Resultados con las calles encendidas y apagadas. Las capturas de calles con zoom suficiente para verlas.
+2. La demo sigue igual (mismos resultados y sus soluciones) y sin avisos nuevos si sus puntos están sobre las calles.
+3. `pytest` y todos los `*.test.mjs` en verde; servidores y Valhalla apagados; `git diff` vacío en `backend/siruga/genetico`, `datos/` y contrato.
 
 ## Paso final · Reporte
-- Commits sin coautores y sin `push`: `feat(valhalla): cubre la zona del escenario del usuario`, `feat(api): bloquea puntos fuera del mapa de Valhalla`, `feat(interfaz): acceso a cada punto y resalte por camión`, `feat(interfaz): puntos con ID y color de su camión`, `docs(handoff): reporte tarea 10`.
-- `ai/handoff/reporte.md` (resumen de 10 líneas, tabla por parte A–F, **antes y después** de distancia/tiempo/costo y de los metros del depósito en el escenario del usuario, tiempo y tamaño de la reconstrucción de tiles, diferencias con Figma, dudas, skills), copia a `historial/reporte-10.md`, **Estado** «hecha». «REQUIERE REVISIÓN HUMANA» junto a la caja de Valhalla, los umbrales y la regla de bloqueo.
+- Commits sin coautores y sin `push`: `fix(interfaz): el botón de comparar se ve siempre y explica cuando hay una sola solución`, `docs: soluciones con la zona ampliada`, `feat(interfaz): calles de Suchiapa y distancia a la calle al colocar puntos`, `docs(handoff): reporte tarea 11`.
+- `ai/handoff/reporte.md` (resumen de 10 líneas, tabla por parte, la tabla de soluciones por corrida de la Parte A, tamaño del GeoJSON y la comparación con `localizar`, diferencias con Figma, dudas, skills), copia a `historial/reporte-11.md`, **Estado** «hecha». «REQUIERE REVISIÓN HUMANA» junto a la causa de la solución única, el umbral de 100 m y la lista de calles incluida.
