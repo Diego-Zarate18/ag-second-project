@@ -323,6 +323,17 @@ Cómo leer la forma:
 
 **Eje acercado.** Por defecto, el eje vertical se acerca a los datos para que se vean las diferencias. La nota «Eje acercado» lo avisa, y el botón «Ver desde 0» muestra la escala completa. Así nadie puede decir que la escala engaña.
 
+**Eje partido (Tareas 06 y 06b).** Con una Peor muy lejos de la Mejor y la Promedio, un solo eje las aplasta: Mejor y Promedio quedaban pegadas y la Promedio casi no se veía. Con eje partido, cada línea va en su banda con su propia escala: Mejor y Promedio arriba, Peor abajo. La nota del pie dice «Eje partido» y, al pasar el cursor, «escalas distintas».
+
+Por qué es honesto y no maquillaje:
+- **Los datos no cambian.** Solo cambia el dibujo. Hay pruebas con datos congelados y `git diff` vacío en motor y datos. El cuadro del cursor muestra el valor real de cada generación.
+- **Se puede ver sin partir.** «Ver desde 0» muestra todo con una sola escala, y la descarga en PNG sale como se ve.
+- **Se parte solo cuando hace falta.** La regla es `UMBRAL_PEOR = 0.3`: si quitar la Peor deja un eje de menos del 30 % de su alto, la Peor está lejos y no define el eje. Con 0.5 también se partían ejemplos que no lo necesitaban. Es una decisión de diseño, no un dato medido.
+- **El 0.52 repetido es normal.** Cada banda se calcula aparte (mínimo o máximo con margen del 12 %, redondeado a 0.01 hacia afuera) y dos escalas pueden terminar en el mismo número. Cada línea se lee con su banda.
+- **La marca de en medio (0.53)** se muestra en la banda de arriba; en la de abajo solo llevan número los extremos.
+- **Por qué la Peor salta como sierra:** con mutación alta (0.4 en el escenario de 49 puntos), en muchas generaciones nace al menos un hijo inválido y la Peor cae a ≈ 0.01 (castigo λ = 10); en las otras, la Peor es el peor hijo válido (≈ 0.45). La Peor se mide después de mutar y antes de podar, por eso incluye hijos penalizados.
+- **Límites que decimos antes de que pregunten:** la decimación de la gráfica a 150 puntos (lttb) exagera la oscilación de la Promedio (medido, no se cambió); en la demo en vivo el eje puede verse partido un instante en las primeras generaciones y volver a uno solo; y el cambio de la Tarea 13 de la gráfica invirtió una regla de la 06b (antes, si las bandas se tocaban, un solo eje).
+
 ### Comparar las 3 soluciones
 
 Barras de tiempo, costo y distancia de cada solución, más una tabla donde el mejor valor de cada fila se resalta. Sirve para ver que la solución 1 puede no ganar en todo: gana en la **combinación** con los pesos elegidos. Otra puede tener menos kilómetros, pero costar más.
@@ -625,10 +636,10 @@ Totalmente para las distancias reales: sin Valhalla, el modo real no corre y se 
 - La aptitud no se puede comparar entre escenarios distintos.
 
 **De la implementación:**
-- Un punto lejos de las calles se atiende desde la calle más cercana sin avisar cuánto se movió.
+- Un punto lejos de las calles se atiende desde la calle más cercana. La interfaz avisa a cuántos metros queda (umbral de 100 m, sin calibrar), pero la red de calles del aviso no es idéntica a la de Valhalla y solo cubre Suchiapa con 2 km de margen.
 - El aviso de flota insuficiente da la demanda y la capacidad, pero no cuánto falta.
 - Pensado para escenarios pequeños: un usuario a la vez y nada guardado en base de datos.
-- Necesita Valhalla con la zona de Suchiapa cargada.
+- Necesita Valhalla con la zona cargada (la caja de `valhalla/caja.txt`); un punto fuera de esa caja bloquea la ejecución.
 
 Decir las limitaciones **antes** de que las pregunten demuestra que se entiende el sistema. Ninguna invalida el proyecto: todas están documentadas como fuera de alcance o como trabajo futuro.
 
@@ -644,5 +655,27 @@ Decir las limitaciones **antes** de que las pregunten demuestra que se entiende 
 - **Elitismo:** por la poda, la mejor nunca se pierde.
 - **Torneo y no ruleta:** porque la ruleta depende de la escala y no entiende «válida gana».
 - **λ = 10:** el castigo es del orden de una calificación normal; la regla de factibilidad hace el resto.
-- **Tres parecidas:** la población converge y cerca del óptimo todo es parecido.
-- **Todos los puntos se atienden:** el que no está en una calle se atiende desde la más cercana.
+- **Tres parecidas:** la población converge y cerca del óptimo todo es parecido; por eso exigimos que cambien el 20 % de los puntos de camión y guardamos 1000 candidatas.
+- **Gráfica partida:** cada línea va en su escala y los datos no cambian; «Ver desde 0» lo muestra junto.
+- **Todos los puntos se atienden:** el que no está en una calle se atiende desde la más cercana, y el mapa dibuja ese tramo.
+
+## 19. Decisiones que afectan la defensa
+
+Cada una tiene fecha, motivo y dónde está medida. Si el profesor pregunta «¿por qué ese valor?», la respuesta es la de esta lista y no «así lo dejamos».
+
+| Decisión | Valor | Motivo | Dónde está |
+|---|---|---|---|
+| Soluciones distintas (BC-R21) | Mover el 20 % de los puntos (mín. 3) frente a cada elegida | Con mínimo 3 las tres eran retoques de la mejor | `docs/diversidad-de-soluciones.md` §1 a §3 |
+| Archivo de candidatas | 30 → 300 → **1000** | Con más puntos y camiones el de 300 se llenaba de vecinas: 69 puntos, 1.0 soluciones; con 1000, 2.3 | §3 y §5 |
+| Mínimo del 12 % | **Probado y revertido** | Salían 3 soluciones, pero separadas por solo 5 puntos y casi iguales en el mapa | §4.1 |
+| Nichos, islas, penalizar repetidos | **No aplicados** | Nichos: 3.2 veces más lentos y 2.27 % de pérdida; islas y penalización no se midieron | §5 |
+| Solución 1 | No cambia con ningún ajuste | No se tocó la aptitud, solo cuántas candidatas se guardan | §5.6 |
+| Promesa de tres soluciones | **No promete tres**: promete que, si hay tres, son distintas | Con 69 puntos, 2 de 10 corridas dan una sola; el botón de comparar lo explica | §5.6 |
+| Zona de Valhalla | `-93.46,16.27,-92.86,16.77` (`valhalla/caja.txt`) | Con la caja vieja Valhalla movía los puntos hasta 17 km y la distancia salía subestimada 2.5 veces | Tarea 10 |
+| Punto fuera de la caja | **Bloquea** la ejecución | Ahí el resultado no sería fiel | Tarea 10 |
+| Punto fuera de Suchiapa | Solo avisa | Un depósito o relleno real puede quedar fuera del límite | Tarea 09 |
+| Distancia a la calle | Aviso a 100 m, **sin calibrar** | Es una decisión de diseño; la estimación de calles difiere de Valhalla hasta 954 m en algunos puntos | Tarea 11 |
+| Eje partido de la gráfica | `UMBRAL_PEOR = 0.3`, sin condición de bandas | Con mutación 0.4 la Peor sube a ≈ 0.48 y un solo eje aplastaba Mejor y Promedio | Tareas 06b y 13 |
+| Escenarios de 55 y 69 puntos de la medición | Generados sobre calles reales | No existe un escenario real de ese tamaño | §5.1 |
+
+**Pendiente o trabajo futuro (decirlo antes de que pregunten):** diversificar la búsqueda (islas, penalizar repartos repetidos); calibrar el umbral de 100 m y medir cuánto se subestima el costo según la distancia a la calle; el escenario real de 69 puntos; el parpadeo del eje en la demo en vivo.
