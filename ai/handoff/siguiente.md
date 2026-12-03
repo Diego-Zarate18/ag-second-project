@@ -1,63 +1,58 @@
-# Tarea 07 · Medir por qué las tres mejores soluciones se parecen (sin cambiar el motor)
+# Tarea 08 · Tres soluciones distintas: archivo de 300 y mínimo proporcional (opción A medida)
 
-**Estado:** hecha
+**Estado:** lista
 **Escrita:** 2026-12-02 · sesión de diseño
 **Rama:** `development`. Copia principal, sin worktree. Si `origin/main` tiene commits que `development` no tiene, haz `git merge origin/main` antes de empezar. Sin push.
-**Grafo:** 2.4 (**no lo edites**) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**)
-**Skills:** `/ponytail` (nivel full). Sin skills de diseño (no hay interfaz).
-**Dispositivo:** necesita Valhalla (Windows con Docker Desktop: `docker compose -f valhalla/docker-compose.yml up -d`, comprobar con `curl http://localhost:8002/status`). Si no arranca, usa matrices guardadas y dilo; no inventes resultados.
+**Grafo:** 2.4 (**no lo edites**; el chat de diseño lo actualiza después) · **Contrato:** `ai/contrato.md` v1.2 (**no lo edites**; el formato del resultado no cambia)
+**Skills:** `/ponytail` (nivel full). Sin skills de diseño.
+**Dispositivo:** necesita Valhalla para la Parte C (Windows con Docker Desktop: `docker compose -f valhalla/docker-compose.yml up -d`, comprobar con `curl http://localhost:8002/status`). Si no arranca, usa las matrices guardadas en `scripts/salida/` y dilo; no inventes resultados.
 
-Es **una tarea de medición**: no cambia el motor, la API ni la interfaz. Solo se agregan opciones a un script de medición y se documenta lo medido. Las decisiones de ajuste se toman después, con estos números.
+Es **una sola tarea**: aplicar la **opción A** que eligió el usuario a partir de la Tarea 07 y comprobar que da lo que la medición prometió. Haz solo lo que pide; sin ampliar el alcance.
 
 ## Lectura obligatoria
 1. `CLAUDE.md`, `ai/README.md`.
-2. **`docs/diversidad-de-soluciones.md`**, sección 1 «Antes de medir» (las hipótesis H1 a H4 que esta tarea confirma o descarta).
-3. `backend/siruga/motor.py` (`elegir_mejores`), `backend/siruga/genetico/algoritmo.py` (`Archivo`, `podar`, `torneo`, inicialización), `backend/siruga/genetico/parametros.py`, `backend/siruga/diversidad.py`.
-4. `scripts/medir_parecido.py` (ya tiene `--calibrar`) y `scripts/sensibilidad.py` (cómo sustituye constantes solo en memoria).
-5. `ai/handoff/historial/reporte-03.md` (la calibración anterior de `MIN_PUNTOS_MOVIDOS`).
+2. **`docs/diversidad-de-soluciones.md`** completo (sección 1: por qué se parecían; sección 2: la medición y las opciones).
+3. `ai/handoff/historial/reporte-07.md` y `medicion-07.md` (filas de archivo 300 con mínimo 8).
+4. `backend/siruga/genetico/parametros.py`, `backend/siruga/motor.py` (`elegir_mejores` y su llamada), `backend/siruga/genetico/algoritmo.py` (`Archivo`), `backend/tests/test_genetico.py`, `scripts/medir_parecido.py` y `scripts/medir_diversidad.py`.
 
-## Escenario
-- **Principal:** `datos/escenario_usuario_42.json` (el usuario lo guarda con «Guardar escenario»: 42 puntos, 25,910 kg, 12 camiones, población 200, 600 generaciones, cruza 0.85, mutación 0.20, pesos 0.33 / 0.33 / 0.34). Si no existe, usa `datos/demo_suchiapa.json` con esos mismos parámetros del algoritmo, y dilo **al inicio** del reporte.
-- Valida el escenario con la API o con `contrato.py` antes de medir. Si no valida, repórtalo y usa la demo.
-- Guarda las matrices en `scripts/salida/` (ya ignorado) para no pedirlas a Valhalla en cada corrida.
+## Qué decidió el usuario
+- **Archivo de candidatas: 30 → 300** (`TAMANO_ARCHIVO_CANDIDATAS`).
+- **Mínimo de puntos movidos proporcional: 20 % de los puntos de recolección, redondeado al entero más cercano, nunca menos de 3** (el valor actual). Con el escenario medido (42 puntos) da **8**, el valor medido en la Tarea 07. Con la demo (46) da 9 y con el ejemplo (34) da 7.
+- Sin umbral de calidad: si con el mínimo no hay tres candidatas, salen las que haya (como hoy, BC-R21).
 
-## Reglas que no se rompen
-1. **No se cambia ningún valor del motor en el código** (`parametros.py`, `algoritmo.py`, `motor.py`, `evaluacion.py`). Las variantes se prueban **solo en memoria** desde el script, como hace `sensibilidad.py`, y se restauran al terminar (`try/finally`).
-2. `git diff --stat -- backend datos/demo_suchiapa.json datos/ejemplo_*` debe quedar **vacío**. Solo se agregan `datos/escenario_usuario_42.json` (si el usuario lo dejó; no lo edites) y cambios en `scripts/`.
-3. Mismas semillas en todas las variantes (1 a 5), para comparar lo mismo.
-4. Si algo tarda demasiado (más de 45 minutos en total), baja a 3 semillas y dilo.
+## Reglas
+1. **La búsqueda no cambia.** No toques la cruza, las mutaciones, el torneo, la poda, la siembra ni la evaluación. Solo cambian el tamaño del archivo y cómo se elige el mínimo. Por eso **la Solución 1 debe ser idéntica** a la de antes con la misma semilla; si no lo es, detente y repórtalo.
+2. Sin valores sueltos: constantes con nombre y comentario en `parametros.py` (por ejemplo `PROPORCION_MIN_PUNTOS_MOVIDOS = 0.2` y `MIN_PUNTOS_MOVIDOS_PISO = 3`), con la referencia a `docs/diversidad-de-soluciones.md` y a la Tarea 07.
+3. La función que calcula el mínimo es pura y está en un solo lugar; `motor.py` la llama con el número de puntos del escenario.
+4. El formato del resultado (contrato §4) no cambia.
 
 ---
 
-## Parte A · Qué hay en el archivo hoy (H1)
-Con los valores actuales (archivo 30, mínimo 3), por semilla:
-1. Cuántos repartos distintos tiene el archivo al final.
-2. Para cada candidata: puntos movidos frente a la mejor, tramos compartidos (`tramos_compartidos`) y aptitud. Resume con mínimo, mediana y máximo de puntos movidos, y un histograma simple (cuántas mueven 1, 2, 3, 4, 5–9, 10 o más).
-3. Las tres elegidas: aptitud, puntos movidos entre cada par y camiones enviados.
+## Parte A · El cambio
+1. `parametros.py`: `TAMANO_ARCHIVO_CANDIDATAS = 300`; reemplaza `MIN_PUNTOS_MOVIDOS = 3` por la proporción, el piso y una función `min_puntos_movidos(n_puntos)` = `max(piso, round(proporción × n_puntos))`. Ojo con el redondeo de Python (`round` usa redondeo bancario en .5): si un caso cae justo en .5, decide lo más simple, documéntalo y pruébalo.
+2. `motor.py`: usa `min_puntos_movidos(...)` con el número de puntos del escenario.
+3. Actualiza todo lo que usaba `MIN_PUNTOS_MOVIDOS` (`backend/tests/test_genetico.py`, `scripts/medir_parecido.py`, `scripts/medir_diversidad.py`, docstrings). Los scripts deben seguir pudiendo probar otros valores en memoria.
+4. Pruebas nuevas: la función con 5, 10, 15, 34, 42, 46 y 100 puntos (piso de 3 en los chicos; 7, 8 y 9 en los medianos), y que las soluciones elegidas por `elegir_mejores` respetan el mínimo calculado.
 
-## Parte B · Elegir distinto sin cambiar la búsqueda (H2)
-Solo cambia **qué se guarda y qué se elige**; la búsqueda es la misma, así que **la Solución 1 no debe cambiar** (compruébalo en cada fila).
-1. Agrega a `medir_parecido.py` una opción `--archivo N` que sustituya `TAMANO_ARCHIVO_CANDIDATAS` en memoria (como `sensibilidad.py`).
-2. Cuadrícula: archivo **30, 100, 300** × mínimo **3, 5, 8, 10, 13** (el 13 ≈ 30 % de 42 puntos). Por combinación y semilla: cuántas soluciones salen (1 a 3), aptitud de cada una, pérdida de aptitud de la 2 y la 3 frente a la 1 (en %), puntos movidos entre pares, tramos compartidos y tiempo de la corrida.
-3. Tabla resumen por combinación (media de las semillas) y señala las que dan **siempre 3 soluciones** con **pérdida ≤ 2 %** y **≥ 8 puntos movidos** entre cada par.
+## Parte B · Velocidad
+Un archivo de 300 hace más costosa cada inserción (ordena la lista). La Tarea 07 no vio diferencia de tiempo con 5 semillas, pero mídelo de nuevo: tiempo por corrida con archivo 30 y 300 (mismas semillas). Si sube más de 10 %, dilo y propone la mejora más simple (por ejemplo, insertar con `bisect` en vez de ordenar todo); **no la apliques** sin que sea necesario para que la Parte C pase.
 
-## Parte C · ¿Hay varios valles? (H3)
-1. Compara la Solución 1 de cada semilla con la de las demás: puntos movidos, tramos compartidos, aptitud y camiones enviados.
-2. Conclusión en una línea: ¿las semillas llegan al mismo plan o a planes distintos de aptitud parecida?
+## Parte C · Comprobar con datos reales (el «después»)
+1. Versiona el escenario del usuario: `git add datos/siruga-escenario-2026-12-03.json` (**no lo edites**; es la base de la medición). Agrégalo a la lista de `datos/README.md` en una línea: qué es y para qué se usa.
+2. Con ese escenario, semillas 1 a 5, 200 × 600, Valhalla (o las matrices guardadas): por semilla, las tres soluciones con aptitud, pérdida de la 2 y la 3 frente a la 1 (%), puntos movidos entre cada par, tramos compartidos y camiones enviados. Compara con las filas «archivo 300, mínimo 8» de `medicion-07.md`: **deben coincidir**. Si alguna no coincide, explica por qué.
+3. Comprueba que la Solución 1 es la misma que antes del cambio (aptitud y reparto) en las 5 semillas.
+4. Repite solo el resumen con `datos/demo_suchiapa.json` (46 puntos, mínimo 9) y `datos/ejemplo_escenario.json` con sus matrices de ejemplo (34 puntos, mínimo 7). Para estos dos el mínimo proporcional **no se midió antes**: reporta cuántas soluciones salen y su pérdida, sin ajustar nada. Si en alguno salen menos de tres, dilo (es válido por BC-R21).
+5. Una corrida en la app (`SIRUGA_MODO=real`) con el escenario del usuario: capturas de las Soluciones 1, 2 y 3 en Resultados y de «Comparar» en `ai/handoff/capturas/t08-*.png` (no se versionan). Comprueba a simple vista que las rutas se ven distintas.
 
-## Parte D · Diversidad durante la búsqueda (H4, solo medir)
-Sin cambiar el código del motor, en memoria y solo para medir:
-1. Diversidad de la población a lo largo de la corrida (generaciones 1, 15, 50, 150, 300, 600): repartos distintos entre las 200 y puntos movidos promedio frente a la mejor. Usa `al_generar` si alcanza; si no, una envoltura en el script.
-2. Repite con la siembra heurística en 0 % (`PROPORCION_HEURISTICA = 0`, en memoria) y compara la diversidad, la aptitud de la Solución 1 y las tres elegidas.
-3. **No pruebes** cambiar la poda ni el torneo en esta tarea; si los datos sugieren hacerlo, dilo en «Dudas».
-
-## Parte E · Documentar
-1. Llena la sección **2 «Medición»** de `docs/diversidad-de-soluciones.md`: escenario usado, cómo se midió, las tablas resumidas (no todas las corridas; las completas van a `ai/handoff/historial/medicion-07.md`) y, para cada hipótesis H1 a H4, **confirmada, descartada o no concluyente**, con el dato que lo muestra.
-2. Agrega al final de esa sección «Opciones con los datos»: 2 o 3 ajustes posibles con su efecto medido (cuántas soluciones salen, pérdida de aptitud, diferencia lograda, si cambia la Solución 1 y costo en tiempo). **No elijas ni apliques ninguno**: la decisión es del usuario.
-3. **No toques la sección 1** (es la explicación de antes) **ni la 3** (se escribe después de los ajustes).
-4. Lenguaje claro para la defensa: cada tabla con una frase que diga qué muestra.
+## Parte D · Documentar el «después»
+Llena la sección **3 «Ajustes y resultado»** de `docs/diversidad-de-soluciones.md` (no toques la 1 ni la 2):
+1. Qué se cambió y por qué (opción A de la sección 2, decidida por el usuario el 2026-12-02), con los valores exactos y la regla del 20 %.
+2. Tabla antes/después con el escenario del usuario (5 semillas): soluciones que salen, pérdida de aptitud media y máxima, puntos movidos entre pares y tramos compartidos. «Antes» sale de la sección 2; «después», de la Parte C.
+3. Lo que **no** cambia: la Solución 1, la búsqueda y el tiempo de ejecución (con la medición de la Parte B).
+4. Límites conocidos, dichos tal cual: el 20 % se midió con 42 puntos (los otros tamaños se reportan, no se calibraron); el escenario tiene un óptimo claro (H3), así que la 2 y la 3 son alternativas algo peores, no empates; la población converge hacia la generación 50 (H4) y eso no se cambió.
+5. Una frase final para la defensa: por qué ahora las tres son distintas, con el número que lo demuestra.
 
 ## Paso final · Comprobaciones y reporte
-- `pytest` y todos los `*.test.mjs` en verde, igual que antes; `git diff --stat` de la regla 2 vacío; Valhalla y servidores apagados al final.
-- Commits sin coautores y sin `push`: `feat(scripts): medir el archivo y la diversidad de las soluciones`, `docs(diversidad): medición de por qué las soluciones se parecen` y `docs(handoff): reporte tarea 07`.
-- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tabla por parte, hipótesis con su veredicto, opciones medidas, dudas, tiempo total de las corridas), cópialo a `ai/handoff/historial/reporte-07.md` y cambia **Estado** de este archivo a «hecha». Escribe «REQUIERE REVISIÓN HUMANA» junto a las opciones de ajuste y junto a cualquier conclusión sobre la aptitud.
+- `pytest` (con Valhalla, si está) y todos los `*.test.mjs` en verde; `git diff --stat -- frontend` vacío; Valhalla y servidores apagados al final.
+- Commits sin coautores y sin `push`: `feat(motor): archivo de 300 candidatas y mínimo de puntos movidos proporcional`, `chore(datos): versionar el escenario de la medición de diversidad`, `docs(diversidad): ajustes y resultado` y `docs(handoff): reporte tarea 08`.
+- Escribe `ai/handoff/reporte.md` (resumen de 10 líneas al inicio, tabla por parte, antes y después, la comprobación de que la Solución 1 no cambió, dudas), cópialo a `ai/handoff/historial/reporte-08.md` y cambia **Estado** de este archivo a «hecha». Escribe «REQUIERE REVISIÓN HUMANA» junto al cambio de constantes, la regla del 20 % y cualquier diferencia con la medición de la Tarea 07.
