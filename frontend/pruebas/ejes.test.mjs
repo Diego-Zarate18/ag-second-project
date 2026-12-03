@@ -130,13 +130,12 @@ test("banda de la Peor: de su mínimo a su máximo con 12 %, a 0.01 hacia afuera
   assert.deepEqual(rangoBandaPeor(sintetica), { min: 0, max: 0.04 }); // Peor 0.002–0.0279: 0.0279 + 12 % de 0.0259 = 0.0310 → 0.04
 });
 
-test("Peor 0.25–0.48 con Mejor y Promedio en 0.51–0.53: la banda cubre solo ese tramo y, al cruzarse, no se parte", () => {
+test("Peor 0.25–0.48 con Mejor y Promedio en 0.51–0.53: la banda cubre solo ese tramo y se parte aunque las bandas se crucen", () => {
   const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.53, 0.52, 0.25 + 0.23 * ((i % 10) / 9)));
   assert.deepEqual(rangoBandaPeor(evolucion), { min: 0.22, max: 0.51 });
   const r = rangoEjeY(evolucion);
-  assert.equal(r.partido, false);
-  assert.equal(r.peor, null);
-  assert.ok(r.min <= 0.25 && r.max >= 0.53);
+  assert.equal(r.partido, true);
+  assert.ok(r.min >= 0.49 && r.max >= 0.53 && r.peor.min <= 0.25);
 });
 
 test("Peor 0.25–0.48 con Mejor y Promedio bien arriba: se parte y la banda de abajo cubre 0.25–0.48", () => {
@@ -187,4 +186,12 @@ test("en vivo: de partido a un solo eje es un solo salto y todo valor cabe", () 
     if (i > 50) assert.ok(rango.partido ? g.peor <= rango.peor.max : g.peor >= rango.min);
   }
   assert.ok(saltos <= 1);
+});
+
+test("Peor en dientes de sierra (0.01 ↔ 0.48): el eje se parte igual y Mejor y Promedio no se aplastan", () => {
+  const evolucion = Array.from({ length: 100 }, (_, i) => gen(i + 1, 0.536 - (i % 3) * 0.001, 0.52 - (i % 2) * 0.002, i % 2 ? 0.48 : 0.01));
+  const r = rangoEjeY(evolucion);
+  assert.equal(r.partido, true);
+  assert.ok(r.min >= 0.5 && r.max <= 0.56, `banda de Mejor y Promedio ${r.min}–${r.max}`);
+  assert.ok(r.peor.min <= 0.01 && r.peor.max >= 0.48);
 });
