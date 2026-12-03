@@ -13,8 +13,9 @@
   powershell -ExecutionPolicy Bypass -File valhalla\preparar.ps1 -Reconstruir
 #>
 param(
-    # Caja oeste,sur,este,norte. Municipio (INEGI): lat 16°29'-16°42' N, lon 93°02'-93°15' O, más ~4 km de margen.
-    [string]$Caja = "-93.29,16.44,-92.99,16.74",
+    # Caja oeste,sur,este,norte. Por defecto la de valhalla\caja.txt (la misma que usa la API para bloquear
+    # puntos fuera del mapa): Suchiapa con margen y el área del escenario del usuario + 3 km (Tarea 10).
+    [string]$Caja = (Get-Content (Join-Path $PSScriptRoot "caja.txt") -Raw).Trim(),
     # Vuelve a recortar y borra los tiles para construirlos de nuevo.
     [switch]$Reconstruir,
     [string]$Url = "http://localhost:8002",
@@ -81,6 +82,8 @@ if (-not (Test-Path $recorte)) {
     Paso "Recortando Suchiapa ($Caja) con osmium"
     docker run --rm -v "${base}:/data" debian:stable-slim sh -c "apt-get update -qq >/dev/null && apt-get install -y -qq osmium-tool >/dev/null && osmium extract --bbox $Caja --overwrite -o /data/custom_files/suchiapa.osm.pbf /data/fuente/$($mexico.Name)"
     if ($LASTEXITCODE -ne 0) { throw "osmium no pudo recortar el extracto." }
+    # La API lee caja.txt: debe ser la caja con la que se construyeron los tiles.
+    [IO.File]::WriteAllText((Join-Path $base "caja.txt"), "$Caja`n")
 }
 Write-Host ("Recorte: suchiapa.osm.pbf ({0:N1} MB)" -f ((Get-Item $recorte).Length / 1MB))
 
