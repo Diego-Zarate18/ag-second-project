@@ -154,10 +154,48 @@ export function relojConAccesos(f, inicio, fin, eventos, pausa) {
 
 const entre = (a, b, p) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
 
-/** Posición con tramo de acceso: sale del marcador, cruza a la calle, sigue la ruta y entra al marcador. */
-export function posicionConAcceso(ruta, deposito, acceso, { t, evento, p }) {
+/**
+ * Posición con tramo de acceso: sale del marcador, cruza a la calle, sigue la ruta y entra al marcador.
+ * Con `paradas` (accesosDeParadas) y `fraccionParada`, en cada parada con acceso el camión cruza de la
+ * calle al marcador y vuelve dentro de su tiempo de servicio (sin detener el reloj ni sumar minutos).
+ */
+export function posicionConAcceso(ruta, deposito, acceso, { t, evento, p }, paradas = [], fraccionParada = 0) {
   if (acceso.salida && evento === ruta.salida) return entre(deposito, acceso.salida, p);
   if (acceso.regreso && evento === ruta.regreso) return entre(acceso.regreso, deposito, p);
   if (acceso.regreso && t >= ruta.regreso) return deposito;
+  const k = paradaEnServicio(ruta, t);
+  const tramo = paradas[k] && ruta.tramos[2 * k + 1];
+  if (tramo && fraccionParada > 0) {
+    const f = (t - tramo.t0) / (tramo.t1 - tramo.t0 || 1);
+    if (f < fraccionParada) return entre(paradas[k].calle, paradas[k].marcador, f / fraccionParada);
+    if (f > 1 - fraccionParada) return entre(paradas[k].marcador, paradas[k].calle, (f - 1 + fraccionParada) / fraccionParada);
+    return paradas[k].marcador;
+  }
   return posicion(ruta, t);
+}
+
+// -- Acceso a cada parada (Tarea 10, Parte C) ------------------------------------------
+// La parada k se atiende en el tramo ruta.tramos[2k + 1] (d0 = d1): de la llegada al fin del servicio.
+
+/** Índice de la parada en servicio a la hora `t`, o -1. */
+function paradaEnServicio(ruta, t) {
+  for (let k = 0; 2 * k + 1 < ruta.tramos.length; k++) {
+    const { t0, t1 } = ruta.tramos[2 * k + 1];
+    if (t >= t0 && t < t1) return k;
+  }
+  return -1;
+}
+
+/**
+ * Por parada (orden de `coordenadas`): {marcador, calle, metros} si el vértice de la geometría donde queda
+ * (verticesDeParadas, el mismo donde se detiene el camión) está a más de `minimoM`; si no, null.
+ */
+export function accesosDeParadas(geometria, coordenadas, minimoM) {
+  if (!geometria?.length) return coordenadas.map(() => null);
+  const vertices = verticesDeParadas(geometria, coordenadas);
+  return coordenadas.map((c, k) => {
+    const calle = geometria[vertices[k]];
+    const metros = c && calle ? distanciaM(c, calle) : 0;
+    return metros > minimoM ? { marcador: c, calle, metros: Math.round(metros) } : null;
+  });
 }

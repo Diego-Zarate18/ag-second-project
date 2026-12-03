@@ -133,6 +133,13 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .marcador-punto.marcador--fuera, .marcador-punto.marcador--fuera-mapa { box-shadow: 0 0 0 2.5px var(--aviso-fondo), 0 0 0 4px var(--aviso); }
 .marcador-deposito.marcador--fuera img, .marcador-deposito.marcador--fuera-mapa img { outline: 2px solid var(--aviso); outline-offset: -4px; border-radius: 14px; }
 
+/* Resalte por camión (Tarea 10, D): lo que no es del camión resaltado queda atenuado; 150 ms de opacidad. */
+.capa-camion { --atenuado: 0.2; transition: opacity 150ms ease; }
+.capa-camion.ruta-dibujando { transition: stroke-dashoffset var(--dur-ruta) var(--curva-salida), opacity 150ms ease; }
+.mapa--resaltando .capa-camion:not(.resaltado) { opacity: var(--atenuado) !important; }
+.etiqueta-ruta:focus-visible { outline: none; }
+.etiqueta-ruta:focus-visible .chip { box-shadow: var(--anillo-foco); }
+.tarjeta-camion:focus-visible { outline: none; box-shadow: var(--anillo-foco); }
 .leaflet-marker-draggable { cursor: grab; }
 .etiqueta-ruta { width: auto !important; height: auto !important; }
 .etiqueta-ruta .chip { transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }

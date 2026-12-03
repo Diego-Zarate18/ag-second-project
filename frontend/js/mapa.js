@@ -1,7 +1,8 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { ACCESO_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M } from "../config.js";
+import { ACCESO_ANIMACION, ACCESO_PARADA_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M } from "../config.js";
 import {
-  accesoDeRuta, fraccionRecorrido, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos, servicioMin, tramosAcceso,
+  accesoDeRuta, accesosDeParadas, fraccionRecorrido, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos,
+  servicioMin, tramosAcceso,
 } from "./animacion.js";
 import { fueraDe } from "./territorio.js";
 import { esc, fmtKg, fmtNumero, icono, prefiereSinMovimiento } from "./util.js";
@@ -153,13 +154,30 @@ export function quitarTemporal() {
   marcadorTemporal = null;
 }
 
+// Clases que dibujarRutas y el recorrido ponen a los marcadores de los puntos.
+const CLASE_DE_RUTA = /^(r\d|capa-camion|camion-\d+)$/;
+
 export function limpiarRutas() {
   detenerRecorrido();
+  resaltarCamion(null);
   capaRutas.clearLayers();
   for (const marcador of marcadores.values()) {
-    marcador.getElement()?.classList.remove("r0", "r1", "r2", "r3", "r4");
+    const elemento = marcador.getElement();
+    for (const clase of [...(elemento?.classList ?? [])]) if (CLASE_DE_RUTA.test(clase)) elemento.classList.remove(clase);
     marcador.unbindTooltip();
   }
+}
+
+/**
+ * Resalta un camión (índice en la solución): su ruta, sus puntos, su etiqueta y sus accesos al 100 %; lo
+ * demás atenuado (Tarea 10, D). null quita el resalte. La transición de 150 ms está en CSS.
+ */
+export function resaltarCamion(indice) {
+  const contenedor = mapa?.getContainer();
+  if (!contenedor) return;
+  contenedor.classList.toggle("mapa--resaltando", indice !== null);
+  for (const nodo of contenedor.querySelectorAll(".capa-camion.resaltado")) nodo.classList.remove("resaltado");
+  if (indice !== null) for (const nodo of contenedor.querySelectorAll(`.camion-${indice}`)) nodo.classList.add("resaltado");
 }
 
 function puntoMedio(linea) {
@@ -184,34 +202,46 @@ function animarTrazo(capa) {
 const latlngDeposito = (escenario) => (escenario.depot ? [escenario.depot.latitude, escenario.depot.longitude] : null);
 
 /** Tramo de acceso: recta punteada fina del marcador a la calle; no es ruta evaluada (no se anima ni lleva borde). */
-function dibujarAcceso(deposito, { punto, metros }) {
-  L.polyline([deposito, punto], { color: "#4d4d4d", weight: 2, opacity: 1, dashArray: "2 5", lineCap: "round" }) // --secundario
+function dibujarAcceso(desde, { punto, metros }, className = "") {
+  L.polyline([desde, punto], { color: "#4d4d4d", weight: 2, opacity: 1, dashArray: "2 5", lineCap: "round", className }) // --secundario
     .bindTooltip(`Acceso sin calle: ${fmtNumero(metros)} m (no entra en distancia ni tiempo)`, { className: "tooltip-punto", sticky: true })
     .addTo(capaRutas);
 }
 
 /**
  * Dibuja las rutas de una solución (con geometría) con su estilo, etiqueta «V#» y paradas, y los tramos
- * de acceso al depósito debajo de todo. Devuelve los tramos de acceso dibujados ([] si no hay).
+ * de acceso al depósito y a cada parada debajo de todo. Devuelve {deposito: tramos del depósito ([] si no
+ * hay), paradas: cuántas paradas tienen tramo}.
  */
 export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
   limpiarRutas();
   const deposito = latlngDeposito(escenario);
   const tramos = deposito ? tramosAcceso(deposito, solucion.camiones.map((c) => c.geometria || []).filter((g) => g.length > 1), DISTANCIA_ACCESO_MIN_M) : [];
   for (const tramo of tramos) dibujarAcceso(deposito, tramo); // primero: queda debajo de las rutas
-  const demandas = new Map(escenario.collection_points.map((p) => [p.point_id, p.waste_demand_kg]));
+  const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
+  let paradasConAcceso = 0;
   solucion.camiones.forEach((camion, i) => {
     const estilo = ESTILOS_RUTA[i % ESTILOS_RUTA.length];
     const linea = camion.geometria || [];
     if (linea.length < 2) return;
-    const opciones = { lineCap: "round", lineJoin: "round", interactive: false };
+    const capa = `capa-camion camion-${i}`; // para el resalte por camión (Parte D)
+    const coordenadas = camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null));
+    for (const acceso of accesosDeParadas(linea, coordenadas, DISTANCIA_ACCESO_MIN_M)) {
+      if (!acceso) continue;
+      dibujarAcceso(acceso.marcador, { punto: acceso.calle, metros: acceso.metros }, capa);
+      paradasConAcceso++;
+    }
+    const opciones = { lineCap: "round", lineJoin: "round", interactive: false, className: capa };
     const borde = L.polyline(linea, { ...opciones, color: estilo.borde, weight: 10, opacity: 1 }).addTo(capaRutas);
     const relleno = L.polyline(linea, { ...opciones, color: estilo.relleno, weight: 5, opacity: 1, dashArray: estilo.discontinua }).addTo(capaRutas);
-    L.marker(puntoMedio(linea), {
-      icon: L.divIcon({ className: "etiqueta-ruta", html: `<span class="chip chip--ruta ${estilo.chip}">${esc(camion.vehicle_id)}</span>`, iconSize: null }),
-      interactive: false,
-      keyboard: false,
+    const etiqueta = L.marker(puntoMedio(linea), {
+      icon: L.divIcon({ className: `etiqueta-ruta ${capa}`, html: `<span class="chip chip--ruta ${estilo.chip}">${esc(camion.vehicle_id)}</span>`, iconSize: null }),
+      keyboard: true, // enfocable: con el teclado también resalta su camión
+      title: `Resaltar la ruta de ${camion.vehicle_id}`,
     }).addTo(capaRutas);
+    etiqueta.on("mouseover", () => resaltarCamion(i)).on("mouseout", () => resaltarCamion(null));
+    etiqueta.getElement()?.addEventListener("focus", () => resaltarCamion(i));
+    etiqueta.getElement()?.addEventListener("blur", () => resaltarCamion(null));
     if (animar) {
       animarTrazo(borde);
       animarTrazo(relleno);
@@ -219,15 +249,15 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
     camion.puntos.forEach((id, k) => {
       const marcador = marcadores.get(id);
       if (!marcador) return;
-      marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`);
+      marcador.getElement()?.classList.add(`r${i % ESTILOS_RUTA.length}`, "capa-camion", `camion-${i}`);
       marcador.bindTooltip(
-        `${esc(id)} · ${fmtKg(demandas.get(id) ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
+        `${esc(id)} · ${fmtKg(puntos.get(id)?.waste_demand_kg ?? 0)}<span class="mono">${esc(camion.vehicle_id)} · parada ${k + 1} de ${camion.puntos.length}</span>`,
         { className: "tooltip-punto", direction: "right", offset: [10, 0] },
       );
     });
     marcadorDeposito?.setZIndexOffset(1000);
   });
-  return tramos;
+  return { deposito: tramos, paradas: paradasConAcceso };
 }
 
 export function resaltarPunto(id) {
@@ -243,10 +273,10 @@ export function detenerRecorrido() {
   recorrido = null;
 }
 
-function marcadorCamion(estilo, id, latlng) {
+function marcadorCamion(estilo, id, latlng, capa) {
   return L.marker(latlng, {
     icon: L.divIcon({
-      className: "camion-recorrido",
+      className: `camion-recorrido ${capa}`,
       html: `<span class="camion-recorrido__insignia" style="--relleno:${estilo.relleno};--borde:${estilo.borde}">${icono("truck")}</span>`,
       iconSize: [28, 28],
     }),
@@ -266,16 +296,17 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
   detenerRecorrido();
   const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
   const deposito = latlngDeposito(escenario);
-  const rutas = solucion.camiones.map((camion, i) => ({
-    acceso: deposito ? accesoDeRuta(deposito, camion.geometria, DISTANCIA_ACCESO_MIN_M) : { salida: null, regreso: null },
-    id: camion.vehicle_id,
-    estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
-    ruta: prepararRuta(
-      camion,
-      camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null)),
-      camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0)),
-    ),
-  })).filter((r) => r.ruta.geometria.length > 1);
+  const rutas = solucion.camiones.map((camion, i) => {
+    const coordenadas = camion.puntos.map((id) => (puntos.has(id) ? [puntos.get(id).latitude, puntos.get(id).longitude] : null));
+    return {
+      acceso: deposito ? accesoDeRuta(deposito, camion.geometria, DISTANCIA_ACCESO_MIN_M) : { salida: null, regreso: null },
+      paradas: accesosDeParadas(camion.geometria, coordenadas, DISTANCIA_ACCESO_MIN_M),
+      id: camion.vehicle_id,
+      capa: `capa-camion camion-${i}`,
+      estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
+      ruta: prepararRuta(camion, coordenadas, camion.puntos.map((id) => servicioMin(escenario.cost_parameters, puntos.get(id)?.waste_demand_kg ?? 0))),
+    };
+  }).filter((r) => r.ruta.geometria.length > 1);
   if (!rutas.length) return null;
   const inicio = Math.min(...rutas.map((r) => r.ruta.salida));
   const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
@@ -290,14 +321,15 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
     // Reloj lineal (la jornada avanza a ritmo constante) que se detiene mientras un camión cruza su acceso.
     const reloj = relojConAccesos(f, inicio, fin, eventos, pausa);
     const { t } = reloj;
-    for (const { id, estilo, ruta, acceso } of rutas) {
-      const lugar = posicionConAcceso(ruta, deposito, acceso, reloj);
+    for (const r of rutas) {
+      const { id, estilo, ruta, acceso, paradas, capa } = r;
+      const lugar = posicionConAcceso(ruta, deposito, acceso, reloj, paradas, ACCESO_PARADA_ANIMACION);
       const marcador = camiones.get(id);
       if (!lugar) {
         marcador?.remove(); // aún no sale
         camiones.delete(id);
       } else if (marcador) marcador.setLatLng(lugar);
-      else camiones.set(id, marcadorCamion(estilo, id, lugar));
+      else camiones.set(id, marcadorCamion(estilo, id, lugar, capa));
     }
     const minuto = Math.floor(t);
     if (minuto !== minutoPrevio) alReloj?.((minutoPrevio = minuto));
