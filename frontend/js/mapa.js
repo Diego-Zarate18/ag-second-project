@@ -1,7 +1,9 @@
 // Mapa con Leaflet: depósito, puntos, rutas de resultados y ventanas sobre el mapa.
-import { CONFIG } from "../config.js";
-import { fraccionRecorrido, pausar, posicion, prepararRuta, reanudar, servicioMin } from "./animacion.js";
-import { esc, fmtKg, icono, prefiereSinMovimiento } from "./util.js";
+import { ACCESO_ANIMACION, CONFIG, DISTANCIA_ACCESO_MIN_M } from "../config.js";
+import {
+  accesoDeRuta, fraccionRecorrido, pausar, posicionConAcceso, prepararRuta, reanudar, relojConAccesos, servicioMin, tramosAcceso,
+} from "./animacion.js";
+import { esc, fmtKg, fmtNumero, icono, prefiereSinMovimiento } from "./util.js";
 
 let mapa;
 let capaPuntos;
@@ -133,9 +135,24 @@ function animarTrazo(capa) {
   }, { once: true });
 }
 
-/** Dibuja las rutas de una solución (con geometría) con su estilo, etiqueta «V#» y paradas. */
+const latlngDeposito = (escenario) => (escenario.depot ? [escenario.depot.latitude, escenario.depot.longitude] : null);
+
+/** Tramo de acceso: recta punteada fina del marcador a la calle; no es ruta evaluada (no se anima ni lleva borde). */
+function dibujarAcceso(deposito, { punto, metros }) {
+  L.polyline([deposito, punto], { color: "#4d4d4d", weight: 2, opacity: 1, dashArray: "2 5", lineCap: "round" }) // --secundario
+    .bindTooltip(`Acceso sin calle: ${fmtNumero(metros)} m (no entra en distancia ni tiempo)`, { className: "tooltip-punto", sticky: true })
+    .addTo(capaRutas);
+}
+
+/**
+ * Dibuja las rutas de una solución (con geometría) con su estilo, etiqueta «V#» y paradas, y los tramos
+ * de acceso al depósito debajo de todo. Devuelve los tramos de acceso dibujados ([] si no hay).
+ */
 export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
   limpiarRutas();
+  const deposito = latlngDeposito(escenario);
+  const tramos = deposito ? tramosAcceso(deposito, solucion.camiones.map((c) => c.geometria || []).filter((g) => g.length > 1), DISTANCIA_ACCESO_MIN_M) : [];
+  for (const tramo of tramos) dibujarAcceso(deposito, tramo); // primero: queda debajo de las rutas
   const demandas = new Map(escenario.collection_points.map((p) => [p.point_id, p.waste_demand_kg]));
   solucion.camiones.forEach((camion, i) => {
     const estilo = ESTILOS_RUTA[i % ESTILOS_RUTA.length];
@@ -164,6 +181,7 @@ export function dibujarRutas(solucion, escenario, { animar = true } = {}) {
     });
     marcadorDeposito?.setZIndexOffset(1000);
   });
+  return tramos;
 }
 
 export function resaltarPunto(id) {
@@ -201,7 +219,9 @@ function marcadorCamion(estilo, id, latlng) {
 export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTerminar } = {}) {
   detenerRecorrido();
   const puntos = new Map(escenario.collection_points.map((p) => [p.point_id, p]));
+  const deposito = latlngDeposito(escenario);
   const rutas = solucion.camiones.map((camion, i) => ({
+    acceso: deposito ? accesoDeRuta(deposito, camion.geometria, DISTANCIA_ACCESO_MIN_M) : { salida: null, regreso: null },
     id: camion.vehicle_id,
     estilo: ESTILOS_RUTA[i % ESTILOS_RUTA.length],
     ruta: prepararRuta(
@@ -213,15 +233,19 @@ export function recorrerCamiones(solucion, escenario, { alReloj, duracionS, alTe
   if (!rutas.length) return null;
   const inicio = Math.min(...rutas.map((r) => r.ruta.salida));
   const fin = Math.max(...rutas.map((r) => r.ruta.regreso));
+  const eventos = rutas.flatMap(({ ruta, acceso }) => [acceso.salida && ruta.salida, acceso.regreso && ruta.regreso]).filter((h) => h !== null);
+  const pausa = eventos.length ? Math.min(ACCESO_ANIMACION.fraccion, ACCESO_ANIMACION.maximoTotal / new Set(eventos).size) : 0;
   const camiones = new Map();
   let minutoPrevio = null;
   const cuadro = (ahora) => {
     if (recorrido?.camiones !== camiones || recorrido.reloj.pausaDesde !== null) return; // detenido o en pausa
     recorrido.reloj.arranque ??= ahora;
     const f = fraccionRecorrido(recorrido.reloj, ahora, duracionS * 1000);
-    const t = inicio + (fin - inicio) * f; // reloj lineal: la jornada avanza a ritmo constante
-    for (const { id, estilo, ruta } of rutas) {
-      const lugar = posicion(ruta, t);
+    // Reloj lineal (la jornada avanza a ritmo constante) que se detiene mientras un camión cruza su acceso.
+    const reloj = relojConAccesos(f, inicio, fin, eventos, pausa);
+    const { t } = reloj;
+    for (const { id, estilo, ruta, acceso } of rutas) {
+      const lugar = posicionConAcceso(ruta, deposito, acceso, reloj);
       const marcador = camiones.get(id);
       if (!lugar) {
         marcador?.remove(); // aún no sale

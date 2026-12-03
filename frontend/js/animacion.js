@@ -102,3 +102,62 @@ export function posicion(ruta, t) {
   const f = tramo.t1 > tramo.t0 ? (t - tramo.t0) / (tramo.t1 - tramo.t0) : 1;
   return puntoEnDistancia(ruta, tramo.d0 + (tramo.d1 - tramo.d0) * Math.min(Math.max(f, 0), 1));
 }
+
+// -- Tramo de acceso (Tarea 09, TD-23) --------------------------------------------------------------
+// Valhalla acerca el depósito a la calle más cercana: la geometría empieza y termina en esa calle, no
+// en el marcador. El tramo de acceso es la recta marcador ↔ calle; no entra en distancia ni tiempo.
+
+/** Metros en línea recta entre dos [lat, lng] (haversine). */
+export function distanciaM([la1, lo1], [la2, lo2]) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((la2 - la1) * rad) / 2) ** 2
+    + Math.cos(la1 * rad) * Math.cos(la2 * rad) * Math.sin(((lo2 - lo1) * rad) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** {salida, regreso}: el extremo de la geometría que queda a más de `minimoM` del depósito, o null. */
+export function accesoDeRuta(deposito, geometria, minimoM) {
+  const lejos = (p) => (p && distanciaM(deposito, p) > minimoM ? p : null);
+  return { salida: lejos(geometria?.[0]), regreso: lejos(geometria?.[geometria.length - 1]) };
+}
+
+/** Tramos de acceso distintos de una solución: [{punto, metros}], uno por cada extremo distinto. */
+export function tramosAcceso(deposito, geometrias, minimoM) {
+  const tramos = new Map();
+  for (const geometria of geometrias) {
+    const { salida, regreso } = accesoDeRuta(deposito, geometria, minimoM);
+    for (const punto of [salida, regreso]) {
+      if (punto) tramos.set(punto.join(), { punto, metros: Math.round(distanciaM(deposito, punto)) });
+    }
+  }
+  return [...tramos.values()];
+}
+
+/**
+ * Reloj del recorrido con accesos: en cada hora de `eventos` (salidas y regresos con tramo de acceso)
+ * el reloj se detiene una fracción `pausa` de la animación mientras el camión cruza el tramo. Así el
+ * acceso dura 0 min en el reloj. Devuelve {t, evento, p} para la fracción `f` (0 a 1): `evento` es la
+ * hora detenida (o null) y `p` cuánto lleva del tramo (0 a 1).
+ */
+export function relojConAccesos(f, inicio, fin, eventos, pausa) {
+  const horas = [...new Set(eventos)].sort((a, b) => a - b);
+  const libre = 1 - pausa * horas.length;
+  const lapso = fin - inicio || 1;
+  const hora = (g, k) => Math.min(inicio + ((g - k * pausa) / libre) * lapso, fin);
+  for (const [k, h] of horas.entries()) {
+    const fe = ((h - inicio) / lapso) * libre + k * pausa;
+    if (f < fe) return { t: hora(f, k), evento: null, p: 0 };
+    if (f < fe + pausa) return { t: h, evento: h, p: (f - fe) / pausa };
+  }
+  return { t: hora(f, horas.length), evento: null, p: 0 };
+}
+
+const entre = (a, b, p) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+
+/** Posición con tramo de acceso: sale del marcador, cruza a la calle, sigue la ruta y entra al marcador. */
+export function posicionConAcceso(ruta, deposito, acceso, { t, evento, p }) {
+  if (acceso.salida && evento === ruta.salida) return entre(deposito, acceso.salida, p);
+  if (acceso.regreso && evento === ruta.regreso) return entre(acceso.regreso, deposito, p);
+  if (acceso.regreso && t >= ruta.regreso) return deposito;
+  return posicion(ruta, t);
+}

@@ -96,6 +96,9 @@ body.ajustando-panel { cursor: col-resize; user-select: none; }
 .leyenda .m-deposito { width: 10px; height: 10px; border-radius: 3px; background: var(--tinta); }
 .leyenda .m-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
 .leyenda .m-ruta { width: 16px; height: 3px; border-radius: 2px; background: var(--tinta); }
+/* Tramo de acceso al depósito (Tarea 09): la misma muestra punteada fina que en el mapa. */
+.leyenda .m-acceso { width: 16px; height: 0; border-top: 2px dotted var(--secundario); }
+.leyenda span[hidden] { display: none; }
 .leyenda__recorrido { gap: 10px !important; padding-left: 14px; border-left: 1px solid var(--tinta-10); }
 .leyenda .leyenda__reloj[hidden] { display: none; }
 .leyenda__reloj { min-width: 58px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }

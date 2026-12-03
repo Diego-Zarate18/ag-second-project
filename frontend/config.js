@@ -67,6 +67,13 @@ export const VELOCIDADES_ANIMACION = {
   rapida: { nombre: "Rápida", segundos: 20 },
 };
 export const VELOCIDAD_ANIMACION_INICIAL = "normal";
+// Tramo de acceso (Tarea 09, TD-23): recta del marcador del depósito a la calle donde Valhalla empieza
+// la ruta. Se dibuja solo si esa calle queda a más de estos metros (por debajo no se distingue).
+export const DISTANCIA_ACCESO_MIN_M = 10;
+// En el recorrido animado el camión cruza el tramo de acceso con el reloj detenido (0 min): cada salida
+// o regreso con acceso toma esta fracción de la animación (0.015 × 40 s ≈ 0.6 s), y entre todos como
+// máximo `maximoTotal`. Valores de presentación, no datos.
+export const ACCESO_ANIMACION = { fraccion: 0.015, maximoTotal: 0.25 };
 // Gráfica de aptitud: como máximo se dibujan estas generaciones (reales, repartidas por igual, siempre
 // con la primera y la última; plugin «decimation» de Chart.js, algoritmo lttb). Valor de presentación:
 // con más, las curvas se amontonan en una banda gruesa (ronda 1, R11). Los datos completos no cambian.
